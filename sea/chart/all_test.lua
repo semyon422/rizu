@@ -195,6 +195,11 @@ local _chartplay_values = {
 	not_perfect_count = 4,
 	rating = 0.0037594122723929000729,
 	rating_pp = 0,
+	rating_rizu = 0,
+	rating_speed = 0,
+	rating_stamina = 0,
+	rating_jacks = 0,
+	rating_technical = 0,
 	pass = true,
 }
 setmetatable(_chartplay_values, Chartplay)

@@ -121,7 +121,12 @@ CREATE TABLE IF NOT EXISTS `chartplays` (
 	`not_perfect_count` INTEGER NOT NULL,
 	`pass` INTEGER NOT NULL,
 	`rating` REAL NOT NULL,
-	`rating_pp` REAL NOT NULL
+	`rating_pp` REAL NOT NULL,
+	`rating_rizu` REAL NOT NULL DEFAULT 0,
+	`rating_speed` REAL NOT NULL DEFAULT 0,
+	`rating_stamina` REAL NOT NULL DEFAULT 0,
+	`rating_jacks` REAL NOT NULL DEFAULT 0,
+	`rating_technical` REAL NOT NULL DEFAULT 0
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS chartplays_replay_hash_idx ON chartplays (`replay_hash`);

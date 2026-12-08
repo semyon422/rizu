@@ -40,6 +40,15 @@ function test.classifies_patterns(t)
 end
 
 ---@param t testing.T
+function test.skillset_difficulties(t)
+	local difficulties = PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}}), "4key")
+	for _, name in ipairs(pattern_classifier.SKILLSETS) do
+		t:assert(difficulties[name] and difficulties[name] >= 0, name)
+	end
+	t:tdeq(PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}, {5}}), "5key"), {})
+end
+
+---@param t testing.T
 function test.no_patterns_for_keymodes_without_a_model(t)
 	local source = TestChartFactory():create("5key", chart(180, {{1}, {3}, {2}, {4}, {5}}))
 	local chartdiff = source.chartdiff

@@ -198,6 +198,11 @@ function ServerDatabaseMigrator:migrateChartplays()
 		chartplay.pass = true
 		chartplay.rating = score.rating
 		chartplay.rating_pp = 0
+		chartplay.rating_rizu = 0
+		chartplay.rating_speed = 0
+		chartplay.rating_stamina = 0
+		chartplay.rating_jacks = 0
+		chartplay.rating_technical = 0
 
 		charts_repo:createChartplay(chartplay)
 	end

@@ -95,6 +95,43 @@ local function skillset_stats(sections, difficulties)
 	return finalize(count, difficulty_sum, {}, #sections)
 end
 
+---The NN sections of a chart with their Rizu difficulty, nil when the keymode has no model.
+---@param notes {time: number, column: integer, end_time: number?}[]
+---@param inputmode string
+---@return {sections: chart.scoring.pattern_classifier.Section[], difficulties: number[]}?
+local function analyze_with_difficulties(notes, inputmode)
+	if not pattern_classifier.canAnalyze(inputmode) then
+		return
+	end
+	local sections = pattern_classifier.analyze(notes, inputmode)
+	if not sections or #sections == 0 then
+		return
+	end
+	local curve = RizuDifficulty.rateCurve(notes, inputmode)
+	local difficulties = {} ---@type number[]
+	for i, sec in ipairs(sections) do
+		difficulties[i] = section_difficulty(curve, sec.time, sec.time + pattern_classifier.WINDOW)
+	end
+	return {sections = sections, difficulties = difficulties}
+end
+
+---The chart's difficulty in each skillset the NN labels, 0 for the others.
+---@param notes {time: number, column: integer, end_time: number?}[]
+---@param inputmode string
+---@return {[string]: number}
+function PatternDiffcalc.skillsetDifficulties(notes, inputmode)
+	local analysis = analyze_with_difficulties(notes, inputmode)
+	if not analysis then
+		return {}
+	end
+	local stats = skillset_stats(analysis.sections, analysis.difficulties)
+	local result = {} ---@type {[string]: number}
+	for _, label in ipairs(pattern_classifier.SKILLSETS) do
+		result[label] = stats[label] and stats[label].difficulty or 0
+	end
+	return result
+end
+
 ---@param sections chart.scoring.pattern_classifier.Section[]
 ---@param difficulties number[]
 ---@return {[string]: {share: number, difficulty: number, hardness: number, bpm: number?}}
@@ -138,22 +175,14 @@ end
 ---@param ctx chart.DiffcalcContext
 function PatternDiffcalc:compute(ctx)
 	local inputmode = tostring(ctx.chart.inputMode)
-	if not pattern_classifier.canAnalyze(inputmode) then
+	local analysis = analyze_with_difficulties(ctx:getSimplifiedNotes(), inputmode)
+	if not analysis then
 		return
 	end
-	local notes = ctx:getSimplifiedNotes()
-	local sections = pattern_classifier.analyze(notes, inputmode)
-	if not sections or #sections == 0 then
-		return
-	end
+	local sections, difficulties = analysis.sections, analysis.difficulties
 
-	local difficulties = {} ---@type number[]
-	local curve = RizuDifficulty.rateCurve(notes, inputmode)
-	for i, sec in ipairs(sections) do
-		difficulties[i] = section_difficulty(curve, sec.time, sec.time + pattern_classifier.WINDOW)
-	end
-
-	local skillset = ranked(skillset_stats(sections, difficulties))[1]
+	local skillset_difficulties = skillset_stats(sections, difficulties)
+	local skillset = ranked(skillset_difficulties)[1]
 	local stats = pattern_stats(sections, difficulties)
 	local labels = ranked(stats)
 	if not skillset or not labels[1] then

@@ -95,6 +95,11 @@ function TestChartFactory:createChartplay(data)
 	chartplay.pass = data and data.pass ~= nil and data.pass or true
 	chartplay.rating = data and data.rating or 0
 	chartplay.rating_pp = data and data.rating_pp or 0
+	chartplay.rating_rizu = data and data.rating_rizu or 0
+	chartplay.rating_speed = data and data.rating_speed or 0
+	chartplay.rating_stamina = data and data.rating_stamina or 0
+	chartplay.rating_jacks = data and data.rating_jacks or 0
+	chartplay.rating_technical = data and data.rating_technical or 0
 	return chartplay
 end
 

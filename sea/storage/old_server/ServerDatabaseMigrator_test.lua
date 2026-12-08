@@ -341,6 +341,11 @@ function test.scores(t)
 		pass = true,
 		rating = 19,
 		rating_pp = 0,
+		rating_rizu = 0,
+		rating_speed = 0,
+		rating_stamina = 0,
+		rating_jacks = 0,
+		rating_technical = 0,
 	})
 end
 

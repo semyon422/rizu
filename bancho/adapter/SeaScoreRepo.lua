@@ -214,6 +214,11 @@ local function create_chartplay_values(replay, replay_hash)
 	chartplay.pass = false
 	chartplay.rating = 0
 	chartplay.rating_pp = 0
+	chartplay.rating_rizu = 0
+	chartplay.rating_speed = 0
+	chartplay.rating_stamina = 0
+	chartplay.rating_jacks = 0
+	chartplay.rating_technical = 0
 	chartplay.hash = replay.hash
 	chartplay.index = replay.index
 	chartplay.replay_hash = replay_hash

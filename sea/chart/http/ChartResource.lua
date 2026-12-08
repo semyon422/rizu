@@ -54,6 +54,11 @@ function ChartResource:getPage(req, res, ctx)
 	cpv.miss_count = 9
 	cpv.rating = 20
 	cpv.rating_pp = 400
+	cpv.rating_rizu = 24
+	cpv.rating_speed = 22
+	cpv.rating_stamina = 18
+	cpv.rating_jacks = 15
+	cpv.rating_technical = 12
 	cpv.modifiers = {}
 	cpv.rate = 1.2
 	cpv.const = false

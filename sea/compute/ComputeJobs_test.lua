@@ -18,7 +18,8 @@ local function create_ctx()
 		modifiers = {}, rate = 1, mode = "mania", nearest = false, tap_only = false,
 		custom = false, const = false, rate_type = "linear", judges = {}, accuracy = 0,
 		max_combo = 0, miss_count = 0, not_perfect_count = 0, pass = false,
-		rating = 0, rating_pp = 0,
+		rating = 0, rating_pp = 0, rating_rizu = 0,
+		rating_speed = 0, rating_stamina = 0, rating_jacks = 0, rating_technical = 0,
 	})
 	local chartdiff = Chartdiff()
 	local job = ComputeJob()

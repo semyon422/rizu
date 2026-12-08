@@ -12,7 +12,9 @@ The calculators are fixed parts of the game, `chart.EnpsDiffcalc`, `chart.OsuDif
 
 ## Play ratings
 
-`chartplay_ratings (chartplay_id, calculator, key, value)` stores what a calculator rates a play, one row per named value: `calculator` is its name, such as `"rizu"`, and `key` the value name, such as `"speed"`, `"stamina"`, `"chordjack"` or `"technical"`. It accepts any calculator and any number of values, unlike the fixed chart columns. The table has no writer yet; it is there for play rating systems.
+The Rizu play ratings live in `chartplays.rating_rizu`, `rating_speed`, `rating_stamina`, `rating_jacks` and `rating_technical`: a chart difficulty times the accuracy multiplier of `chart.scoring.rizu_play_rating`, using osu!mania V2 accuracy at OD8.5 rescored from the play's events. The overall rating uses `chartdiffs.rizu_diff`; the four others use `chart.PatternDiffcalc.skillsetDifficulties` on the score engine's loaded chart, which is present both when saving a play and when recomputing it from its replay. Only 4K and 7K have those four; elsewhere they are 0. They are computed by `rizu.engine.ChartplayComputedFactory` alongside `rating` and `rating_pp`, so both saving and recomputing a score write them.
+
+`chartplay_ratings (chartplay_id, calculator, key, value)` stores what a calculator rates a play, one row per named value: `calculator` is its name, such as `"rizu"`, and `key` the value name, such as `"speed"`, `"stamina"`, `"chordjack"` or `"technical"`. It accepts any calculator and any number of values, unlike the fixed chart columns. The table has no writer yet; it is there for play rating systems with more than one value.
 
 ## Patterns
 

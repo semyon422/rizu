@@ -31,6 +31,11 @@ local function downgrade(db, version)
 		"ALTER TABLE chartdiffs ADD COLUMN msd_diff_data BLOB",
 		"ALTER TABLE chartdiffs ADD COLUMN msd_diff_rates BLOB",
 		"ALTER TABLE chartplays ADD COLUMN rating_msd REAL NOT NULL DEFAULT 0",
+		"ALTER TABLE chartplays DROP COLUMN rating_rizu",
+		"ALTER TABLE chartplays DROP COLUMN rating_speed",
+		"ALTER TABLE chartplays DROP COLUMN rating_stamina",
+		"ALTER TABLE chartplays DROP COLUMN rating_jacks",
+		"ALTER TABLE chartplays DROP COLUMN rating_technical",
 		"CREATE INDEX IF NOT EXISTS chartdiffs_msd_idx ON chartdiffs (msd_diff)",
 		"ALTER TABLE chartdiffs ADD COLUMN user_diff REAL",
 		"ALTER TABLE chartdiffs ADD COLUMN user_diff_data BLOB",
@@ -65,7 +70,7 @@ end
 ---@param t testing.T
 function test.enum_storage_and_derived_model_filters(t)
 	local db = create_db()
-	t:eq(db.db:user_version(), 13)
+	t:eq(db.db:user_version(), 14)
 	for id, state in ipairs(ComputeState:list()) do
 		create_play(db, id, state)
 		check_play(t, db, id, state)
@@ -92,7 +97,7 @@ function test.version_9_mixed_states_migrate_without_losing_plays(t)
 	end
 	downgrade(db, 9)
 	db:migrate()
-	t:eq(db.db:user_version(), 13)
+	t:eq(db.db:user_version(), 14)
 	for _, name in ipairs({"chartdiffs_enps_idx", "chartdiffs_osu_idx", "chartdiffs_rizu_idx", "chartplay_ratings_sort_idx"}) do
 		t:eq(#db.db:query("SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?", {name}), 1, name)
 	end
@@ -116,7 +121,7 @@ function test.version_12_drops_minacalc_and_adds_rizu_difficulty(t)
 	local db = create_db()
 	downgrade(db, 12)
 	db:migrate()
-	t:eq(db.db:user_version(), 13)
+	t:eq(db.db:user_version(), 14)
 	for _, name in ipairs({"enps_diff", "osu_diff", "rizu_diff"}) do
 		t:eq(#db.db:query("SELECT 1 FROM pragma_table_info('chartdiffs') WHERE name = ?", {name}), 1, name)
 	end
