@@ -22,6 +22,7 @@ return {
 	["main_menu.lobby_list"] = "Список лобби",
 	["main_menu.multiplayer"] = "Мультиплеер",
 	["main_menu.lobby"] = "Лобби",
+	["main_menu.local_rating"] = "Локальный рейтинг",
 	["main_menu.local_pp"] = "Локальный PP",
 	["main_menu.this_session"] = "Эта сессия",
 	["main_menu.session_since"] = "с {time}",

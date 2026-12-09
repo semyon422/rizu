@@ -11,17 +11,20 @@ local lg = love.graphics
 
 local AVATAR_SIZE = 64
 local RING_WIDTH = 3
+local RATING_COLOR = Colors.cyan
 local PP_COLOR = {0xF5 / 255, 0xC8 / 255, 0x42 / 255, 1}
 local DIVIDER_COLOR = {0xF2 / 255, 0xF2 / 255, 1, 0.25}
 
 ---Top left of the main menu: round avatar and name, or Register and Login when connected but
----not logged in, then the local PP.
+---not logged in, then the local Rizu rating and PP.
 ---@class ui.screens.main_menu_v2.PlayerCard : gui.layout.FlowContainer
 ---@operator call: ui.screens.main_menu_v2.PlayerCard
 ---@field ui ui.UserInterface
 ---@field profile gui.layout.FlowContainer Avatar and name
 ---@field account gui.layout.FlowContainer Register and Login
 ---@field name ui.views.Label
+---@field rating ui.views.Label
+---@field rating_column gui.layout.FlowContainer
 ---@field pp ui.views.Label
 ---@field pp_column gui.layout.FlowContainer
 ---@field avatar_shader love.Shader?
@@ -55,15 +58,24 @@ function PlayerCard:new(ui)
 		Resources.sprites.pixel:draw(math.floor(view.width / 2), 0, 0, 1, view.height)
 	end)
 
-	self.pp_column = self:add(FlowContainer({direction = "column", align = 0}))
-	self.pp = self.pp_column:add(Label({font_name = "bold", font_size = 32, text = "-", color = PP_COLOR}))
-	self.pp_column:add(Label({
-		font_name = "medium",
-		font_size = 13,
-		text = localization:get("main_menu.local_pp"):upper(),
-		color = Colors.muted,
-	}))
-	self.pp_column:fitContent()
+	---@param key string
+	---@param color gui.Color
+	---@return gui.layout.FlowContainer
+	---@return ui.views.Label
+	local function add_stat(key, color)
+		local column = self:add(FlowContainer({direction = "column", align = 0}))
+		local value = column:add(Label({font_name = "bold", font_size = 32, text = "-", color = color}))
+		column:add(Label({
+			font_name = "medium",
+			font_size = 13,
+			text = localization:get(key):upper(),
+			color = Colors.muted,
+		}))
+		column:fitContent()
+		return column, value
+	end
+	self.rating_column, self.rating = add_stat("main_menu.local_rating", RATING_COLOR)
+	self.pp_column, self.pp = add_stat("main_menu.local_pp", PP_COLOR)
 	self:updateAccount()
 end
 
@@ -72,11 +84,13 @@ function PlayerCard:load()
 	self:updateAccount()
 end
 
----Asks for the local PP again, so plays made since are counted.
+---Asks for the local ratings again, so plays made since are counted.
 function PlayerCard:refreshRatings()
 	self.ui.api.scores:getTotalRatings(function(totals)
 		if not totals then return end
+		self.rating:setText(("%0.02f"):format(totals.rizu))
 		self.pp:setText(("%.0f"):format(totals.pp))
+		self.rating_column:fitContent()
 		self.pp_column:fitContent()
 		self:fitContent()
 	end)

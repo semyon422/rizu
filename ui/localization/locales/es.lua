@@ -5,6 +5,7 @@ return {
 	["main_menu.lobby_list"] = "Lista de salas",
 	["main_menu.multiplayer"] = "Multijugador",
 	["main_menu.lobby"] = "Sala",
+	["main_menu.local_rating"] = "Rating local",
 	["main_menu.local_pp"] = "PP local",
 	["main_menu.this_session"] = "Esta sesión",
 	["main_menu.session_since"] = "desde {time}",

@@ -22,6 +22,7 @@ return {
 	["main_menu.lobby_list"] = "Lobby List",
 	["main_menu.multiplayer"] = "Multiplayer",
 	["main_menu.lobby"] = "Lobby",
+	["main_menu.local_rating"] = "Local rating",
 	["main_menu.local_pp"] = "Local PP",
 	["main_menu.this_session"] = "This session",
 	["main_menu.session_since"] = "since {time}",

@@ -62,7 +62,7 @@ local normalscore = Scoring(Timings("sphere"))
 function FakeScores:getGrade(score) return normalscore:getGrade(score.accuracy), normalscore end
 
 ---There is no game to replay the score: `rizu.api.fake.FakeResult` shows the same play for every score.
-function FakeScores:getTotalRatings(f) f({pp = 1235.2}) end
+function FakeScores:getTotalRatings(f) f({pp = 4321.2, rizu = 1235.2}) end
 
 FakeScores.session_start = os.time()
 function FakeScores:getSessionStart() return self.session_start end

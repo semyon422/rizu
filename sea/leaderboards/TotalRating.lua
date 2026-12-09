@@ -7,6 +7,7 @@ local RatingCalc = require("sea.leaderboards.RatingCalc")
 ---@field accuracy number
 ---@field rating number
 ---@field rating_pp number
+---@field rating_rizu number
 ---@field chartmeta_level number
 ---@field difftable_level number
 local TotalRating = class()
@@ -20,6 +21,7 @@ function TotalRating:new()
 	self.accuracy = 0
 	self.rating = 0
 	self.rating_pp = 0
+	self.rating_rizu = 0
 	self.chartmeta_level = 0
 	self.difftable_level = 0
 end
@@ -31,6 +33,7 @@ function TotalRating:calc(cpvs)
 	local accuracy = self.accuracy
 	local rating = self.rating
 	local rating_pp = self.rating_pp
+	local rating_rizu = self.rating_rizu
 	local chartmeta_level = self.chartmeta_level
 	local difftable_level = self.difftable_level
 
@@ -42,6 +45,7 @@ function TotalRating:calc(cpvs)
 			_avg_count = _avg_count + 1
 			accuracy = accuracy + cp.accuracy
 			rating = rating + cp.rating
+			rating_rizu = rating_rizu + cp.rating_rizu
 			chartmeta_level = chartmeta_level + (cp.chartmeta_level or 0)
 			difftable_level = difftable_level + (cp.difftable_level or 0)
 		end
@@ -56,6 +60,7 @@ function TotalRating:calc(cpvs)
 	self.accuracy = accuracy / avg_count
 	self.rating = rating / avg_count
 	self.rating_pp = rating_pp
+	self.rating_rizu = rating_rizu / avg_count
 	self.chartmeta_level = chartmeta_level / avg_count
 	self.difftable_level = difftable_level / avg_count
 end

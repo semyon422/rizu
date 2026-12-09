@@ -33,4 +33,34 @@ function test.session_stats_count_plays_local_firsts_and_best_ratings(t)
 	t:tdeq(worker:getSessionStats(5000), {plays = 0, firsts = 0})
 end
 
+---@param t testing.T
+function test.total_ratings_average_the_best_rizu_rating_of_each_chart(t)
+	local worker = Worker({} --[[@as any]], LinuxFilesystem(), ".", {} --[[@as time.ITimer]])
+	worker.db:load(":memory:")
+	local factory = TestChartFactory()
+	local plays = worker.db.models.chartplays
+	---@param id integer
+	---@param hash string
+	---@param rizu number
+	---@param pass boolean?
+	---@param pp number?
+	local function play(id, hash, rizu, pass, pp)
+		local chartplay = factory:createChartplay({
+			id = id, hash = hash, rating_pp = pp or rizu * 10, rating_rizu = rizu,
+		})
+		chartplay.pass = pass ~= false
+		plays:create(chartplay)
+	end
+	play(1, "a", 10)
+	play(2, "a", 12)
+	play(3, "b", 20)
+	play(4, "c", 30, false)
+	play(5, "d", 1, nil, 300) -- the PP and Rizu rankings pick different plays of a chart
+
+	t:tdeq(worker:getTotalRatings(), {
+		pp = 300 + 200 * 0.95 + 120 * 0.95 ^ 2,
+		rizu = (20 + 12 + 1) / 20,
+	}, "each total uses the best play by its own rating")
+end
+
 return test

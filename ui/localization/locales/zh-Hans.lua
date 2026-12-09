@@ -23,6 +23,7 @@ return {
 	["main_menu.lobby_list"] = "房间列表",
 	["main_menu.multiplayer"] = "多人游戏",
 	["main_menu.lobby"] = "房间",
+	["main_menu.local_rating"] = "本地评分",
 	["main_menu.local_pp"] = "本地 PP",
 	["main_menu.this_session"] = "本次会话",
 	["main_menu.session_since"] = "自 {time}",

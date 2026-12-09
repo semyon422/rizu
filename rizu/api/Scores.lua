@@ -139,9 +139,10 @@ function Scores:getGrade(score)
 	return accuracy and scoring:getGrade(accuracy), scoring
 end
 
----The player's totals over their local scores: osu! PP, the weighted sum of the best play of each chart.
----Worked out anew at each call, in the background: f gets nil before the library is loaded.
----@param f fun(totals: {pp: number}?)
+---The player's totals over their local scores: osu! PP, the weighted sum of the best play of each
+---chart, and the Rizu rating, the average of the best 20 such plays. Worked out anew at each call, in
+---the background: f gets nil before the library is loaded.
+---@param f fun(totals: {pp: number, rizu: number}?)
 function Scores:getTotalRatings(f)
 	thread.coro(function()
 		local ok, totals = pcall(self.selector.library.getTotalRatingsAsync, self.selector.library)
