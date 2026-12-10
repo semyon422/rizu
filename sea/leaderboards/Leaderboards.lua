@@ -91,6 +91,14 @@ end
 
 ---@param lb sea.Leaderboard
 ---@param user_id integer
+---@param limit integer plays per skillset
+---@return sea.Chartplayview[]
+function Leaderboards:getBestSkillsetChartplays(lb, user_id, limit)
+	return self.leaderboards_repo:getBestSkillsetChartplays(lb, user_id, limit)
+end
+
+---@param lb sea.Leaderboard
+---@param user_id integer
 ---@return sea.Chartplayview[]
 function Leaderboards:getFirstPlaceChartplaysFull(lb, user_id)
 	return self.leaderboards_repo:getFirstPlaceChartplaysFull(lb, user_id)

@@ -59,6 +59,9 @@ local function render_profile(ratings)
 		getBestChartplaysFull = function(_, _)
 			return chartplayviews
 		end,
+		getBestSkillsetChartplays = function(_, _)
+			return chartplayviews
+		end,
 	}
 
 	local target_user = {

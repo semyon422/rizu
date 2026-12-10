@@ -136,6 +136,32 @@ function test.best_score_filter(t)
 end
 
 ---@param t testing.T
+function test.best_skillset_chartplays(t)
+	local ctx = create_test_ctx()
+
+	-- The best overall play is stamina-heavy, the best speed play ranks last overall.
+	create_chartplay(ctx, {rating = 100, hash = "1", rating_stamina = 50})
+	create_chartplay(ctx, {rating = 1, hash = "2", rating_speed = 99})
+	create_chartplay(ctx, {rating = 50, hash = "3", rating_stamina = 99})
+
+	local chartplays = ctx.leaderboards_repo:getBestSkillsetChartplays(ctx.leaderboard, ctx.user.id, 1)
+
+	---@type {[string]: sea.Chartplayview}
+	local by_hash = {}
+	for _, cp in ipairs(chartplays) do
+		t:eq(by_hash[cp.hash], nil, "a play is not returned twice across skillsets")
+		by_hash[cp.hash] = cp
+	end
+
+	if t:ne(by_hash["2"], nil) then
+		t:eq(by_hash["2"].rating_speed, 99)
+	end
+	if t:ne(by_hash["3"], nil) then
+		t:eq(by_hash["3"].rating_stamina, 99)
+	end
+end
+
+---@param t testing.T
 function test.user_filter(t)
 	local ctx = create_test_ctx()
 

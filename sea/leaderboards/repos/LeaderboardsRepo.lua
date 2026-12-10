@@ -235,6 +235,41 @@ function LeaderboardsRepo:getRankedChartplaysCount(lb, user_id, total)
 	return self.models.chartplayviews:count(conds, options)
 end
 
+-- The best play of each chart by every skillset column, merged without
+-- duplicates. A play that is best for speed may sit far below the overall
+-- top plays, so the overall ordering above cannot be reused for skillsets.
+---@param lb sea.Leaderboard
+---@param user_id integer
+---@param limit integer plays per skillset
+---@return sea.Chartplayview[]
+function LeaderboardsRepo:getBestSkillsetChartplays(lb, user_id, limit)
+	local columns = {"rating_speed", "rating_stamina", "rating_jacks", "rating_technical"}
+	---@type {[integer]: boolean}
+	local seen = {}
+	---@type sea.Chartplayview[]
+	local chartplayviews = {}
+
+	for _, column in ipairs(columns) do
+		local conds, options = self:getFilterConds(lb, user_id)
+		conds.compute_state = "valid"
+		options.limit = limit
+		options.order = {column .. " DESC"}
+		options.columns = {"*", ("MAX(%s) AS _rating"):format(column)}
+
+		for _, cpv in ipairs(self.models.chartplayviews:select(conds, options)) do
+			local key = cpv.chartplay_id or cpv.id
+			if not key or not seen[key] then
+				if key then
+					seen[key] = true
+				end
+				table.insert(chartplayviews, cpv)
+			end
+		end
+	end
+
+	return chartplayviews
+end
+
 ---@param lb sea.Leaderboard
 ---@param user_id integer
 ---@return sea.Chartplayview[]

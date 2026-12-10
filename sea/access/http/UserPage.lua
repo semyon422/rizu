@@ -169,6 +169,21 @@ function UserPage:getBestChartplays(lb, user_id)
 	return chartplayviews
 end
 
+---@param lb sea.Leaderboard
+---@param user_id integer
+---@return sea.Chartplayview[]
+function UserPage:getSkillsetChartplays(lb, user_id)
+	local cached = self.bestSkillsetChartplays
+
+	if cached and cached.lb_id == lb.id and cached.user_id == user_id then
+		return cached.chartplayviews
+	end
+
+	local chartplayviews = self.leaderboards:getBestSkillsetChartplays(lb, user_id, TotalRating.avg_count)
+	self.bestSkillsetChartplays = {lb_id = lb.id, user_id = user_id, chartplayviews = chartplayviews}
+	return chartplayviews
+end
+
 ---@param user_id integer
 ---@return sea.LeaderboardUser?
 ---@return sea.TotalRating?
@@ -182,8 +197,10 @@ function UserPage:getMainTotalRating(user_id)
 	end
 
 	-- Skillsets are not stored on the leaderboard user: total them from the best plays in the DB.
+	-- Each skillset takes its own best plays, which may fall outside the overall top plays.
 	local total_rating = TotalRating()
 	total_rating:calc(self:getBestChartplays(lb, user_id))
+	total_rating:calcSkillsets(self:getSkillsetChartplays(lb, user_id))
 
 	return lb_user, total_rating
 end

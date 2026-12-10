@@ -16,6 +16,46 @@ local RatingCalc = require("sea.leaderboards.RatingCalc")
 ---@field difftable_level number
 local TotalRating = class()
 
+-- Average of the column's best values, one per chart: a merged per-skillset
+-- pool can hold different plays of the same chart, only its best counts here.
+---@param cpvs sea.Chartplayview[]
+---@param column string
+---@param avg_count integer
+---@return number
+local function avg_top(cpvs, column, avg_count)
+	---@type {[string]: number}
+	local per_chart = {}
+	---@type number[]
+	local values = {}
+
+	for _, cp in ipairs(cpvs) do
+		---@type number
+		local value = cp[column] or 0
+		if cp.hash then
+			local key = cp.hash .. ":" .. cp.index
+			if not per_chart[key] or value > per_chart[key] then
+				per_chart[key] = value
+			end
+		else
+			table.insert(values, value)
+		end
+	end
+
+	for _, value in pairs(per_chart) do
+		table.insert(values, value)
+	end
+
+	table.sort(values, function(a, b)
+		return a > b
+	end)
+
+	local sum = 0
+	for i = 1, math.min(avg_count, #values) do
+		sum = sum + values[i]
+	end
+	return sum / avg_count
+end
+
 TotalRating.avg_count = 20
 
 -- 50% = 0.047
@@ -42,10 +82,6 @@ function TotalRating:calc(cpvs)
 	local rating = self.rating
 	local rating_pp = self.rating_pp
 	local rating_rizu = self.rating_rizu
-	local rating_speed = self.rating_speed
-	local rating_stamina = self.rating_stamina
-	local rating_jacks = self.rating_jacks
-	local rating_technical = self.rating_technical
 	local chartmeta_level = self.chartmeta_level
 	local difftable_level = self.difftable_level
 
@@ -58,10 +94,6 @@ function TotalRating:calc(cpvs)
 			accuracy = accuracy + cp.accuracy
 			rating = rating + cp.rating
 			rating_rizu = rating_rizu + cp.rating_rizu
-			rating_speed = rating_speed + (cp.rating_speed or 0)
-			rating_stamina = rating_stamina + (cp.rating_stamina or 0)
-			rating_jacks = rating_jacks + (cp.rating_jacks or 0)
-			rating_technical = rating_technical + (cp.rating_technical or 0)
 			chartmeta_level = chartmeta_level + (cp.chartmeta_level or 0)
 			difftable_level = difftable_level + (cp.difftable_level or 0)
 		end
@@ -77,12 +109,24 @@ function TotalRating:calc(cpvs)
 	self.rating = rating / avg_count
 	self.rating_pp = rating_pp
 	self.rating_rizu = rating_rizu / avg_count
-	self.rating_speed = rating_speed / avg_count
-	self.rating_stamina = rating_stamina / avg_count
-	self.rating_jacks = rating_jacks / avg_count
-	self.rating_technical = rating_technical / avg_count
 	self.chartmeta_level = chartmeta_level / avg_count
 	self.difftable_level = difftable_level / avg_count
+
+	self:calcSkillsets(cpvs)
+end
+
+-- Each skillset averages its own best plays: a chart can be hard for speed
+-- and rank low overall, so the overall top plays understate it. Callers that
+-- need skillset plays outside the overall best must pass a wider pool, see
+-- LeaderboardsRepo:getBestSkillsetChartplays. The input order is kept.
+---@param cpvs sea.Chartplayview[]
+function TotalRating:calcSkillsets(cpvs)
+	local avg_count = self.avg_count
+
+	self.rating_speed = avg_top(cpvs, "rating_speed", avg_count)
+	self.rating_stamina = avg_top(cpvs, "rating_stamina", avg_count)
+	self.rating_jacks = avg_top(cpvs, "rating_jacks", avg_count)
+	self.rating_technical = avg_top(cpvs, "rating_technical", avg_count)
 end
 
 ---@param rating_calc sea.RatingCalc

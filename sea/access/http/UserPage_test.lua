@@ -6,8 +6,9 @@ local test = {}
 
 ---@param ratings {speed: number, stamina: number, jacks: number, technical: number}
 ---@param has_lb_user boolean?
----@return sea.UserPage, {best_calls: integer}
-local function make_page(ratings, has_lb_user)
+---@param skillset_ratings {speed: number, stamina: number, jacks: number, technical: number}?
+---@return sea.UserPage, {best_calls: integer, skillset_calls: integer}
+local function make_page(ratings, has_lb_user, skillset_ratings)
 	local lb = Leaderboard()
 	lb.id = 1
 
@@ -31,7 +32,25 @@ local function make_page(ratings, has_lb_user)
 		}
 	end
 
-	local state = {best_calls = 0}
+	---@type any[]
+	local skillset_chartplayviews = {}
+	local sr = skillset_ratings or ratings
+	for i = 1, 20 do
+		skillset_chartplayviews[i] = {
+			accuracy = 0.01,
+			rating = 25,
+			rating_pp = 0,
+			rating_rizu = 0,
+			rating_speed = sr.speed,
+			rating_stamina = sr.stamina,
+			rating_jacks = sr.jacks,
+			rating_technical = sr.technical,
+			chartmeta_level = 0,
+			difftable_level = 0,
+		}
+	end
+
+	local state = {best_calls = 0, skillset_calls = 0}
 	local leaderboards = {
 		getLeaderboard = function(_, _)
 			return lb
@@ -45,6 +64,10 @@ local function make_page(ratings, has_lb_user)
 		getBestChartplaysFull = function(_, _)
 			state.best_calls = state.best_calls + 1
 			return chartplayviews
+		end,
+		getBestSkillsetChartplays = function(_, _)
+			state.skillset_calls = state.skillset_calls + 1
+			return skillset_chartplayviews
 		end,
 	}
 
@@ -68,6 +91,22 @@ function test.skillsets_reuse_best_chartplays_fetch(t)
 
 	-- The best plays are fetched from the DB once and reused, e.g. by getScores.
 	t:eq(state.best_calls, 1)
+	t:eq(state.skillset_calls, 1)
+end
+
+---@param t testing.T
+function test.skillsets_come_from_per_skillset_best_plays(t)
+	-- The overall best plays have no speed, the per-skillset best plays do:
+	-- the radar must show the per-skillset plays.
+	local page = make_page(
+		{speed = 0, stamina = 10, jacks = 10, technical = 10},
+		nil,
+		{speed = 22.5, stamina = 10, jacks = 10, technical = 10}
+	)
+	local skillsets = assert(page:getSkillsets(1))
+
+	t:eq(skillsets.rows[2].value, "22.50")
+	t:eq(skillsets.rows[3].value, "10.00")
 end
 
 ---@param t testing.T
