@@ -49,7 +49,7 @@ function test.sections(t)
 	local notes = chart(180, {{1}, {2}, {3}, {4}})
 	t:eq(#pattern_classifier.starts(notes), 3)
 	t:eq(#pattern_classifier.features(notes, 4, 0), #pattern_classifier.FEATURES)
-	t:eq(pattern_classifier.analyze(notes, "5key"), nil)
+	t:eq(pattern_classifier.analyze(notes, "3key"), nil)
 end
 
 function test.no_sections_for_a_bogus_span(t)
@@ -78,14 +78,53 @@ end
 
 function test.reads_only_keymodes_with_a_model(t)
 	t:eq(pattern_classifier.canAnalyze("4key"), true)
+	t:eq(pattern_classifier.canAnalyze("5key"), true, "5K reads as 7K")
+	t:eq(pattern_classifier.canAnalyze("6key"), true, "6K reads as 7K")
 	t:eq(pattern_classifier.canAnalyze("7key"), true)
 	t:eq(pattern_classifier.canAnalyze("7key1scratch"), true)
+	t:eq(pattern_classifier.canAnalyze("8key"), true, "8K reads as 10K")
+	t:eq(pattern_classifier.canAnalyze("9key"), true, "9K reads as 10K")
+	t:eq(pattern_classifier.canAnalyze("10key"), true)
+	t:eq(pattern_classifier.canAnalyze("11key"), true, "11K reads as 14K")
+	t:eq(pattern_classifier.canAnalyze("12key"), true, "12K reads as 14K")
+	t:eq(pattern_classifier.canAnalyze("13key"), true, "13K reads as 14K")
 	t:eq(pattern_classifier.canAnalyze("14key"), true)
 	t:eq(pattern_classifier.canAnalyze("14key2scratch"), true, "14K+2S reads as 14K")
-	t:eq(pattern_classifier.canAnalyze("6key"), false, "6K has no model yet, not 7K's")
-	t:eq(pattern_classifier.canAnalyze("8key"), false, "8K has no model yet, not 7K's")
 	t:eq(pattern_classifier.canAnalyze("1osu"), false)
-	t:eq(pattern_classifier.canAnalyze("5key"), false)
+	t:eq(pattern_classifier.canAnalyze("3key"), false, "3K has no model to borrow")
+	t:eq(pattern_classifier.canAnalyze("15key"), false, "15K has no model to borrow")
+end
+
+-- A borrowed keymode reads exactly as its model keymode with the empty columns in the middle: the left hand at
+-- the left, the right hand at the right, a middle key in the middle (or just after the left hand for 10K/14K).
+function test.borrowed_keymodes_read_as_their_model(t)
+	---@type {[1]: string, [2]: string, [3]: integer[], [4]: fun(column: integer): integer}[]
+	local cases = {
+		{"5key", "7key", {1, 2, 3, 4, 5}, function(c) return c <= 2 and c or c == 3 and 4 or c + 2 end},
+		{"6key", "7key", {1, 2, 3, 4, 5, 6}, function(c) return c <= 3 and c or c + 1 end},
+		{"8key", "10key", {1, 2, 3, 4, 5, 6, 7, 8}, function(c) return c <= 4 and c or c + 2 end},
+		{"9key", "10key", {1, 2, 3, 4, 5, 6, 7, 8, 9}, function(c) return c <= 5 and c or c + 1 end},
+		{"11key", "14key", {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}, function(c) return c <= 6 and c or c + 3 end},
+		{"12key", "14key", {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}, function(c) return c <= 6 and c or c + 2 end},
+		{"13key", "14key", {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}, function(c) return c <= 7 and c or c + 1 end},
+	}
+	for _, case in ipairs(cases) do
+		local source, target, columns, to_target = case[1], case[2], case[3], case[4]
+		local pattern = {} ---@type integer[][]
+		for _, column in ipairs(columns) do
+			table.insert(pattern, {column})
+		end
+		local notes = chart(180, pattern)
+		local as_target = {} ---@type {time: number, column: integer}[]
+		for i, note in ipairs(notes) do
+			as_target[i] = {time = note.time, column = to_target(note.column)}
+		end
+		local a = assert(pattern_classifier.analyze(notes, source))
+		local b = assert(pattern_classifier.analyze(as_target, target))
+		t:eq(#a, #b, source)
+		t:tdeq(a[1].patterns, b[1].patterns, source)
+		t:tdeq(a[1].skillsets, b[1].skillsets, source)
+	end
 end
 
 function test.without_scratch_counts_keys(t)
@@ -118,7 +157,7 @@ function test.scratch_is_ignored(t)
 end
 
 function test.models_label_every_skillset(t)
-	for _, inputmode in ipairs({"4key", "7key"}) do
+	for _, inputmode in ipairs({"4key", "5key", "6key", "7key", "8key", "9key", "10key", "11key", "12key", "13key", "14key"}) do
 		local sections = assert(pattern_classifier.analyze(chart(180, {{1}, {3}, {2}, {4}}), inputmode))
 		for _, name in ipairs(pattern_classifier.SKILLSETS) do
 			t:ne(sections[1].skillsets[name], nil, inputmode .. " " .. name)

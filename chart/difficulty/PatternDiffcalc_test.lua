@@ -61,12 +61,17 @@ function test.skillset_difficulties(t)
 	for _, name in ipairs(pattern_classifier.SKILLSETS) do
 		t:assert(difficulties[name] and difficulties[name] >= 0, name)
 	end
-	t:tdeq(PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}, {5}}), "5key"), {})
+	-- 5K borrows the 7K model, so it has them too; 3K has no model to borrow.
+	local borrowed = PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}, {5}}), "5key")
+	for _, name in ipairs(pattern_classifier.SKILLSETS) do
+		t:assert(borrowed[name] and borrowed[name] >= 0, "5key " .. name)
+	end
+	t:tdeq(PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}}), "3key"), {})
 end
 
 ---@param t testing.T
 function test.no_patterns_for_keymodes_without_a_model(t)
-	local source = TestChartFactory():create("5key", chart(180, {{1}, {3}, {2}, {4}, {5}}))
+	local source = TestChartFactory():create("3key", chart(180, {{1}, {3}, {2}}))
 	local chartdiff = source.chartdiff
 	DifficultyModel():compute(chartdiff, source.chart, 1)
 	t:eq(chartdiff.skillset, nil)
@@ -74,7 +79,7 @@ end
 
 ---@param t testing.T
 function test.clears_stale_patterns_without_a_model(t)
-	local source = TestChartFactory():create("6key", chart(180, {{1}, {3}, {2}, {4}, {5}, {6}}))
+	local source = TestChartFactory():create("3key", chart(180, {{1}, {3}, {2}}))
 	local chartdiff = source.chartdiff
 	chartdiff.skillset, chartdiff.pattern_1, chartdiff.pattern_share_1, chartdiff.pattern_bpm_1 = "speed", "stream", 0.5, 180
 	chartdiff.pattern_2, chartdiff.pattern_share_2, chartdiff.pattern_bpm_2 = "jackhammer", 0.2, 150

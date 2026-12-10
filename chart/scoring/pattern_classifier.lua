@@ -1,7 +1,8 @@
 -- What patterns a chart is made of, section by section: a small neural network (calc/tune_patterns.py) trained either
 -- on the skillsets of 10 s sections, MinaCalc's (MSD) on 4K and Prism's on 7K, where the top label scores about 1,
 -- or on hand-made pattern examples, with their labels. The labels come with the model. 10K and 14K have no skillset
--- teacher, so their models come only from hand-made examples; 6K and 8K have no model yet.
+-- teacher, so their models come only from hand-made examples. 5K and 6K read as 7K, 8K and 9K as 10K, and 11K-13K
+-- as 14K, with empty columns added in the middle (MODEL_KEYS below).
 -- Every model labels the skillsets too (SKILLSETS), next to its patterns, so analyze returns them apart.
 -- Separate from Rizu Difficulty: it says what is in a chart, not how hard it is.
 
@@ -24,16 +25,29 @@ for _, name in ipairs(pattern_classifier.SKILLSETS) do
 	IS_SKILLSET[name] = true
 end
 
--- shortcut: 6K, 8K, 10K and 14K have models only after `calc.tune_patterns` (`train` or `mine`) writes them;
--- 5K could learn from MinaCalc 0.74 when needed
-local MODELS = {
-	[4] = "chart.scoring.pattern_classifier_4k",
-	[6] = "chart.scoring.pattern_classifier_6k",
-	[7] = "chart.scoring.pattern_classifier_7k",
-	[8] = "chart.scoring.pattern_classifier_8k",
-	[10] = "chart.scoring.pattern_classifier_10k",
-	[14] = "chart.scoring.pattern_classifier_14k",
+-- The model each key count reads through, by its key count: 5K and 6K as 7K, 8K and 9K as 10K, 11K-13K as 14K.
+-- shortcut: train a keymode's own model with `calc.tune_patterns` (`train` or `mine`) and point its entry at
+-- itself when needed; 5K could learn from MinaCalc 0.74 then too
+---@type {[integer]: integer}
+local MODEL_KEYS = {
+	[4] = 4,
+	[5] = 7,
+	[6] = 7,
+	[7] = 7,
+	[8] = 10,
+	[9] = 10,
+	[10] = 10,
+	[11] = 14,
+	[12] = 14,
+	[13] = 14,
+	[14] = 14,
 }
+
+---@param keys integer the model's key count
+---@return string
+local function model_name(keys)
+	return ("chart.scoring.pattern_classifier_%dk"):format(keys)
+end
 
 local function popcount(x)
 	local c = 0
@@ -398,16 +412,52 @@ function pattern_classifier.without_scratch(notes, inputmode)
 	return keys, columns
 end
 
----Whether analyze reads the keymode: it has a model, and the model's file is there.
+---`column` of `source` keys as a column of `target` keys, the empty keys in the middle: the left hand stays at
+---the left and the right hand at the right; a middle key (of an odd source) goes to the target's middle key, or
+---just after the left hand when the target has none. Only `neighbor` in FEATURES sees the difference from padding
+---at the edges, which pairs of columns count as neighbors.
+---@param column integer
+---@param source integer
+---@param target integer
+---@return integer
+local function padded_column(column, source, target)
+	local half = math.floor(source / 2)
+	if column <= half then
+		return column
+	elseif column > source - half then
+		return column + target - source
+	elseif target % 2 == 1 then
+		return math.floor(target / 2) + 1
+	end
+	return half + 1
+end
+
+---The notes as columns of `target` keys, empty columns in the middle; the notes themselves when it matches `source`.
+---@param notes {time: number, column: integer, end_time: number?}[]
+---@param source integer
+---@param target integer
+---@return {time: number, column: integer, end_time: number?}[]
+local function padded_notes(notes, source, target)
+	if source == target then
+		return notes
+	end
+	local padded = {} ---@type {time: number, column: integer, end_time: number?}[]
+	for i, note in ipairs(notes) do
+		padded[i] = {time = note.time, column = padded_column(note.column, source, target), end_time = note.end_time}
+	end
+	return padded
+end
+
+---Whether analyze reads the keymode: it has a model (its own or a larger keymode's), and the model's file is there.
 ---@param inputmode string
 ---@return boolean
 function pattern_classifier.canAnalyze(inputmode)
 	local _, columns = pattern_classifier.without_scratch({}, inputmode)
-	local name = MODELS[columns]
-	if not name then
+	local keys = MODEL_KEYS[columns]
+	if not keys then
 		return false
 	end
-	local ok, err = pcall(require, name)
+	local ok, err = pcall(require, model_name(keys))
 	if ok then
 		return true
 	end
@@ -417,7 +467,8 @@ function pattern_classifier.canAnalyze(inputmode)
 	error(err)
 end
 
----Sections of a chart with their pattern scores, or nil for keymodes without a model. Scratches are left out.
+---Sections of a chart with their pattern scores, or nil for keymodes without a model or one to borrow. Scratches
+---are left out, and a keymode that borrows a larger model gets its empty columns in the middle.
 ---@param notes {time: number, column: integer, end_time: number?}[] sorted by time
 ---@param inputmode string
 ---@param step fun()? called after each section, e.g. coroutine.yield to spread the work over frames
@@ -425,10 +476,11 @@ end
 function pattern_classifier.analyze(notes, inputmode, step)
 	local columns
 	notes, columns = pattern_classifier.without_scratch(notes, inputmode)
-	local name = MODELS[columns]
-	if not name then
+	local keys = MODEL_KEYS[columns]
+	if not keys then
 		return
 	end
+	local name = model_name(keys)
 	local ok, loaded = pcall(require, name)
 	if not ok then
 		if tostring(loaded):find("not found", 1, true) then
@@ -445,6 +497,7 @@ function pattern_classifier.analyze(notes, inputmode, step)
 		assert(labelled[skillset], ("%s does not label the skillset %s"):format(name, skillset))
 	end
 
+	notes = padded_notes(notes, columns, keys)
 	local dt_p50, rows = feature_index.dt_p50, feature_index.rows
 	local sections = {}
 	local first = 1
@@ -452,7 +505,7 @@ function pattern_classifier.analyze(notes, inputmode, step)
 		while notes[first].time < start do
 			first = first + 1
 		end
-		local x = pattern_classifier.features(notes, columns, start, first)
+		local x = pattern_classifier.features(notes, keys, start, first)
 		local y = forward(model, x)
 		---@type {[string]: number}, {[string]: number}
 		local patterns, skillsets = {}, {}
