@@ -1,7 +1,7 @@
 -- What patterns a chart is made of, section by section: a small neural network (calc/tune_patterns.py) trained either
--- on the skillsets of 10 s sections, MinaCalc's (MSD) on 4K and Prism's on 6K-8K, where the top label scores about 1,
+-- on the skillsets of 10 s sections, MinaCalc's (MSD) on 4K and Prism's on 7K, where the top label scores about 1,
 -- or on hand-made pattern examples, with their labels. The labels come with the model. 10K and 14K have no skillset
--- teacher, so their models come only from hand-made examples.
+-- teacher, so their models come only from hand-made examples; 6K and 8K have no model yet.
 -- Every model labels the skillsets too (SKILLSETS), next to its patterns, so analyze returns them apart.
 -- Separate from Rizu Difficulty: it says what is in a chart, not how hard it is.
 
@@ -24,13 +24,13 @@ for _, name in ipairs(pattern_classifier.SKILLSETS) do
 	IS_SKILLSET[name] = true
 end
 
--- shortcut: 10K and 14K have models only after `calc.tune_patterns mine` writes them; 5K could learn from MinaCalc
--- 0.74 when needed
+-- shortcut: 6K, 8K, 10K and 14K have models only after `calc.tune_patterns` (`train` or `mine`) writes them;
+-- 5K could learn from MinaCalc 0.74 when needed
 local MODELS = {
 	[4] = "chart.scoring.pattern_classifier_4k",
-	[6] = "chart.scoring.pattern_classifier_7k",
+	[6] = "chart.scoring.pattern_classifier_6k",
 	[7] = "chart.scoring.pattern_classifier_7k",
-	[8] = "chart.scoring.pattern_classifier_7k",
+	[8] = "chart.scoring.pattern_classifier_8k",
 	[10] = "chart.scoring.pattern_classifier_10k",
 	[14] = "chart.scoring.pattern_classifier_14k",
 }

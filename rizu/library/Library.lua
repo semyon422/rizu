@@ -27,7 +27,8 @@ local DifficultyModel = require("chart.difficulty.DifficultyModel")
 ---@field share number fraction of the chart's sections it fits
 ---@field bpm number? median BPM of those sections
 
----The top skillset and the two most significant patterns of a chartdiff.
+---The top skillset and the two most significant patterns of a chartdiff. Patterns is empty when the
+---keymode's model labels only skillsets (14K).
 ---@class rizu.library.ChartPatterns
 ---@field skillset string
 ---@field patterns rizu.library.ChartPattern[] most significant first, at most two
@@ -500,15 +501,16 @@ end
 ---@return rizu.library.ChartPatterns?
 function Library:getChartPatterns(chartdiff_id)
 	local chartdiff = self.chartsRepo:getChartdiff(assert(chartdiff_id))
-	if not chartdiff or not chartdiff.skillset or not chartdiff.pattern_1 then
+	if not chartdiff or not chartdiff.skillset then
 		return
 	end
 	---@type rizu.library.ChartPattern[]
-	local patterns = {
-		{rank = 1, pattern = chartdiff.pattern_1, share = chartdiff.pattern_share_1, bpm = chartdiff.pattern_bpm_1},
-	}
-	if chartdiff.pattern_2 then
-		patterns[2] = {rank = 2, pattern = chartdiff.pattern_2, share = chartdiff.pattern_share_2, bpm = chartdiff.pattern_bpm_2}
+	local patterns = {}
+	if chartdiff.pattern_1 then
+		patterns[1] = {rank = 1, pattern = chartdiff.pattern_1, share = chartdiff.pattern_share_1, bpm = chartdiff.pattern_bpm_1}
+		if chartdiff.pattern_2 then
+			patterns[2] = {rank = 2, pattern = chartdiff.pattern_2, share = chartdiff.pattern_share_2, bpm = chartdiff.pattern_bpm_2}
+		end
 	end
 	return {skillset = chartdiff.skillset, patterns = patterns}
 end

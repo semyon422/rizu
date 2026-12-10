@@ -2,7 +2,6 @@ local class = require("class")
 local Color = require("ui.Color")
 local Settings = require("rizu.config.Settings")
 local dan_list = require("sea.dan.dan_list")
-local RizuDifficulty = require("rizu.library.RizuDifficulty")
 
 --- Formats info from chartview
 --- You can get it from `ui.api.charts:getSelectedChart()`
@@ -52,7 +51,7 @@ function ChartviewFormatter:getTimeRate()
 	}
 end
 
----@return {value: string, postfix: string, color: gui.Color, dan: string?} dan: the estimated REFORM dan, see RizuDifficulty.dan
+---@return {value: string, postfix: string, color: gui.Color}
 function ChartviewFormatter:getDifficulty()
 	local mode = self.chartview.chartmeta_mode
 	if mode and mode ~= "mania" then
@@ -70,17 +69,9 @@ function ChartviewFormatter:getDifficulty()
 
 	local postfix = calc == "osu" and "★" or calc:upper()
 
-	-- the dan curves are fitted on 4K and 7K charts under 10% long notes only
-	local cv = self.chartview
-	local dan ---@type string?
-	if diff_column == "rizu_diff" and (cv.long_notes_ratio or 0) < 0.1 then
-		dan = RizuDifficulty.dan(num, cv.chartdiff_inputmode or cv.inputmode)
-	end
-
 	return {
 		value = ("%0.01f"):format(num),
 		postfix = postfix,
-		dan = dan,
 		color = Color.diffToColor(diff_column, num, {1, 1, 1, 1})
 	}
 end

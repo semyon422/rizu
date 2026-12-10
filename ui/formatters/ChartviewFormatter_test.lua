@@ -93,20 +93,6 @@ function test.difficulty_value_comes_from_the_chosen_column(t)
 end
 
 ---@param t testing.T
-function test.rizu_shows_4k_dan(t)
-	local settings = {getChoice = function() return "rizu_diff" end}
-	local formatter = ChartviewFormatter({difficulty = 28, chartdiff_inputmode = "4key"}, settings)
-	t:eq(formatter:getDifficulty().postfix, "RIZU")
-	t:eq(formatter:getDifficulty().dan, "Beta")
-	formatter:setChartview({difficulty = 28, chartdiff_inputmode = "4key", long_notes_ratio = 0.5})
-	t:eq(formatter:getDifficulty().dan, nil)
-	formatter:setChartview({difficulty = 28, chartdiff_inputmode = "7key"})
-	t:eq(formatter:getDifficulty().dan, "8th+")
-	formatter:setChartview({difficulty = 28, chartdiff_inputmode = "8key"})
-	t:eq(formatter:getDifficulty().dan, nil)
-end
-
----@param t testing.T
 function test.rizu_difficulty_is_colored_on_the_msd_scale(t)
 	local settings = {getChoice = function() return "rizu_diff" end}
 	local low = ChartviewFormatter({difficulty = 10, chartdiff_inputmode = "7key"}, settings):getDifficulty().color

@@ -78,7 +78,12 @@ end
 
 function test.reads_only_keymodes_with_a_model(t)
 	t:eq(pattern_classifier.canAnalyze("4key"), true)
+	t:eq(pattern_classifier.canAnalyze("7key"), true)
 	t:eq(pattern_classifier.canAnalyze("7key1scratch"), true)
+	t:eq(pattern_classifier.canAnalyze("14key"), true)
+	t:eq(pattern_classifier.canAnalyze("14key2scratch"), true, "14K+2S reads as 14K")
+	t:eq(pattern_classifier.canAnalyze("6key"), false, "6K has no model yet, not 7K's")
+	t:eq(pattern_classifier.canAnalyze("8key"), false, "8K has no model yet, not 7K's")
 	t:eq(pattern_classifier.canAnalyze("1osu"), false)
 	t:eq(pattern_classifier.canAnalyze("5key"), false)
 end

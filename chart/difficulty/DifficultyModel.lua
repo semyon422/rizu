@@ -16,7 +16,7 @@ local RizuDiffcalc = require("chart.difficulty.RizuDiffcalc")
 local DifficultyModel = class()
 
 -- Bump when any diffcalc changes, so the library recomputes every chartdiff at startup.
-DifficultyModel.version = 1
+DifficultyModel.version = 2
 
 function DifficultyModel:new()
 	self.registry = DiffcalcRegistry()

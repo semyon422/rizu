@@ -4,7 +4,6 @@ local Colors = require("ui.Colors")
 local Painter = require("gui.Painter")
 local Resources = require("ui.Resources")
 local Settings = require("rizu.config.Settings")
-local DanBadge = require("ui.screens.song_select_v2.DanBadge")
 
 local lg = love.graphics
 
@@ -19,8 +18,8 @@ local CELL_DIGITS = {NOTES = 5, BPM = 3, LN = 3}
 local CELLS_BOTTOM = 6
 local LABEL_SPACING = 0.3
 local CELL_LABEL_SPACING = 0.18
--- The big number is not monospaced: a fixed box keeps the dan badge from shifting with its digits.
-local NUMBER_WIDTH = 200
+-- Gap between the skillset icon and the big number after it.
+local SKILLSET_GAP = 18
 local NUMBER_FLOW_SPEED = 12
 -- Patterns sit in a row in the top right, above the facts: at most two, name and BPM.
 local PATTERNS_MIN_LEFT = 320
@@ -57,8 +56,8 @@ end
 ---@class ui.screens.song_select_v2.ChartInfo : gui.View
 ---@operator call: ui.screens.song_select_v2.ChartInfo
 ---@field cvf ui.formatters.ChartviewFormatter?
----@field difficulty {value: string, postfix: string, color: gui.Color, dan: string?}
----@field dan_badge ui.screens.song_select_v2.DanBadge
+---@field difficulty {value: string, postfix: string, color: gui.Color}
+---@field skillset string? The chartdiff's top skillset name; its icon is the skillset_<name> sprite
 ---@field shown_value number? The number drawn, on its way to the difficulty's. Nil for a value that is not a number.
 ---@field shown_color gui.Color
 ---@field cells {value: string, label: string}[]
@@ -121,7 +120,6 @@ function ChartInfo:new()
 	self.cells = {}
 	self.shown_cells = {}
 	self.patterns = {}
-	self.dan_badge = self:add(DanBadge())
 end
 
 ---@param cvf ui.formatters.ChartviewFormatter
@@ -137,6 +135,7 @@ function ChartInfo:bind(cvf, patterns)
 	self.difficulty, self.cells = ChartInfo.collect(cvf)
 	self.chart_patterns = patterns
 	self.patterns = patterns and patterns.patterns or {}
+	self.skillset = patterns and patterns.skillset or nil
 
 	-- A number flows to the new one; anything else, like "—", is shown at once.
 	if not (tonumber(self.difficulty.value) and self.shown_value) then
@@ -150,12 +149,6 @@ function ChartInfo:bind(cvf, patterns)
 		shown[cell.label] = number and (self.shown_cells[cell.label] or number)
 	end
 	self.shown_cells = shown
-
-	-- After the big number's box, centered on it.
-	local number_height = self.big_font:getHeight()
-	self.dan_badge:setDan(self.difficulty.dan)
-	self.dan_badge:setPosition(PADDING_X - 3 + NUMBER_WIDTH + 18,
-		HEIGHT - number_height + (number_height - DanBadge.HEIGHT) / 2)
 end
 
 ---Facts that are a count, a percentage or a duration flow like the difficulty does.
@@ -262,7 +255,7 @@ end
 
 ---The texts the panel shows, so other screens (the video export) can draw the same facts.
 ---@param cvf ui.formatters.ChartviewFormatter
----@return {value: string, postfix: string, color: gui.Color, dan: string?} difficulty
+---@return {value: string, postfix: string, color: gui.Color} difficulty
 ---@return {value: string, label: string}[] cells
 function ChartInfo.collect(cvf)
 	return cvf:getDifficulty(), {
@@ -290,11 +283,23 @@ function ChartInfo:draw()
 	lg.print(self.difficulty.postfix, x + 16 - LABEL_SPACING * self.label_font:getHeight() / 1.2,
 		label_baseline - self.postfix_font:getBaseline())
 
-	-- Big difficulty number.
+	-- Big difficulty number, after the top skillset icon when the chart has one.
 	local big_y = self.height - self.big_font:getHeight()
+	-- The sprites table raises on a missing key, and there may be no icon for a name.
+	---@type gui.AtlasImage?
+	local icon
+	if self.skillset and Resources.sprites then
+		icon = rawget(Resources.sprites, "skillset_" .. self.skillset)
+	end
+	local scale = icon and self.big_font:getHeight() / icon:getHeight() or 0
+	local number_x = PADDING_X - 3 + (icon and icon:getWidth() * scale + SKILLSET_GAP or 0)
 	Painter.setColorTable(self.shown_color)
 	lg.setFont(self.big_font)
-	lg.print(self.shown_value and ("%0.01f"):format(self.shown_value) or self.difficulty.value, PADDING_X - 3, big_y)
+	lg.print(self.shown_value and ("%0.01f"):format(self.shown_value) or self.difficulty.value, number_x, big_y)
+	if icon then
+		Painter.setColorRgb(1, 1, 1)
+		icon:draw(PADDING_X - 3, big_y + 3, 0, scale, scale)
+	end
 
 	-- Patterns, up to two, right aligned in a row above the facts: the name, then its BPM.
 	local right = self.width - PADDING_X

@@ -174,6 +174,10 @@ end
 
 ---@param ctx chart.DiffcalcContext
 function PatternDiffcalc:compute(ctx)
+	local chartdiff = ctx.chartdiff
+	-- A recompute must not leave patterns behind from a model the keymode no longer has.
+	chartdiff.skillset, chartdiff.pattern_1, chartdiff.pattern_share_1, chartdiff.pattern_bpm_1 = nil, nil, nil, nil
+	chartdiff.pattern_2, chartdiff.pattern_share_2, chartdiff.pattern_bpm_2 = nil, nil, nil
 	local inputmode = tostring(ctx.chart.inputMode)
 	local analysis = analyze_with_difficulties(ctx:getSimplifiedNotes(), inputmode)
 	if not analysis then
@@ -185,19 +189,21 @@ function PatternDiffcalc:compute(ctx)
 	local skillset = ranked(skillset_difficulties)[1]
 	local stats = pattern_stats(sections, difficulties)
 	local labels = ranked(stats)
-	if not skillset or not labels[1] then
+	if not skillset then
 		return
 	end
 
-	local chartdiff = ctx.chartdiff
+	-- A model may label only skillsets (14K): then there are no patterns to store, but the skillset still shows.
 	chartdiff.skillset = skillset
-	chartdiff.pattern_1 = labels[1]
-	chartdiff.pattern_share_1 = stats[labels[1]].share
-	chartdiff.pattern_bpm_1 = stats[labels[1]].bpm
-	if labels[2] then
-		chartdiff.pattern_2 = labels[2]
-		chartdiff.pattern_share_2 = stats[labels[2]].share
-		chartdiff.pattern_bpm_2 = stats[labels[2]].bpm
+	if labels[1] then
+		chartdiff.pattern_1 = labels[1]
+		chartdiff.pattern_share_1 = stats[labels[1]].share
+		chartdiff.pattern_bpm_1 = stats[labels[1]].bpm
+		if labels[2] then
+			chartdiff.pattern_2 = labels[2]
+			chartdiff.pattern_share_2 = stats[labels[2]].share
+			chartdiff.pattern_bpm_2 = stats[labels[2]].bpm
+		end
 	end
 end
 

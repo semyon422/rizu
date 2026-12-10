@@ -40,6 +40,22 @@ function test.classifies_patterns(t)
 end
 
 ---@param t testing.T
+function test.skillset_without_patterns_for_a_skillset_only_model(t)
+	-- The 14K model labels only skillsets: the skillset is stored, pattern columns stay nil.
+	local source = TestChartFactory():create("14key2scratch",
+		chart(180, {{1}, {3}, {5}, {7}, {9}, {11}, {13}, {14}, {2}, {4}, {6}, {8}, {10}, {12}}))
+	local chartdiff = source.chartdiff
+	PatternDiffcalc:compute(DiffcalcContext(chartdiff, source.chart, 1))
+
+	t:assert(chartdiff.skillset == "speed" or chartdiff.skillset == "stamina"
+		or chartdiff.skillset == "jacks" or chartdiff.skillset == "technical", chartdiff.skillset)
+	t:eq(chartdiff.pattern_1, nil)
+	t:eq(chartdiff.pattern_share_1, nil)
+	t:eq(chartdiff.pattern_bpm_1, nil)
+	t:eq(chartdiff.pattern_2, nil)
+end
+
+---@param t testing.T
 function test.skillset_difficulties(t)
 	local difficulties = PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}}), "4key")
 	for _, name in ipairs(pattern_classifier.SKILLSETS) do
@@ -54,6 +70,23 @@ function test.no_patterns_for_keymodes_without_a_model(t)
 	local chartdiff = source.chartdiff
 	DifficultyModel():compute(chartdiff, source.chart, 1)
 	t:eq(chartdiff.skillset, nil)
+end
+
+---@param t testing.T
+function test.clears_stale_patterns_without_a_model(t)
+	local source = TestChartFactory():create("6key", chart(180, {{1}, {3}, {2}, {4}, {5}, {6}}))
+	local chartdiff = source.chartdiff
+	chartdiff.skillset, chartdiff.pattern_1, chartdiff.pattern_share_1, chartdiff.pattern_bpm_1 = "speed", "stream", 0.5, 180
+	chartdiff.pattern_2, chartdiff.pattern_share_2, chartdiff.pattern_bpm_2 = "jackhammer", 0.2, 150
+	PatternDiffcalc:compute(DiffcalcContext(chartdiff, source.chart, 1))
+
+	t:eq(chartdiff.skillset, nil)
+	t:eq(chartdiff.pattern_1, nil)
+	t:eq(chartdiff.pattern_share_1, nil)
+	t:eq(chartdiff.pattern_bpm_1, nil)
+	t:eq(chartdiff.pattern_2, nil)
+	t:eq(chartdiff.pattern_share_2, nil)
+	t:eq(chartdiff.pattern_bpm_2, nil)
 end
 
 ---@param t testing.T

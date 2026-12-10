@@ -6,11 +6,10 @@ local lg = love.graphics
 
 ---@param value string
 ---@param color gui.Color
----@param dan string?
-local function newFormatter(value, color, dan)
+local function newFormatter(value, color)
 	return {
 		settings = {subscribeChoice = function() end},
-		getDifficulty = function() return {value = value, postfix = "RIZU", color = color, dan = dan} end,
+		getDifficulty = function() return {value = value, postfix = "RIZU", color = color} end,
 		getMode = function() return "4K" end,
 		getDuration = function() return "1:00" end,
 		getNoteCount = function() return "100" end,
@@ -50,17 +49,19 @@ function test.facts_flow_too(t)
 end
 
 ---@param t testing.T
-function test.number_flows_and_the_badge_stays_put(t)
+function test.number_flows_and_the_skillset_is_an_icon(t)
 	if not lg.isActive() then assert(love.window.setMode(1000, 720)) end
 	Resources.load()
 	local info = ChartInfo()
 	info:setSize(800, ChartInfo.HEIGHT)
+	local patterns = {skillset = "jacks", patterns = {}} --[[@as any]]
 
-	info:bind(newFormatter("10.0", {1, 0, 0, 1}, "Beta") --[[@as any]])
+	info:bind(newFormatter("10.0", {1, 0, 0, 1}) --[[@as any]], patterns)
 	t:eq(info.shown_value, 10, "the first number is shown at once")
-	local badge_x = info.dan_badge:getAuthoredWidth() and info.dan_badge.offset_min[1]
+	t:eq(info.skillset, "jacks")
+	t:assert(rawget(Resources.sprites, "skillset_jacks"), "the skillset icon exists")
 
-	info:bind(newFormatter("30.0", {0, 0, 1, 1}, "Beta") --[[@as any]])
+	info:bind(newFormatter("30.0", {0, 0, 1, 1}) --[[@as any]], patterns)
 	t:eq(info.shown_value, 10, "it does not jump")
 	info:update(1 / 60)
 	t:assert(info.shown_value > 10 and info.shown_value < 30, "on its way")
@@ -72,9 +73,10 @@ function test.number_flows_and_the_badge_stays_put(t)
 	t:eq(info.shown_value, 30)
 	t:tdeq({info.shown_color[1], info.shown_color[3]}, {0, 1})
 
-	t:eq(info.dan_badge.offset_min[1], badge_x, "the badge does not follow the digits")
+	t:eq(info.skillset, "jacks")
 
 	info:bind(newFormatter("—", {1, 1, 1, 1}) --[[@as any]])
+	t:eq(info.skillset, nil, "no patterns, no skillset")
 	t:eq(info.shown_value, nil, "text is shown at once")
 	lg.clear()
 	info:draw()
