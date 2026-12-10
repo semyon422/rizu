@@ -276,14 +276,16 @@ end
 ---@param computed_at integer
 ---@param state sea.ComputeState
 ---@param limit integer?
+---@param offset integer?
 ---@return sea.Chartplay[]
-function ChartsRepo:getChartplaysComputed(computed_at, state, limit)
+function ChartsRepo:getChartplaysComputed(computed_at, state, limit, offset)
 	return self.models.chartplays:select({
 		computed_at__lte = assert(computed_at),
 		compute_state = assert(state),
 	}, {
 		order = {"computed_at ASC"},
 		limit = limit or 1,
+		offset = offset,
 	})
 end
 

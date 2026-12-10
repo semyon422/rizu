@@ -12,7 +12,7 @@ local ServerSqliteDatabase = class()
 
 ServerSqliteDatabase.path = "server-state/server.db"
 
-local user_version = 14
+local user_version = 15
 
 ---@param db rdb.SqliteDatabase
 function ServerSqliteDatabase:new(db)
@@ -24,6 +24,29 @@ function ServerSqliteDatabase:new(db)
 	self.migrations = setmetatable({}, {__index = function(_, k)
 		return io_util.read_file(("sea/storage/server/migrations/%s.sql"):format(k))
 	end})
+
+	-- Databases created from a db.sql that predated these columns are already past
+	-- version 13, so migration 13 never adds them there. Add whichever are missing.
+	---@param db rdb.SqliteDatabase
+	self.migrations[15] = function(db)
+		local columns = {}
+		for _, column in ipairs(db:columns("chartdiffs")) do
+			columns[column] = true
+		end
+		for _, column in ipairs({
+			"skillset INTEGER",
+			"pattern_1 INTEGER",
+			"pattern_2 INTEGER",
+			"pattern_share_1 REAL",
+			"pattern_share_2 REAL",
+			"pattern_bpm_1 REAL",
+			"pattern_bpm_2 REAL",
+		}) do
+			if not columns[column:match("^(%S+)")] then
+				db:exec("ALTER TABLE chartdiffs ADD COLUMN " .. column)
+			end
+		end
+	end
 end
 
 function ServerSqliteDatabase:remove()

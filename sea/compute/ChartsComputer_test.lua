@@ -189,6 +189,37 @@ end
 ---@param t testing.T
 function test.chartdiffs_full(t)
 	local ctx = create_test_ctx()
+	local sample = chart_samples[1]
+	local client = FakeClient(0.02, 100)
+	local play = client:play(sample.name, sample.data, 1, 1, 0)
+	t:assert(ctx.chartplays:submit(ctx.user, 1, client.compute_data_provider, play.chartplay, play.chartdiff))
+
+	local chartdiff = ctx.charts_repo:getChartdiffs()[1]
+	t:assert(chartdiff.enps_diff > 0)
+	local enps_diff = chartdiff.enps_diff
+
+	-- Corrupted by a stale calculator: recomputing through a chartplay restores it.
+	chartdiff.enps_diff = 0
+	ctx.charts_repo:updateChartdiff(chartdiff)
+	t:assert(ctx.charts_computer:computeChartdiff(chartdiff))
+	t:eq(ctx.charts_repo:getChartdiff(chartdiff.id).enps_diff, enps_diff)
+
+	-- Without a chartplay it is recomputed from the chart file and the stored key alone.
+	ctx.db.models.chartplays:delete({id = ctx.chartplays:getChartplays()[1].id})
+	t:eq(#ctx.charts_repo:getChartplaysForChartdiff(chartdiff), 0)
+	chartdiff = ctx.charts_repo:getChartdiff(chartdiff.id)
+	chartdiff.enps_diff = 0
+	ctx.charts_repo:updateChartdiff(chartdiff)
+	t:assert(ctx.charts_computer:computeChartdiff(chartdiff))
+	t:eq(ctx.charts_repo:getChartdiff(chartdiff.id).enps_diff, enps_diff)
+
+	-- A custom chartdiff belongs to its user and is never recomputed.
+	chartdiff = ctx.charts_repo:getChartdiff(chartdiff.id)
+	chartdiff.custom_user_id = 1
+	ctx.charts_repo:updateChartdiff(chartdiff)
+	local ret, err = ctx.charts_computer:computeChartdiff(chartdiff)
+	t:eq(ret, nil)
+	t:assert(err:find("custom", 1, true))
 end
 
 return test

@@ -24,9 +24,10 @@ end
 ---@param computed_at integer
 ---@param state sea.ComputeState
 ---@param limit integer?
+---@param offset integer?
 ---@return sea.Chartplay[]
-function ChartsComputer:getChartplaysComputed(computed_at, state, limit)
-	return self.charts_repo:getChartplaysComputed(computed_at, state, limit)
+function ChartsComputer:getChartplaysComputed(computed_at, state, limit, offset)
+	return self.charts_repo:getChartplaysComputed(computed_at, state, limit, offset)
 end
 
 ---@param computed_at integer
@@ -123,6 +124,76 @@ function ChartsComputer:computeChartplayNoUpdate(chartplay, time)
 		chartmeta = chartmeta,
 		score_engine = score_engine,
 	}
+end
+
+---Recomputes one stored chartdiff. With a chartplay for its key the play is recomputed, which
+---recomputes the chartdiff from its replay (including tap_only); without one, the chart file is
+---loaded and the chartdiff is computed from its stored modifiers and rate alone.
+---@param chartdiff sea.Chartdiff
+---@return boolean?
+---@return string?
+function ChartsComputer:computeChartdiff(chartdiff)
+	if chartdiff.custom_user_id then
+		return nil, "custom chartdiff is not recomputed"
+	end
+	if chartdiff.mode ~= "mania" then
+		return nil, ("unsupported mode: %s"):format(tostring(chartdiff.mode))
+	end
+
+	local charts_repo = self.charts_repo
+	local time = os.time()
+
+	local plays = charts_repo:getChartplaysForChartdiff(chartdiff)
+	---@type sea.Chartplay?
+	local play
+	for _, p in ipairs(plays) do
+		if not p.custom and not p.tap_only then
+			play = p
+			break
+		end
+	end
+	if not play then
+		for _, p in ipairs(plays) do
+			if not p.custom then
+				play = p
+				break
+			end
+		end
+	end
+	if play then
+		local chartplay = assert(charts_repo:getChartplay(play.id))
+		local _, err = self:computeChartplay(chartplay)
+		if err then
+			return nil, err
+		end
+		return true
+	end
+
+	local ok, err = xpcall(function()
+		local chart_file_data, err2 = self.compute_data_loader:requireChart(chartdiff.hash)
+		if not chart_file_data then
+			error("require chart: " .. err2, 0)
+		end
+
+		local ctx = ComputeContext()
+		local from_file_data, err3 = ctx:fromFileData(chart_file_data.name, chart_file_data.data, chartdiff.index)
+		if not from_file_data then
+			error("from file data: " .. err3, 0)
+		end
+
+		local base = ReplayBase()
+		base.modifiers = chartdiff.modifiers
+		base.rate = chartdiff.rate
+		ctx:applyModifierReorder(base)
+		local computed = ctx:computeBase(base)
+
+		charts_repo:createUpdateChartmeta(ctx.chartmeta, time)
+		charts_repo:createUpdateChartdiff(computed, time)
+	end, debug.traceback)
+	if not ok then
+		return nil, tostring(err)
+	end
+	return true
 end
 
 ---@param name string

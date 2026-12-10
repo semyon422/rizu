@@ -1,3 +1,7 @@
+-- Server maintenance CLI: ./sea-cli <command> [args...]
+-- Builds the domain directly instead of sea.app.App, which needs OpenResty (ngx) for NATS and
+-- sockets and so cannot load under plain luajit. Replays are recomputed in-process with
+-- sea.compute.ReplayComputer, the same code the compute worker runs.
 local pkg = require("aqua.pkg")
 
 pkg.import_lua()
@@ -8,7 +12,6 @@ local json = require("web.json")
 local io_util = require("io_util")
 local table_util = require("table_util")
 local stbl = require("stbl")
-local socket = require("socket")
 local time_util = require("time_util")
 local ComputeContext = require("sea.compute.ComputeContext")
 local ActivityTimezones = require("sea.activity.ActivityTimezones")
@@ -16,42 +19,75 @@ local ActivityTimezones = require("sea.activity.ActivityTimezones")
 -- lua-nginx-module bug fix
 coroutine.wrap = require("icc.co").wrap
 
-local App = require("sea.app.App")
+local LjsqliteDatabase = require("rdb.db.LjsqliteDatabase")
+local ServerSqliteDatabase = require("sea.storage.server.ServerSqliteDatabase")
+local LinuxFilesystem = require("fs.LinuxFilesystem")
+local SharedMemory = require("web.nginx.SharedMemory")
+local Repos = require("sea.app.Repos")
+local Domain = require("sea.app.Domain")
+local ReplayComputer = require("sea.compute.ReplayComputer")
+local ComputeVersion = require("sea.compute.ComputeVersion")
 local app_config = require("server-state.app_config")
-local app = App(app_config)
 
-local domain = app.domain
+---@type sea.ServerSqliteDatabase
+local db = ServerSqliteDatabase(LjsqliteDatabase())
+db.path = os.getenv("RIZU_SERVER_DB") or db.path
+db:open()
+
+local repos = Repos(db.models, SharedMemory())
+local domain = Domain(repos, app_config, LinuxFilesystem(), ReplayComputer(), ComputeVersion.current())
+
+local charts_repo = repos.charts_repo
 local chartplays = domain.chartplays
 local compute_tasks = domain.compute_tasks
 local charts_computer = domain.charts_computer
 local leaderboards = domain.leaderboards
 
-local function run_chartplays(task)
-	local start_time = socket.gettime()
-	local count = 0
+---Ids of chartplays in a compute state computed at or before a time, snapshotted before any
+---recomputing: recomputing writes computed_at = now, which can still be <= the snapshot time
+---within the same second and would select the same plays again.
+---@param computed_at integer
+---@param state sea.ComputeState
+---@return integer[]
+local function snapshot_chartplay_ids(computed_at, state)
+	local ids = {}
+	local offset = 0
+	local batch = charts_computer:getChartplaysComputed(computed_at, state, 100, offset)
+	while #batch > 0 do
+		for _, chartplay in ipairs(batch) do
+			table.insert(ids, chartplay.id)
+		end
+		offset = offset + #batch
+		batch = charts_computer:getChartplaysComputed(computed_at, state, 100, offset)
+	end
+	return ids
+end
 
-	local chartplays = charts_computer:getChartplaysComputed(task.created_at, task.state, 10)
-	while #chartplays > 0 do
-		for _, chartplay in ipairs(chartplays) do
-			local ret, err = charts_computer:computeChartplay(chartplay)
-			if not ret then
-				print(err)
+local function run_chartplays(task)
+	local ids = snapshot_chartplay_ids(task.created_at, task.state)
+
+	local start_time = os.clock()
+	local count = 0
+	for i = 1, #ids, 10 do
+		local batch_count = math.min(10, #ids - i + 1)
+		for j = i, i + batch_count - 1 do
+			local chartplay = charts_repo:getChartplay(ids[j])
+			if chartplay then
+				local ret, err = charts_computer:computeChartplay(chartplay)
+				if not ret then
+					print(("chartplay %d: %s"):format(ids[j], err))
+				end
 			end
 		end
 
-		task = compute_tasks:step(task, #chartplays)
-		chartplays = charts_computer:getChartplaysComputed(task.created_at, task.state, 10)
-
-		count = count + #chartplays
-		local dt = socket.gettime() - start_time
-		local speed = count / dt
-		print(("%s / %s - %0.2f rps - %s / %s - %0.2f%%"):format(
-			time_util.format(dt),
-			time_util.format((task.total - task.current) / speed),
-			speed,
+		count = count + batch_count
+		task = compute_tasks:step(task, batch_count)
+		print(("%s / %0.2f rps - %s / %s - %0.2f%%"):format(
+			time_util.format(os.clock() - start_time),
+			count / math.max(os.clock() - start_time, 0.001),
 			task.current,
 			task.total,
-			task.current / task.total * 100
+			task.total > 0 and task.current / task.total * 100 or 100
 		))
 	end
 end
@@ -62,11 +98,110 @@ local function run_total_rating(task)
 
 	for i, user in ipairs(users) do
 		for _, lb in ipairs(lbs) do
-			-- task = compute_tasks:step(task, user, lb)
 			leaderboards:updateLeaderboardUser(lb, user.id, true)
+			task = compute_tasks:step(task, 1)
 		end
 		print(i)
 	end
+end
+
+---@param total integer
+---@param current integer
+local function print_progress(total, current)
+	print(("%d / %d - %0.2f%%"):format(current, total, total > 0 and current / total * 100 or 100))
+end
+
+---Recomputes the chartplays with the given ids. Returns the number of failures.
+---@param ids integer[]
+---@return integer
+local function recompute_chartplays(ids)
+	local failed = 0
+	for i, id in ipairs(ids) do
+		local chartplay = charts_repo:getChartplay(id)
+		if chartplay then
+			local ret, err = charts_computer:computeChartplay(chartplay)
+			if not ret then
+				failed = failed + 1
+				print(("chartplay %d failed: %s"):format(id, err))
+			end
+		end
+		if i % 10 == 0 or i == #ids then
+			print_progress(#ids, i)
+		end
+	end
+	print(("chartplays: %d recomputed, %d failed"):format(#ids - failed, failed))
+	return failed
+end
+
+---Recomputes the chartdiffs with the given ids. Returns the number of failures.
+---@param ids integer[]
+---@return integer
+local function recompute_chartdiffs(ids)
+	local failed = 0
+	for i, id in ipairs(ids) do
+		local chartdiff = charts_repo:getChartdiff(id)
+		if chartdiff then
+			local ret, err = charts_computer:computeChartdiff(chartdiff)
+			if not ret then
+				failed = failed + 1
+				print(("chartdiff %d failed: %s"):format(id, err))
+			end
+		end
+		if i % 10 == 0 or i == #ids then
+			print_progress(#ids, i)
+		end
+	end
+	print(("chartdiffs: %d recomputed, %d failed"):format(#ids - failed, failed))
+	return failed
+end
+
+---Users whose cached leaderboard values can be stale for a leaderboard: owners of its
+---existing leaderboard_users rows and of any chartplay. Sorted, without duplicates.
+---@param lb sea.Leaderboard
+---@return integer[]
+local function leaderboard_candidate_user_ids(lb)
+	---@type {[integer]: boolean}
+	local seen = {}
+	local ids = {}
+	---@param user_id integer?
+	local function add(user_id)
+		if user_id and not seen[user_id] then
+			seen[user_id] = true
+			table.insert(ids, user_id)
+		end
+	end
+	for _, lb_user in ipairs(repos.leaderboards_repo:getLeaderboardUsersAll(lb.id)) do
+		add(lb_user.user_id)
+	end
+	for _, chartplay in ipairs(charts_repo:getChartplays()) do
+		add(chartplay.user_id)
+	end
+	table.sort(ids)
+	return ids
+end
+
+---Rebuilds the cached values of one leaderboard from its chartplays: per-user total rating,
+---accuracy and play counts, then ranks, then the current history slots. Users with no ranked
+---play in the leaderboard and no existing row are skipped instead of getting a zero row.
+---@param lb sea.Leaderboard
+---@return integer updated
+local function update_leaderboard(lb)
+	local updated = 0
+	local user_ids = leaderboard_candidate_user_ids(lb)
+	for i, user_id in ipairs(user_ids) do
+		local existing = repos.leaderboards_repo:getLeaderboardUser(lb.id, user_id)
+		if existing or repos.leaderboards_repo:getRankedChartplaysCount(lb, user_id) > 0 then
+			leaderboards:updateLeaderboardUser(lb, user_id, true)
+			updated = updated + 1
+		end
+		if i % 10 == 0 or i == #user_ids then
+			print_progress(#user_ids, i)
+		end
+	end
+	leaderboards:updateRanks(lb)
+	leaderboards:updateHistories(os.time(), lb)
+	print(("leaderboard %d (%s): %d users updated"):format(lb.id, lb.name, updated))
+	return updated
 end
 
 local cmds = {}
@@ -97,6 +232,114 @@ function cmds.start_total_rating()
 	cmds.list()
 end
 
+---Recomputes chartplays. Without arguments, or with "all", every chartplay; otherwise only
+---those in the given compute state ("new", "valid" or "invalid").
+---@param state string?
+---@return integer failures
+function cmds.chartplays(state)
+	local ids = {}
+	if not state or state == "all" then
+		for _, chartplay in ipairs(charts_repo:getChartplays()) do
+			table.insert(ids, chartplay.id)
+		end
+	else
+		assert(state == "new" or state == "valid" or state == "invalid", "invalid compute state: " .. state)
+		ids = snapshot_chartplay_ids(os.time(), state)
+	end
+	return recompute_chartplays(ids)
+end
+
+---Recomputes one chartplay and saves it.
+---@param id string|integer
+---@return integer failures
+function cmds.chartplay(id)
+	id = assert(tonumber(id))
+	local chartplay = assert(charts_repo:getChartplay(id), "chartplay not found")
+	local rating, rating_pp = chartplay.rating, chartplay.rating_pp
+	local ret, err = charts_computer:computeChartplay(chartplay)
+	if not ret then
+		print(("chartplay %d failed: %s"):format(id, err))
+		return 1
+	end
+	local saved = assert(charts_repo:getChartplay(id))
+	print(("chartplay %d: rating %s -> %s, rating_pp %s -> %s"):format(
+		id,
+		tostring(rating),
+		tostring(saved.rating),
+		tostring(rating_pp),
+		tostring(saved.rating_pp)
+	))
+	return 0
+end
+
+---Recomputes every chartdiff. A chartdiff with a chartplay recomputes that play with it.
+---@return integer failures
+function cmds.chartdiffs()
+	local ids = {}
+	for _, chartdiff in ipairs(charts_repo:getChartdiffs()) do
+		table.insert(ids, chartdiff.id)
+	end
+	return recompute_chartdiffs(ids)
+end
+
+---Recomputes one chartdiff and saves it.
+---@param id string|integer
+---@return integer failures
+function cmds.chartdiff(id)
+	id = assert(tonumber(id))
+	local chartdiff = assert(charts_repo:getChartdiff(id), "chartdiff not found")
+	local enps_diff, rizu_diff = chartdiff.enps_diff, chartdiff.rizu_diff
+	local ret, err = charts_computer:computeChartdiff(chartdiff)
+	if not ret then
+		print(("chartdiff %d failed: %s"):format(id, err))
+		return 1
+	end
+	local saved = assert(charts_repo:getChartdiff(id))
+	print(("chartdiff %d: enps_diff %s -> %s, rizu_diff %s -> %s"):format(
+		id,
+		tostring(enps_diff),
+		tostring(saved.enps_diff),
+		tostring(rizu_diff),
+		tostring(saved.rizu_diff)
+	))
+	return 0
+end
+
+---Rebuilds every leaderboard's cached values (total rating, accuracy, play counts, ranks,
+---history) from the current chartplays, and the affected users' submission aggregates
+---(play counts, play time), whose chartdiff durations and valid-play set a recompute changes.
+function cmds.leaderboards()
+	---@type {[integer]: boolean}
+	local affected = {}
+	for _, lb in ipairs(leaderboards:getLeaderboards()) do
+		for _, user_id in ipairs(leaderboard_candidate_user_ids(lb)) do
+			affected[user_id] = true
+		end
+		update_leaderboard(lb)
+	end
+	for user_id in pairs(affected) do
+		repos.users_repo:updateUserSubmissionAggregates(user_id)
+	end
+	print(("user aggregates rebuilt for %d users"):format(#table_util.keys(affected)))
+end
+
+---Rebuilds one leaderboard's cached values, see leaderboards.
+---@param id string|integer
+function cmds.leaderboard(id)
+	id = assert(tonumber(id))
+	local lb = assert(leaderboards:getLeaderboard(id), "leaderboard not found")
+	---@type {[integer]: boolean}
+	local affected = {}
+	for _, user_id in ipairs(leaderboard_candidate_user_ids(lb)) do
+		affected[user_id] = true
+	end
+	update_leaderboard(lb)
+	for user_id in pairs(affected) do
+		repos.users_repo:updateUserSubmissionAggregates(user_id)
+	end
+	print(("user aggregates rebuilt for %d users"):format(#table_util.keys(affected)))
+end
+
 function cmds.compute_jobs(state, limit)
 	limit = limit and assert(tonumber(limit)) or 100
 	for _, job in ipairs(domain.compute_jobs:getJobs(state, limit)) do
@@ -125,11 +368,12 @@ function cmds.requeue_chartplay_effect(id)
 	print(stbl.encode(effect))
 end
 
+---Dry run: prints the stored chartplay/chartdiff next to a fresh computation, saves nothing.
 function cmds.compute_chartplay(id)
 	id = assert(tonumber(id))
 
 	local _chartplay = assert(chartplays:getChartplay(id))
-	local _chartdiff = chartplays.charts_repo:getChartdiffByChartdiffKey(_chartplay)
+	local _chartdiff = charts_repo:getChartdiffByChartdiffKey(_chartplay)
 
 	print("-- Saved chartplay")
 	print(stbl.encode(_chartplay))
@@ -164,9 +408,6 @@ function cmds.compute_chartplay(id)
 
 	local chartplay_computed = assert(ctx:computeReplay(replay))
 
-	-- chartplay:importChartplayBase(replay)
-	-- chartplay:importChartplayComputed(chartplay_computed)
-
 	print("-- Computed chartplay")
 	print(stbl.encode(chartplay_computed))
 
@@ -175,14 +416,14 @@ function cmds.compute_chartplay(id)
 end
 
 function cmds.activity_graph()
-	local users = app.domain.users:getUsers()
+	local users = domain.users:getUsers()
 
 	for _, user in ipairs(users) do
-		app.app_db.db:query("BEGIN")
-		app.app_db.db:query("DELETE FROM user_activity_days WHERE user_id = ?", {user.id})
+		db.db:query("BEGIN")
+		db.db:query("DELETE FROM user_activity_days WHERE user_id = ?", {user.id})
 
 		---@type {submitted_at: integer}[]
-		local plays = app.app_db.db:query("SELECT submitted_at FROM chartplays WHERE submitted_at > 0 AND user_id = ?", {user.id})
+		local plays = db.db:query("SELECT submitted_at FROM chartplays WHERE submitted_at > 0 AND user_id = ?", {user.id})
 
 		---@type {[integer]: {[string]: integer}}
 		local activity = {}
@@ -203,14 +444,14 @@ function cmds.activity_graph()
 		for tz_key, t in pairs(activity) do
 			for ymd, count in pairs(t) do
 				local y, m, d = ymd:match("(%d+)-(%d+)-(%d+)")
-				app.app_db.db:query([[
+				db.db:query([[
 					INSERT INTO user_activity_days (user_id, timezone, year, month, day, count)
 					VALUES (?, ?, ?, ?, ?, ?)
 				]], {user.id, tz_key, tostring(y), tostring(m), tostring(d), count})
 			end
 		end
 
-		app.app_db.db:query("COMMIT")
+		db.db:query("COMMIT")
 
 		print(user.id, #plays)
 	end
@@ -218,50 +459,50 @@ end
 
 function cmds.update_rank_history(id)
 	id = assert(tonumber(id))
-	local lb = assert(app.domain.leaderboards:getLeaderboard(id))
+	local lb = assert(domain.leaderboards:getLeaderboard(id))
 
-	app.app_db.db:query("BEGIN")
-	app.domain.leaderboards:updateHistories(os.time(), lb)
-	app.app_db.db:query("COMMIT")
+	db.db:query("BEGIN")
+	domain.leaderboards:updateHistories(os.time(), lb)
+	db.db:query("COMMIT")
 end
 
 function cmds.update_rank_history_all()
-	local lbs = app.domain.leaderboards:getLeaderboards()
+	local lbs = domain.leaderboards:getLeaderboards()
 	for _, lb in ipairs(lbs) do
 		print(lb.id)
-		app.app_db.db:query("BEGIN")
-		app.domain.leaderboards:updateHistories(os.time(), lb)
-		app.app_db.db:query("COMMIT")
+		db.db:query("BEGIN")
+		domain.leaderboards:updateHistories(os.time(), lb)
+		db.db:query("COMMIT")
 	end
 end
 
 function cmds.compute_rank_history(id)
 	id = assert(tonumber(id))
-	local lb = assert(app.domain.leaderboards:getLeaderboard(id))
+	local lb = assert(domain.leaderboards:getLeaderboard(id))
 
-	app.app_db.db:query("BEGIN")
-	app.domain.leaderboards:computeHistories(os.time(), lb)
-	app.app_db.db:query("COMMIT")
+	db.db:query("BEGIN")
+	domain.leaderboards:computeHistories(os.time(), lb)
+	db.db:query("COMMIT")
 end
 
 function cmds.ranks()
-	app.repos.leaderboards_repo:updateLeaderboardUserRanks()
+	repos.leaderboards_repo:updateLeaderboardUserRanks()
 end
 
 function cmds.chartplays_count()
-	app.repos.users_repo:updateChartplaysCount()
+	repos.users_repo:updateChartplaysCount()
 end
 
 function cmds.play_time()
-	app.repos.users_repo:updatePlayTime()
+	repos.users_repo:updatePlayTime()
 end
 
 function cmds.chartmetas_count()
-	app.repos.users_repo:updateChartmetasCount()
+	repos.users_repo:updateChartmetasCount()
 end
 
 function cmds.auth_codes()
-	local codes = app.app_db.db:query([[
+	local codes = db.db:query([[
 		SELECT
 			auth_codes.code,
 			auth_codes.type,
@@ -285,7 +526,7 @@ function cmds.import_difftable(path, tag)
 	assert(path, "missing path")
 	assert(tag, "missing tag")
 
-	local difftable = app.repos.difftables_repo:getDifftableByTag(tag)
+	local difftable = repos.difftables_repo:getDifftableByTag(tag)
 	if not difftable then
 		print("missing difftable")
 		return
@@ -294,7 +535,7 @@ function cmds.import_difftable(path, tag)
 	---@type {[string]: {level: string}[]}
 	local data = json.decode(io_util.read_file(path))
 
-	for _, dt_cm in ipairs(app.repos.difftables_repo:getDifftableChartmetas(difftable.id)) do
+	for _, dt_cm in ipairs(repos.difftables_repo:getDifftableChartmetas(difftable.id)) do
 		data[dt_cm.hash] = nil
 	end
 
@@ -322,7 +563,7 @@ function cmds.import_difftable(path, tag)
 	end
 
 	for _, t in ipairs(table_util.slices(dt_cms, 100)) do
-		app.repos.difftables_repo:insertDifftableChartmetas(t)
+		repos.difftables_repo:insertDifftableChartmetas(t)
 	end
 end
 
@@ -330,8 +571,7 @@ function cmds.check_chartplay(lb_id, cp_id)
 	lb_id = assert(tonumber(lb_id))
 	cp_id = assert(tonumber(cp_id))
 
-	local leaderboards_repo = app.repos.leaderboards_repo
-	local charts_repo = app.repos.charts_repo
+	local leaderboards_repo = repos.leaderboards_repo
 
 	local lb = assert(leaderboards_repo:getLeaderboard(lb_id))
 	local cp = assert(charts_repo:getChartplay(cp_id))
@@ -359,30 +599,63 @@ function cmds.list()
 	end
 end
 
-function cmds.migrate()
-	local ServerMigration = require("sea.storage.old_server.ServerMigration")
-	local LjsqliteDatabase = require("rdb.db.LjsqliteDatabase")
-	local RestyMysqlDatabase = require("rdb.db.RestyMysqlDatabase")
-	local ServerSqliteDatabase = require("sea.storage.server.ServerSqliteDatabase")
+local usage = [[
+Usage: ./sea-cli <command> [args...]
 
-	local src_db = RestyMysqlDatabase()
-	src_db:open("backend", "username", "password", "127.0.0.1", 3306)
+Recompute:
+  chartdiff <id>                  Recompute one chartdiff and save it
+  chartdiffs                      Recompute every chartdiff
+  chartplay <id>                  Recompute one chartplay (score) and save it
+  chartplays [all|new|valid|invalid]
+                                  Recompute chartplays (default: all). A chartplay recompute
+                                  also rewrites its chartdiff.
+  compute_chartplay <id>          Dry run: print stored vs freshly computed values, save nothing
+  start_chartplays <state>        Create a compute task for chartplays in a state (legacy)
+  start_total_rating              Create a compute task for leaderboard totals (legacy)
+  run <task_id>                   Run a compute task created by start_*
+  list                            List compute tasks
+  delete <task_id>                Delete a compute task
 
-	local dst_db = ServerSqliteDatabase(LjsqliteDatabase())
-	dst_db.path = "server-state/server.db"
-	dst_db:open()
+Leaderboards:
+  leaderboards                    Rebuild cached leaderboard values (total rating, accuracy,
+                                  play counts, ranks, history) for every leaderboard, plus
+                                  affected users' play counts and play time
+  leaderboard <id>                Same for one leaderboard
+  ranks                           Recompute leaderboard ranks only
 
-	dst_db.db:exec("BEGIN")
-	local mig = ServerMigration(src_db, dst_db.db)
-	mig:migrate()
-	dst_db.db:exec("COMMIT")
-end
+Compute jobs:
+  compute_jobs [state] [limit]
+  requeue_compute_job <id>
+  chartplay_effects [state] [limit]
+  requeue_chartplay_effect <id>
+
+Maintenance:
+  ranks, chartplays_count, play_time, chartmetas_count
+  update_rank_history <leaderboard_id>, update_rank_history_all, compute_rank_history <id>
+  activity_graph
+  auth_codes
+  import_difftable <path> <tag>
+  check_chartplay <leaderboard_id> <chartplay_id>
+  osu_api_check <hash>
+
+The database defaults to server-state/server.db; set RIZU_SERVER_DB to use another file.
+]]
 
 local command = arg[1]
 local f = cmds[command]
-if f then
-	app:load()
-	f(unpack(arg, 2))
+if command == "help" or command == "--help" or command == "-h" then
+	print(usage)
+elseif f then
+	local ok, failures = xpcall(f, debug.traceback, unpack(arg, 2))
+	db:close()
+	if not ok then
+		print(failures)
+		os.exit(1)
+	end
+	if type(failures) == "number" and failures > 0 then
+		os.exit(1)
+	end
 else
-	print("unknown command")
+	print(usage)
+	os.exit(1)
 end
