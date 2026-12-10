@@ -2,9 +2,11 @@
 <% local json = require("web.json") %>
 <% local format = require("sea.shared.format") %>
 <% local erfunc = require("chart.scoring.erfunc") %>
+<% local RatingCalc = require("sea.leaderboards.RatingCalc") %>
 <% local Username = require("sea.shared.http.components.Username") %>
 
-<div class="is-hidden-mobile" style="position:relative;">
+<main class="profile-v2" hx-swap="show:no-scroll">
+<div class="profile-v2__banner" aria-hidden="true">
 	<%
 		local banner_url = [[https://images.unsplash.com/photo-1637825891035-1930cbd564dd?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D]]
 
@@ -12,186 +14,195 @@
 			banner_url = user.banner
 		end
 	%>
-
-	<div class="page-banner" style="background-image:url('<%= banner_url %>');"></div>
+	<img src="<%= banner_url %>" alt="" referrerpolicy="no-referrer">
+	<div class="profile-v2__banner-fade"></div>
 </div>
+	<%
+		local function zero_padded(value, digits)
+			local str = tostring(value)
+			local zeros = string.rep("0", math.max(0, digits - #str))
 
-<main class="container" hx-swap="show:no-scroll">
-	<div class="block user__container">
-		<div class="columns">
-			<div class="column">
-				<div class="block">
-					<div class="box">
-						<div class="block">
-							<%
-								local avatar_url = ([[https://eu.ui-avatars.com/api/?name=%s&size=300]]):format(user.name)
+			if zeros ~= "" then
+				return ('<span class="profile-v2__pad">%s</span>%s'):format(zeros, str)
+			end
 
-								if user.avatar and user.avatar ~= "" then
-									avatar_url = user.avatar
-								end
-							%>
-							<img class="user__avatar" src="<%= avatar_url %>">
+			return str
+		end
+
+		local function comma_separated(value)
+			local str = tostring(value)
+			return (str:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+		end
+
+		local avatar_url = ([[https://eu.ui-avatars.com/api/?name=%s&size=300]]):format(user.name)
+
+		if user.avatar and user.avatar ~= "" then
+			avatar_url = user.avatar
+		end
+
+		local initials = user.name:sub(1, 2):upper()
+		local role_text = page:formatRole()
+		local playing_since = os.date("%d.%m.%Y", user.created_at)
+		local playing_since_html = os.date("%Y-%m-%d", user.created_at)
+		local last_seen = page:formatLastSeen()
+		local last_seen_html = os.date("%d.%m.%Y", user.latest_activity)
+		local play_time = page:formatPlayTime()
+		local can_update = page:canUpdate()
+		local discord_json = json.encode(user.discord or "")
+		local skillsets = page:getSkillsets(user.id)
+
+		local rating_value = total_rating:get(leaderboard.rating_calc)
+		local rating_text = format.float4(rating_value)
+		local rating_unit = RatingCalc:postfix(leaderboard.rating_calc):upper()
+		local rank_value = leaderboard_user and leaderboard_user.rank or nil
+		local top_play_text = top_play_rating or "—"
+
+		local norm_accuracy_pct = 0
+
+		if total_rating.accuracy and total_rating.accuracy > 0 then
+			norm_accuracy_pct = erfunc.erf(0.032 / (total_rating.accuracy * math.sqrt(2))) * 100
+		end
+
+		norm_accuracy_pct = math.max(0, math.min(100, norm_accuracy_pct))
+
+		local gauge_circumference = 2 * math.pi * 44
+		local gauge_max = gauge_circumference * 0.78
+		local gauge_filled = gauge_max * norm_accuracy_pct / 100
+		local gauge_color = norm_accuracy_pct >= 80 and "#96d323" or norm_accuracy_pct >= 70 and "#f5b82e" or "#38bdf8"
+
+	%>
+
+	<div class="profile-v2__wrap">
+		<div class="profile-v2__grid">
+			<aside class="profile-v2__panel">
+				<div class="profile-v2__sidebar-main">
+					<div class="profile-v2__avatar" x-data="{ avatar_failed: false }">
+						<img src="<%= avatar_url %>" alt="<%= user.name %>" referrerpolicy="no-referrer" x-show="!avatar_failed" @error="avatar_failed = true">
+						<div class="profile-v2__avatar-fallback" x-show="avatar_failed" x-cloak aria-hidden="true"><%= initials %></div>
+					</div>
+
+					<div class="profile-v2__name-row">
+						<div class="profile-v2__name-left">
+							<div class="profile-v2__flag fi-<%= user.country_code or "xd" %>" aria-hidden="true"></div>
+							<h1 class="profile-v2__name"><%- Username(user) %></h1>
 						</div>
-						<div class="block">
-							<div class="user__username-container">
-								<div class="user__table-flag fi-<%= user.country_code %> user__username-cell"></div>
-								<h1 class="title is-4 user__username-cell">
-									<%- Username(user) %>
-								</h1>
-							</div>
-							<h3 class="is-5" align="center"><%= page:formatRole() %></h3>
-							<div class="separator"></div>
+						<% if role_text ~= "" then %>
+							<span class="profile-v2__role"><%= role_text %></span>
+						<% end %>
+					</div>
+
+					<dl class="profile-v2__meta">
+						<div class="profile-v2__meta-row">
+							<dt>Playing since</dt>
+							<dd><time datetime="<%= playing_since_html %>"><%= playing_since %></time></dd>
 						</div>
-						<div class="block" x-data="{ discord: '<%= user.discord %>' }">
-							<%
-								local playing_since = os.date("%d.%m.%Y", user.created_at)
-								local playing_since_html = os.date("%Y-%m-%d", user.created_at)
-								local last_seen = page:formatLastSeen()
-								local last_seen_html = os.date("%d.%m.%Y", user.latest_activity)
-								local play_time = page:formatPlayTime()
-							%>
-							<div class="block">
-								<div class="user__key-value">
-									<p>Playing since:</p>
-									<time datetime="<%= playing_since_html %>"><strong><%= playing_since %></strong></time>
-								</div>
-								<div class="user__key-value">
-									<p>Last seen:</p>
-									<time datetime="<%= last_seen_html %>"><strong><%= last_seen %></strong></time>
-								</div>
-								<div class="user__key-value">
-									<p>Play count:</p>
-									<p><strong><%= user.chartplays_count%></strong></p>
-								</div>
-								<div class="user__key-value">
-									<p>Play time:</p>
-									<p><strong><%= play_time %></strong></p>
-								</div>
-							</div>
-							<% if user.discord and user.discord ~= "" then  %>
-								<button class="button is-link is-fullwidth" @click="navigator.clipboard.writeText(discord)"><i class="fab fa-discord icon-margin-right"></i>Copy discord username</button>
+						<div class="profile-v2__meta-row">
+							<dt>Last seen</dt>
+							<dd><time datetime="<%= last_seen_html %>"><%= last_seen %></time></dd>
+						</div>
+						<div class="profile-v2__meta-row">
+							<dt>Play count</dt>
+							<dd><%= comma_separated(user.chartplays_count) %></dd>
+						</div>
+						<div class="profile-v2__meta-row">
+							<dt>Play time</dt>
+							<dd><%= play_time %></dd>
+						</div>
+					</dl>
+
+					<% if user.discord and user.discord ~= "" then %>
+						<button type="button" class="profile-v2__discord" x-data='{ discord: <%- discord_json %>, copied: false }' @click="if (navigator.clipboard) { navigator.clipboard.writeText(discord) }; copied = true; setTimeout(() => copied = false, 1800)">
+							<i class="fas fa-copy" x-show="!copied"></i>
+							<i class="fas fa-check" x-show="copied" x-cloak></i>
+							<span x-show="!copied">Copy Discord</span>
+							<span x-show="copied" x-cloak>Copied</span>
+						</button>
+					<% end %>
+
+					<% if #user_badges > 0 then %>
+						<div class="profile-v2__badges">
+							<% for _, v in ipairs(user_badges) do %>
+								<img src="/static/images/badges/<%= v.badge %>.webp" alt="">
 							<% end %>
 						</div>
-					</div>
-				</div>
-				<div class="user__badge-container">
-					<% for _, v in ipairs(user_badges) do %>
-						<img src="/static/images/badges/<%= v.badge %>.webp" />
 					<% end %>
 				</div>
-				<div class="block is-hidden-mobile">
-					<div class="block">
-						<h1 class="title">Leaderboard</h1>
-						<aside class="menu">
-							<ul class="menu-list">
-								<% for _, lb in ipairs(leaderboards) do %>
-									<% if lb.id == leaderboard.id then %>
-										<li><a class="is-active"><%= lb.name %></a></li>
-									<% else %>
-										<li><a href="?<%= util.query(query, {lb = lb.id}) %>"><%= lb.name %></a></li>
-									<% end %>
-								<% end %>
-							</ul>
-						</aside>
+
+				<div class="profile-v2__sidebar-lb">
+					<div class="profile-v2__sidebar-head">
+						<h2>Leaderboard</h2>
+						<a class="profile-v2__ladder" href="/rankings?leaderboard_id=<%= leaderboard.id %>">Open Rankings →</a>
 					</div>
+					<nav class="profile-v2__lb-list" aria-label="Leaderboards">
+						<% for _, lb in ipairs(leaderboards) do %>
+							<% if lb.id == leaderboard.id then %>
+								<a class="profile-v2__lb-item is-active" aria-current="true"><%= lb.name %></a>
+							<% else %>
+								<a class="profile-v2__lb-item" href="?<%= util.query(query, {lb = lb.id}) %>"><%= lb.name %></a>
+							<% end %>
+						<% end %>
+					</nav>
 				</div>
-			</div>
-			<div class="column is-three-fifths-tablet is-three-fifths-desktop is-three-quarters-widescreen">
-				<div class="page-banner-box is-hidden-mobile"></div>
-				<% local skillsets = page:getSkillsets(user.id) %>
-				<% if skillsets then %>
-					<div class="block user__skillsets">
-						<div class="user__skillset-radar">
-							<svg viewBox="0 0 240 200" role="img" aria-label="Accuracy and skillset radar chart">
-								<polygon points="<%= skillsets.mid_points %>" class="user__skillset-grid" />
-								<polygon points="<%= skillsets.outer_points %>" class="user__skillset-grid" />
-								<% for _, row in ipairs(skillsets.rows) do %>
-									<line x1="120" y1="100" x2="<%= row.vertex_x %>" y2="<%= row.vertex_y %>" class="user__skillset-spoke" />
-								<% end %>
-								<polygon points="<%= skillsets.points %>" class="user__skillset-polygon" />
-								<% for _, row in ipairs(skillsets.rows) do %>
-									<circle cx="<%= row.x %>" cy="<%= row.y %>" r="4" class="user__skillset-dot" />
-									<text x="<%= row.label_x %>" y="<%= row.label_y %>" text-anchor="middle" class="user__skillset-label"><%= row.label %></text>
-								<% end %>
-							</svg>
-						</div>
-						<div class="user__skillset-bars">
-							<% for _, row in ipairs(skillsets.rows) do %>
-								<div class="user__skillset-bar-row">
-									<div class="user__skillset-bar-head">
-										<span><%= row.label %></span>
-										<strong><%= row.value %></strong>
-									</div>
-									<div class="user__skillset-track">
-										<div class="user__skillset-fill" style="width:<%= ("%.2f%%"):format(row.fraction * 100) %>;background-color:<%= row.color %>"></div>
-									</div>
+			</aside>
+
+			<div class="profile-v2__panel">
+				<section class="profile-v2__section profile-v2__section--dots">
+					<div class="profile-v2__summary">
+						<div class="profile-v2__summary-left">
+							<div class="profile-v2__gauge" role="img" aria-label="Accuracy <%= ("%.2f%%"):format(norm_accuracy_pct) %>">
+								<svg viewBox="0 0 112 112" aria-hidden="true">
+									<circle cx="56" cy="56" r="44" fill="none" class="profile-v2__gauge-track" stroke-width="9" stroke-linecap="round" stroke-dasharray="<%= ("%.1f %.1f"):format(gauge_max, gauge_circumference) %>" />
+									<circle cx="56" cy="56" r="44" fill="none" stroke="<%= gauge_color %>" stroke-width="9" stroke-linecap="round" stroke-dasharray="<%= ("%.1f %.1f"):format(gauge_filled, gauge_circumference) %>" />
+								</svg>
+								<div class="profile-v2__gauge-center">
+									<span class="profile-v2__gauge-value"><%= ("%.2f%%"):format(norm_accuracy_pct) %></span>
+									<span class="profile-v2__gauge-label">ACC</span>
 								</div>
-							<% end %>
+							</div>
+							<div>
+								<div class="profile-v2__stat-label"><%= leaderboard.name %> Rating</div>
+								<div class="profile-v2__rating-line">
+									<span class="profile-v2__rating-value"><%= rating_text %></span>
+									<span class="profile-v2__rating-unit"><%= rating_unit %></span>
+								</div>
+								<div class="profile-v2__rank-line">
+									Rank #<% if rank_value then %><%- zero_padded(rank_value, 3) %><% else %>?<% end %>
+								</div>
+							</div>
+						</div>
+
+						<div class="profile-v2__summary-right">
+							<div>
+								<div class="profile-v2__stat-label">Top Play</div>
+								<div class="profile-v2__big-value is-gold"><%= top_play_text %></div>
+							</div>
+							<div>
+								<div class="profile-v2__stat-label">Play Count</div>
+								<div class="profile-v2__big-value"><%- zero_padded(user.chartplays_count, 5) %></div>
+							</div>
 						</div>
 					</div>
-				<% end %>
-				<div class="separator"></div>
-				<div class="block">
-					<table class="user__activity-table">
-						<%
-							local week_labels = page:getActivityWeekLabels()
-							local rows = page:getActivityRectangles()
-						%>
-						<thead>
-							<th style="width: 28px"></th>
-								<% for _, v in ipairs(week_labels) do %>
-									<th colspan="<%= v.span %>"><%= v.span > 1 and v.name or "" %></th>
-								<% end %>
-						</thead>
-						<tbody>
-							<% for i, row in ipairs(rows) do %>
-								<tr>
-									<% local week_day_label = page:getActivityWeekDayLabel(i) %>
-									<% if week_day_label then %>
-										<td style="position: relative"><span class="user__activity-week-day"><%= week_day_label %></span></td>
-									<% else %>
-										<td></td>
-									<% end %>
 
-									<% for _, rect in ipairs(row) do %>
-										<td
-											class="user__activity-rect user__activity-color"
-											data-activity="<%= rect.activity %>"
-											title="<%= rect.date %> - <%= rect.count %> plays">
-										</td>
-									<% end %>
-								</tr>
-							 <% end %>
-						</tbody>
-					</table>
-				</div>
-				<div class="block">
-					<% local can_update = page:canUpdate() %>
-					<% if user.description ~= "" or can_update then %>
-							<% if not edit_description and user.description == "" then %>
-								<p align="center">Click edit to change profile description!<p>
+					<div class="profile-v2__bio">
+						<div class="profile-v2__bio-body">
+							<% if user.description == "" and not edit_description then %>
+								<p class="profile-v2__bio-empty">No bio set<% if can_update then %> — click edit to add one<% end %></p>
 							<% end %>
-
 							<% if user.description ~= "" or edit_description then %>
-								<div class="block">
-									<div class="description-container" id="editorContainer"></div>
-								</div>
+								<div class="description-container" id="editorContainer"></div>
 							<% end %>
-
+						</div>
+						<div class="profile-v2__bio-actions">
 							<% if edit_description then %>
-								<div class="columns">
-									<div class="column">
-										<a class="button" id="saveButton">Save</a>
-									</div>
-									<div class="column is-full" style="align-content: center">
-										<p class="has-text-danger" id="descriptionStatus"></p>
-									</div>
-								</div>
+								<a class="profile-v2__btn profile-v2__btn--lime" id="saveButton">Save</a>
+								<a class="profile-v2__btn profile-v2__btn--ghost" href="?<%= util.query(query, {edit_description = false}) %>">Cancel</a>
+								<p class="profile-v2__bio-status" id="descriptionStatus"></p>
+							<% elseif can_update then %>
+								<a class="profile-v2__btn profile-v2__btn--ghost" href="?<%= util.query(query, {edit_description = true}) %>"><i class="fas fa-pencil-alt"></i> Edit</a>
 							<% end %>
-
-							<% if can_update and not edit_description then %>
-								<a class="button" href="<%= ("/users/%i?edit_description=true"):format(user.id) %>"><i class="fas fa-edit"></i></a>
-							<% end %>
+						</div>
+					</div>
+					<% if user.description ~= "" or edit_description then %>
 						<script>
 							var quill = addQuillToElement(
 								document.getElementById("editorContainer"),
@@ -204,164 +215,196 @@
 							)
 						</script>
 					<% end %>
-				</div>
-				<div class="block is-hidden-tablet user__options-menu-touch">
-					<p class="title">Stats Filter</p>
-					<p class="subtitle">Select game mode, leaderboard and other options to filter specific statistics.</p>
-					<div class="field">
-						<label class="label">Leaderboard</label>
-						<div class="control">
-							<div class="select is-fullwidth">
-								<select>
-									<% for _, lb in ipairs(leaderboards) do %>
-										<option><%= lb.name %></option>
+
+					<% if skillsets then %>
+						<div class="profile-v2__skillsets">
+							<div class="profile-v2__radar">
+								<svg viewBox="0 0 240 200" role="img" aria-label="Accuracy and skillset radar chart">
+									<polygon points="<%= skillsets.mid_points %>" class="profile-v2__radar-grid profile-v2__radar-grid--mid" />
+									<polygon points="<%= skillsets.outer_points %>" class="profile-v2__radar-grid" />
+									<% for _, row in ipairs(skillsets.rows) do %>
+										<line x1="120" y1="100" x2="<%= row.vertex_x %>" y2="<%= row.vertex_y %>" class="profile-v2__radar-spoke" />
 									<% end %>
-								</select>
+									<polygon points="<%= skillsets.points %>" class="profile-v2__radar-polygon" />
+									<% for _, row in ipairs(skillsets.rows) do %>
+										<circle cx="<%= row.x %>" cy="<%= row.y %>" r="4.5" class="profile-v2__radar-dot" />
+										<text x="<%= row.label_x %>" y="<%= row.label_y %>" text-anchor="middle" dominant-baseline="middle" class="profile-v2__radar-label"><%= row.label %></text>
+									<% end %>
+								</svg>
 							</div>
-						</div>
-					</div>
-<%
---[[%>
-					<div class="field">
-						<label class="label">Gamemode</label>
-						<div class="control">
-							<div class="select is-fullwidth">
-								<select>
-									<option>Mania</option>
-									<option>Taiko</option>
-									<option>osu!</option>
-								</select>
-							</div>
-						</div>
-					</div>
-					<div class="field">
-						<label class="label">Leaderboard</label>
-						<div class="control">
-							<div class="select is-fullwidth">
-								<select>
-									<option>All ranked</option>
-									<option>Hardcore</option>
-									<hr class="dropdown-divider" />
-									<option>osu!</option>
-									<hr class="dropdown-divider" />
-									<option>Insane 2</option>
-									<option>Overjoy</option>
-								</select>
-							</div>
-						</div>
-					</div>
-					<div class="field">
-						<label class="label">Key mode</label>
-						<div class="control">
-							<div class="select is-fullwidth">
-								<select>
-									<option>All</option>
-									<option>4K</option>
-									<option>7K1S</option>
-									<option>10K</option>
-								</select>
-							</div>
-						</div>
-					</div>
-<%
-]]%>
-				</div>
-				<div class="separator"></div>
-				<div class="block">
-					<p class="title is-4"><%= leaderboard.name %> Leaderboard</p>
-					<p class="subtitle is-6">Statistics specific for this leaderboard</p>
-					<div class="columns is-desktop">
-						<div class="column" style="display: flex;align-items:center">
-							<nav class="level" style="width:100%">
-								<div class="level-item has-text-centered">
-									<div>
-										<p class="heading">Global rank</p>
-										<p class="title">#<%= leaderboard_user and leaderboard_user.rank or "?" %></p>
+							<div class="profile-v2__bars">
+								<% for _, row in ipairs(skillsets.rows) do %>
+									<% local pct = row.fraction * 100 %>
+									<% if pct > 0 and pct < 8 then pct = 8 end %>
+									<div class="profile-v2__bar-row">
+										<div class="profile-v2__bar-head">
+											<span class="profile-v2__bar-label"><%= row.label %></span>
+											<span class="profile-v2__bar-value"><%= row.value %></span>
+										</div>
+										<div class="profile-v2__bar-track">
+											<div class="profile-v2__bar-fill" style="width:<%= ("%.2f%%"):format(pct) %>;background-color:<%= row.color %>"></div>
+										</div>
 									</div>
-								</div>
-								<div class="level-item has-text-centered">
-									<div>
-										<p class="heading"><%= leaderboard.rating_calc:upper() %></p>
-										<p class="title"><%= format.float4(total_rating:get(leaderboard.rating_calc)) %></p>
-									</div>
-								</div>
-								<div class="level-item has-text-centered">
-									<div>
-										<% local norm_accuracy = erfunc.erf(0.032 / (total_rating.accuracy * math.sqrt(2))) %>
-										<p class="heading">Accuracy</p>
-										<p class="title"><%= ("%0.02f%%"):format(norm_accuracy * 100) %></p>
-									</div>
-								</div>
-							</nav>
+								<% end %>
+							</div>
+						</div>
+					<% end %>
+
+					<div class="profile-v2__activity">
+						<%
+							local week_labels = page:getActivityWeekLabels()
+							local rows = page:getActivityRectangles()
+							local activity_total = 0
+
+							for _, row in ipairs(rows) do
+								for _, rect in ipairs(row) do
+									activity_total = activity_total + rect.count
+								end
+							end
+						%>
+						<div class="profile-v2__activity-head">
+							<span class="profile-v2__activity-title">Activity</span>
+							<span class="profile-v2__activity-total"><%= comma_separated(activity_total) %> plays this year</span>
+						</div>
+						<div class="profile-v2__activity-scroll">
+							<table class="profile-v2__activity-table">
+								<thead>
+									<tr>
+										<th></th>
+										<% for _, v in ipairs(week_labels) do %>
+											<th colspan="<%= v.span %>"><%= v.span > 1 and v.name or "" %></th>
+										<% end %>
+									</tr>
+								</thead>
+								<tbody>
+									<% for i, row in ipairs(rows) do %>
+										<tr>
+											<% local week_day_label = page:getActivityWeekDayLabel(i) %>
+											<% if week_day_label then %>
+												<td class="profile-v2__activity-day"><span class="profile-v2__activity-day-label"><%= week_day_label %></span></td>
+											<% else %>
+												<td class="profile-v2__activity-day"></td>
+											<% end %>
+
+											<% for _, rect in ipairs(row) do %>
+												<td
+													class="profile-v2__activity-rect"
+													data-activity="<%= rect.activity %>"
+													title="<%= rect.date %> - <%= rect.count %> plays">
+												</td>
+											<% end %>
+										</tr>
+									<% end %>
+								</tbody>
+							</table>
 						</div>
 					</div>
-					<div class="user__score-container" x-data="{limit: 5}">
-						<div class="block">
-							<div class="tabs">
-								<ul>
-									<li class="<%= query.scores == "top" and "is-active" or "" %>">
-										<a href="?<%= util.query(query, {scores = "top"}) %>">Best rating</a>
-									</li>
-									<li class="<%= query.scores == "first" and "is-active" or "" %>">
-										<a href="?<%= util.query(query, {scores = "first"}) %>">First places</a>
-									</li>
-									<li class="<%= query.scores == "recent" and "is-active" or "" %>">
-										<a href="?<%= util.query(query, {scores = "recent"}) %>">Recent</a>
-									</li>
-								</ul>
-							</div>
-							<% if #scores == 0 then %>
-								<div align="center" class="content empty-list-message">
-									<h2>There are no scores</h2>
-									<p>The player hasn't played anything yet</p>
-								</div>
-							<% else %>
+				</section>
+
+				<section class="profile-v2__section" x-data="{limit: 5}">
+					<div class="profile-v2__section-head">
+						<h2 class="profile-v2__section-title"><%= leaderboard.name %> Leaderboard</h2>
+					</div>
+
+					<div class="profile-v2__tabs">
+						<a class="profile-v2__tab<%= query.scores == "top" and " is-active" or "" %>" href="?<%= util.query(query, {scores = "top"}) %>">Best rating</a>
+						<a class="profile-v2__tab<%= query.scores == "first" and " is-active" or "" %>" href="?<%= util.query(query, {scores = "first"}) %>">First places</a>
+						<a class="profile-v2__tab<%= query.scores == "recent" and " is-active" or "" %>" href="?<%= util.query(query, {scores = "recent"}) %>">Recent</a>
+					</div>
+
+					<div>
+						<% if #scores == 0 then %>
+							<div class="profile-v2__empty">No scores recorded in this category yet.</div>
+						<% else %>
+							<div class="profile-v2__scores">
 								<% for i, v in ipairs(scores) do %>
-									<div class="user__score-panel" x-show="<%= i %> <= limit" <%= i > 5 and "x-cloak" or "" %>>
-										<div class="user__score-line score-background" data-grade="<%= v.grade %>"></div>
-										<div class="user__score-rows" style="display: flex; flex-grow:1; min-width: 0;">
-											<p class="user__score-text"><%= v.song_name %></p>
-											<div style="display: flex">
-												<p class="user__score-text"><%= v.chart_name %></p>
-												<strong><p class="user__score-text has-text-grey" style="padding-left: 8px"><%= v.mods_line %></p></strong>
+									<div class="profile-v2__score" data-grade="<%= v.grade %>" x-show="<%= i %> <= limit" <%= i > 5 and "x-cloak" or "" %>>
+										<div class="profile-v2__score-main">
+											<div class="profile-v2__score-titles">
+												<span class="profile-v2__score-title"><%= v.title or v.song_name %></span>
+												<% if v.artist and v.artist ~= "" then %>
+													<span class="profile-v2__score-artist"><%= v.artist %></span>
+												<% end %>
+											</div>
+											<div class="profile-v2__score-sub">
+												<% if v.inputmode then %>
+													<span class="profile-v2__score-inputmode"><%= v.inputmode %></span>
+													<span aria-hidden="true">·</span>
+												<% end %>
+												<span><%= v.difficulty or v.chart_name %><% if v.creator and v.creator ~= "" then %> by <%= v.creator %><% end %></span>
+												<% if v.mods_line and v.mods_line:match("%S") then %>
+													<span aria-hidden="true">·</span>
+													<span class="profile-v2__score-mods"><%= v.mods_line %></span>
+												<% end %>
 											</div>
 										</div>
-										<div style="display: flex; min-width: fit-content;">
-											<div class="user__score-rows" style="text-align: right;">
-												<p style="padding-left: 6px"><strong><%= ("%0.2f%%"):format(v.norm_accuracy * 100) %></strong></p>
-												<p class="has-text-grey"><%= v.time_since %></p>
+										<div class="profile-v2__score-side">
+											<div class="profile-v2__score-accbox">
+												<div class="profile-v2__score-acc"><%= ("%.2f%%"):format(v.norm_accuracy * 100) %></div>
+												<div class="profile-v2__score-time"><%= v.time_since %></div>
 											</div>
-											<p class="user__score-grade score-grade saira-bold" data-grade="<%= v.grade %>"><%= v.grade %></p>
-											<div class="user__score-rating-box has-background-gray-light">
-												<p class="saira-bold" style="padding-left: 5px"><strong><%= v.rating %></strong></p>
-												<p class="saira-bold user__score-rating-postfix"><%= v.rating_postfix %></p>
+											<div class="profile-v2__score-rating">
+												<span class="profile-v2__score-rating-value"><%= v.rating %></span><span class="profile-v2__score-rating-unit"><%= v.rating_postfix %></span>
 											</div>
 										</div>
 									</div>
 								<% end %>
-							<% end %>
-						</div>
-						<div class="block" x-show="limit == 5">
-							<a class="button" @click="limit = 20">Show 20 scores</a>
-						</div>
-						<div class="block" x-show="limit == 20">
-							<a class="button" @click="limit = 50">Show 50 scores</a>
-							<a class="button" @click="limit = 5">Hide</a>
-						</div>
-						<div class="block" x-show="limit == 50">
-							<a class="button" @click="limit = 100">Show 100 scores</a>
-							<a class="button" @click="limit = 5">Hide</a>
-						</div>
-						<div class="block" x-show="limit == 100">
-							<a class="button" @click="limit = 5">Hide</a>
-						</div>
+							</div>
+						<% end %>
+
+						<% if #scores > 5 then %>
+							<div class="profile-v2__more" x-show="limit == 5">
+								<button type="button" class="profile-v2__btn profile-v2__btn--ghost" @click="limit = 20">Show <%= math.min(20, #scores) %> scores</button>
+							</div>
+							<div class="profile-v2__more" x-show="limit == 20" x-cloak>
+								<button type="button" class="profile-v2__btn profile-v2__btn--ghost" @click="limit = 50">Show <%= math.min(50, #scores) %> scores</button>
+								<button type="button" class="profile-v2__btn profile-v2__btn--ghost" @click="limit = 5">Hide</button>
+							</div>
+							<div class="profile-v2__more" x-show="limit == 50" x-cloak>
+								<button type="button" class="profile-v2__btn profile-v2__btn--ghost" @click="limit = 100">Show <%= math.min(100, #scores) %> scores</button>
+								<button type="button" class="profile-v2__btn profile-v2__btn--ghost" @click="limit = 5">Hide</button>
+							</div>
+							<div class="profile-v2__more" x-show="limit == 100" x-cloak>
+								<button type="button" class="profile-v2__btn profile-v2__btn--ghost" @click="limit = 5">Hide</button>
+							</div>
+						<% end %>
 					</div>
-					<% if leaderboard_user_history then %>
-						<div class="separator"></div>
-						<p class="title is-4">Rank History</p>
-						<p class="subtitle is-6">History for the past 90 days:</p>
-						<div class="user__history-chart">
-							<canvas id="rank_graph"></canvas>
+				</section>
+
+				<% if leaderboard_user_history then %>
+					<%
+						local ranks = leaderboard_user_history:getRanks()
+						local peak_rank = ranks[1]
+
+						for _, r in ipairs(ranks) do
+							if r and (not peak_rank or r < peak_rank) then
+								peak_rank = r
+							end
+						end
+
+						local history_start = os.date("%Y-%m-%d", os.time() - 89 * 86400)
+						local history_end = os.date("%Y-%m-%d")
+					%>
+					<section class="profile-v2__section">
+						<div class="profile-v2__history-head">
+							<div class="profile-v2__history-title">
+								<h2>Rank History</h2>
+								<span>90D</span>
+							</div>
+							<div class="profile-v2__history-stats">
+								<span class="is-rank">Rank #<%= rank_value or "?" %></span>
+								<span class="is-rating"><%= rating_text %> <%= rating_unit %></span>
+							</div>
+						</div>
+						<div class="profile-v2__history-box">
+							<div class="profile-v2__history-chart">
+								<canvas id="rank_graph"></canvas>
+							</div>
+							<div class="profile-v2__history-foot">
+								<span><%= history_start %></span>
+								<span>Peak #<%= peak_rank or "?" %></span>
+								<span><%= history_end %></span>
+							</div>
 						</div>
 						<script>
 							function loadRankHistoryChart() {
@@ -377,24 +420,72 @@
 
 								const chronologicalRanks = [...rankHistory].reverse()
 
-								const color = window.getComputedStyle(document.body).getPropertyValue('--bulma-primary')
+								if (chronologicalRanks.length === 0) {
+									return
+								}
+
+								// Pad the axis so a flat series (e.g. always #1) sits mid-chart
+								// instead of collapsing onto an edge.
+								const minRank = Math.min(...chronologicalRanks)
+								const maxRank = Math.max(...chronologicalRanks)
+								const rankSpan = Math.max(2, maxRank - minRank)
+								const rankPad = Math.ceil(rankSpan * 0.5)
+
+								// Draw the gradient fill manually below the line: Chart.js' own
+								// fill origin flips above the line on reversed/flat axes.
+								const rankHistoryFill = {
+									id: 'rankHistoryFill',
+									beforeDatasetsDraw(chart) {
+										const { ctx, chartArea } = chart
+										const points = chart.getDatasetMeta(0).data
+
+										if (!chartArea || points.length === 0) {
+											return
+										}
+
+										const topY = Math.min(...points.map((p) => p.y))
+										const gradient = ctx.createLinearGradient(0, topY, 0, chartArea.bottom)
+										gradient.addColorStop(0, 'rgba(150, 211, 35, 0.34)')
+										gradient.addColorStop(1, 'rgba(150, 211, 35, 0.02)')
+
+										ctx.save()
+										ctx.beginPath()
+										points.forEach((point, i) => {
+											if (i === 0) {
+												ctx.moveTo(point.x, point.y)
+											} else {
+												ctx.lineTo(point.x, point.y)
+											}
+										})
+										ctx.lineTo(points[points.length - 1].x, chartArea.bottom)
+										ctx.lineTo(points[0].x, chartArea.bottom)
+										ctx.closePath()
+										ctx.fillStyle = gradient
+										ctx.fill()
+										ctx.restore()
+									}
+								}
 
 								const ctx = document.getElementById('rank_graph').getContext('2d')
+
 								if (window.rankHistoryChart) {
 									window.rankHistoryChart.destroy()
 								}
 								window.rankHistoryChart = new Chart(ctx, {
 									type: 'line',
+									plugins: [rankHistoryFill],
 									data: {
 										labels: labels,
 										datasets: [{
 											label: 'Rank',
 											data: chronologicalRanks,
-											borderColor: color,
+											borderColor: '#8ec91d',
 											tension: 0.1,
 											fill: false,
 											pointRadius: 0,
 											pointHoverRadius: 5,
+											pointBackgroundColor: '#f5b82e',
+											pointBorderColor: '#181622',
 											borderWidth: 2
 										}]
 									},
@@ -414,7 +505,7 @@
 										},
 										plugins: {
 											legend: {
-												display: false // hide the legend rectangle
+												display: false
 											},
 											tooltip: {
 												mode: 'index',
@@ -434,7 +525,9 @@
 											y: {
 												display: false,
 												beginAtZero: false,
-												reverse: true, // 1 at the top
+												reverse: true,
+												min: Math.max(0, minRank - rankPad),
+												max: maxRank + rankPad,
 												title: {
 													display: true,
 													text: 'Rank'
@@ -475,32 +568,36 @@
 							document.addEventListener("htmx:load", function() {
 								loadRankHistoryChart()
 							})
+
+							document.addEventListener("themeChanged", function() {
+								loadRankHistoryChart()
+							})
 						</script>
-					<% end %>
-				</div>
+					</section>
+				<% end %>
+
 				<% if #dan_clears ~= 0 then %>
-					<div class="separator"></div>
-					<div class="block">
-						<p class="title is-4">Dan course clears</p>
-						<table class="table is-fullwidth is-striped">
-							<thead>
-								<th>Dan</th>
-								<th>Level</th>
-								<th>Rate</th>
-								<th>Date</th>
-							</thead>
-							<tbody>
-								<% for _, v in ipairs(dan_clears) do %>
-									<tr>
-										<td><%= v.category %></td>
-										<td><%= v.name %></td>
-										<td><%= ("%0.02fx"):format(v.rate) %></td>
-										<td><%= os.date("%d.%m.%Y", v.time) %></td>
-									</tr>
-								<% end %>
-							</tbody>
-						</table>
-					</div>
+					<section class="profile-v2__section">
+						<div class="profile-v2__dan-head">
+							<i class="fas fa-award" aria-hidden="true"></i>
+							<h2 class="profile-v2__section-title">Dan Course Clears</h2>
+						</div>
+						<div class="profile-v2__dans">
+							<% for i, v in ipairs(dan_clears) do %>
+								<div class="profile-v2__dan profile-v2__dan--<%= (i - 1) % 3 %>">
+									<div class="profile-v2__dan-names">
+										<span class="profile-v2__dan-category"><%= v.category %></span>
+										<span class="profile-v2__dan-level"><%= v.name %></span>
+									</div>
+									<div class="profile-v2__dan-meta">
+										<span><%= ("%0.02fx"):format(v.rate) %></span>
+										<span aria-hidden="true">·</span>
+										<span><%= os.date("%d.%m.%Y", v.time) %></span>
+									</div>
+								</div>
+							<% end %>
+						</div>
+					</section>
 				<% end %>
 			</div>
 		</div>

@@ -184,6 +184,20 @@ function test.skillsets_shown_without_leaderboard_user(t)
 end
 
 ---@param t testing.T
+function test.total_rating_and_top_play_reuse_best_chartplays(t)
+	local page, state = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
+	local lb = assert(page.leaderboards:getLeaderboard(1))
+
+	local total_rating = page:getTotalRating(lb, 1)
+	-- 20 plays averaging rating 25 over avg_count 20.
+	t:aeq(total_rating.rating, 25, 0.000001)
+	t:eq(page:getTopPlayRating(lb, 1), "25.00")
+
+	-- Total rating and top play read the cached best plays.
+	t:eq(state.best_calls, 1)
+end
+
+---@param t testing.T
 function test.skillsets_clamp_fractions_to_one(t)
 	local page = make_page({speed = 90, stamina = 10, jacks = 10, technical = 10})
 	local skillsets = assert(page:getSkillsets(1))

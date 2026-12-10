@@ -224,10 +224,10 @@ function UserPage:getSkillsets(user_id)
 	-- Accuracy is 0-100 (already 0-1 normalized); skillsets are capped at 45.
 	---@type sea.UserPage.SkillsetRow[]
 	local rows = {
-		{label = "Accuracy", value = ("%0.2f%%"):format(accuracy * 100), fraction = accuracy, color = "#29b6f6", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
-		{label = "Speed", value = format.float4(speed), fraction = speed / 45, color = "#84cc16", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
-		{label = "Stamina", value = format.float4(stamina), fraction = stamina / 45, color = "#eab308", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
-		{label = "Jacks", value = format.float4(jacks), fraction = jacks / 45, color = "#dd7417", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Accuracy", value = ("%0.2f%%"):format(accuracy * 100), fraction = accuracy, color = "#38bdf8", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Speed", value = format.float4(speed), fraction = speed / 45, color = "#96d323", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Stamina", value = format.float4(stamina), fraction = stamina / 45, color = "#f5b82e", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Jacks", value = format.float4(jacks), fraction = jacks / 45, color = "#d97724", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
 		{label = "Technical", value = format.float4(technical), fraction = technical / 45, color = "#a78bfa", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
 	}
 
@@ -331,6 +331,11 @@ function UserPage:getScores(lb, user_id, _type)
 		scores[i] = {
 			song_name = ("%s - %s"):format(artist, title),
 			chart_name = chart_name,
+			artist = artist,
+			title = title,
+			inputmode = inputmode,
+			difficulty = name,
+			creator = creator or "",
 			mods_line = table.concat(mods, " "),
 			norm_accuracy = cpv:getNormAccuracy(),
 			time_since = time_util.time_ago_in_words(cpv.created_at),
@@ -341,6 +346,35 @@ function UserPage:getScores(lb, user_id, _type)
 	end
 
 	return scores, total_rating
+end
+
+---@param lb sea.Leaderboard
+---@param user_id integer
+---@return sea.TotalRating
+function UserPage:getTotalRating(lb, user_id)
+	local total_rating = TotalRating()
+	total_rating:calc(self:getBestChartplays(lb, user_id))
+	return total_rating
+end
+
+---@param lb sea.Leaderboard
+---@param user_id integer
+---@return string?
+function UserPage:getTopPlayRating(lb, user_id)
+	local best = self:getBestChartplays(lb, user_id)[1]
+
+	if not best then
+		return nil
+	end
+
+	---@type number
+	local rating = best[RatingCalc:column(lb.rating_calc)]
+
+	if lb.rating_calc == "pp" then
+		return tostring(math_util.round(rating, 1))
+	end
+
+	return ("%0.2f"):format(rating)
 end
 
 ---@alias sea.UserPage.DanRow { category: string, name: string, rate: number, level: number, time: number }}

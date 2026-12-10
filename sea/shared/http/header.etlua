@@ -1,52 +1,54 @@
 <% local session = session or {} %>
 
-<nav class="navbar">
-	<div class="container">
-		<div class="navbar-brand">
-			<a class="navbar-item" href="/">
-				<img src="/static/images/header-logo.svg" alt="<%= brand.name %> logo" />
-				<strong class="navbar-item"><%= brand.name:upper() %></strong>
-			</a>
-		</div>
-		<div class="navbar-start">
-			<div class="navbar-item has-dropdown is-hoverable">
-				<a class="navbar-link">Community</a>
-				<div class="navbar-dropdown">
-					<a class="navbar-item" href="/rankings">Rankings</a>
-					<a class="navbar-item" href="/teams">Teams</a>
+<header class="site-header">
+	<div class="site-header__inner">
+		<a class="site-header__brand" href="/">
+			<img class="site-header__logo" src="/static/images/header-logo.svg" alt="<%= brand.name %> logo" />
+			<span class="site-header__wordmark"><%= brand.name:upper() %></span>
+		</a>
+
+		<nav class="site-header__nav" aria-label="Primary">
+			<div class="site-header__dropdown">
+				<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
+					Community
+					<i class="fas fa-chevron-down site-header__chevron" aria-hidden="true"></i>
+				</button>
+				<div class="site-header__menu">
+					<a class="site-header__menu-item" href="/rankings">Rankings</a>
+					<a class="site-header__menu-item" href="/teams">Teams</a>
 				</div>
 			</div>
+
 			<% if not session_user:isAnon() and session_user:hasRole("admin", time) then %>
-				<div class="navbar-item has-dropdown is-hoverable">
-					<a class="navbar-link">Admin</a>
-					<div class="navbar-dropdown">
-						<a class="navbar-item" href="/leaderboards">Leaderboards</a>
-						<a class="navbar-item" href="/difftables">Difftables</a>
-						<a class="navbar-item" href="/charts">Charts</a>
+				<div class="site-header__dropdown">
+					<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
+						Admin
+						<i class="fas fa-chevron-down site-header__chevron" aria-hidden="true"></i>
+					</button>
+					<div class="site-header__menu">
+						<a class="site-header__menu-item" href="/leaderboards">Leaderboards</a>
+						<a class="site-header__menu-item" href="/difftables">Difftables</a>
+						<a class="site-header__menu-item" href="/charts">Charts</a>
 					</div>
 				</div>
 			<% end %>
-			<a class="navbar-item" href="/wiki">
-				<p>
-					<i class="fas icon-margin-right fa-book"></i>
-					Wiki
-				</p>
+
+			<a class="site-header__nav-link" href="/wiki">
+				<i class="fas fa-book" aria-hidden="true"></i>
+				Wiki
 			</a>
-			<a class="navbar-item" href="/donate">
-				<p>
-					<i class="fas fa-heart icon-margin-right header__support-icon"></i>
-					Donate
-				</p>
+			<a class="site-header__nav-link" href="/donate">
+				<i class="fas fa-heart site-header__support-icon" aria-hidden="true"></i>
+				Donate
 			</a>
-			<div class="navbar-item">
-				<p>
-					<i class="fas fa-users icon-margin-right"></i>
-					<%= players_online %> Players Online
-				</p>
-			</div>
-		</div>
-		<div class="navbar-end">
-			<div class="navbar-item has-dropdown is-hoverable" x-data="{
+			<span class="site-header__online">
+				<i class="fas fa-users" aria-hidden="true"></i>
+				<%= players_online %> Players Online
+			</span>
+		</nav>
+
+		<div class="site-header__end">
+			<div class="site-header__dropdown" x-data="{
 				setDataTheme(v) {
 					const html = document.querySelector('html')
 					html.setAttribute('data-theme', v)
@@ -54,26 +56,28 @@
 					document.dispatchEvent(new CustomEvent('themeChanged'))
 				},
 			}">
-				<a class="navbar-link"><p><i class="fas fa-palette icon-margin-right"></i>Theme</p></a>
-				<div class="navbar-dropdown is-right">
-					<a class="navbar-item" href="#" @click="setDataTheme('light')">
-						<p><i class="fas fa-sun icon-margin-right"></i>Light</p>
-					</a>
-					<a class="navbar-item" href="#" @click="setDataTheme('dark')">
-						<p><i class="fas fa-moon icon-margin-right"></i>Dark</p>
-					</a>
-					<a class="navbar-item" href="#" @click="setDataTheme('system')">
-						<p><i class="fas fa-desktop icon-margin-right"></i>OS Default</p>
-					</a>
+				<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
+					<i class="fas fa-palette" aria-hidden="true"></i>
+					Theme
+					<i class="fas fa-chevron-down site-header__chevron" aria-hidden="true"></i>
+				</button>
+				<div class="site-header__menu site-header__menu--right">
+					<button type="button" class="site-header__menu-item" @click="setDataTheme('light')">
+						<i class="fas fa-sun" aria-hidden="true"></i> Light
+					</button>
+					<button type="button" class="site-header__menu-item" @click="setDataTheme('dark')">
+						<i class="fas fa-moon" aria-hidden="true"></i> Dark
+					</button>
+					<button type="button" class="site-header__menu-item" @click="setDataTheme('system')">
+						<i class="fas fa-desktop" aria-hidden="true"></i> OS Default
+					</button>
 				</div>
 			</div>
 
 			<% if session.user_id then %>
-				<div class="navbar-item has-dropdown is-hoverable">
-					<a class="navbar-link is-arrowless">
-						<p>
-							<%= session_user.name %>
-						</p>
+				<div class="site-header__dropdown">
+					<button type="button" class="site-header__nav-link site-header__dropdown-trigger site-header__user-trigger" aria-haspopup="true">
+						<span><%= session_user.name %></span>
 						<%
 							local avatar_url = ([[https://eu.ui-avatars.com/api/?name=%s&size=128]]):format(session_user.name)
 
@@ -81,25 +85,20 @@
 								avatar_url = session_user.avatar
 							end
 						%>
-						<img class="header__avatar is-hidden-touch" src="<%= avatar_url %>">
-					</a>
-					<div class="navbar-dropdown is-right">
+						<img class="site-header__avatar" src="<%= avatar_url %>" alt="">
+						<i class="fas fa-chevron-down site-header__chevron" aria-hidden="true"></i>
+					</button>
+					<div class="site-header__menu site-header__menu--right">
 						<% local user_id = session.user_id %>
-						<a class="navbar-item" href="/users/<%= user_id %>">My profile</a>
-						<a class="navbar-item" href="/teams/user_team/<%= user_id %>">My team</a>
-						<a class="navbar-item" href="/users/<%= user_id %>/settings">Settings</a>
-						<a class="navbar-item" hx-post="/logout">Log out</a>
+						<a class="site-header__menu-item" href="/users/<%= user_id %>">My profile</a>
+						<a class="site-header__menu-item" href="/teams/user_team/<%= user_id %>">My team</a>
+						<a class="site-header__menu-item" href="/users/<%= user_id %>/settings">Settings</a>
+						<a class="site-header__menu-item" hx-post="/logout">Log out</a>
 					</div>
 				</div>
 			<% else %>
-				<div class="navbar-item">
-					<div class="buttons">
-						<a hx-boost="false" class="button is-primary" href="/login">
-							<strong>Log in</strong>
-						</a>
-					</div>
-				</div>
+				<a hx-boost="false" class="site-header__login" href="/login">Log in</a>
 			<% end %>
 		</div>
 	</div>
-</nav>
+</header>
