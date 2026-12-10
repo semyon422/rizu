@@ -846,25 +846,35 @@ end
 function test.rating_calc_filter(t)
 	local ctx = create_test_ctx()
 
-	create_chartplay(ctx, {rating = 1, rating_pp = 2, hash = "1"})
-	create_chartplay(ctx, {rating = 2, rating_pp = 1, hash = "2"})
+	create_chartplay(ctx, {rating = 1, rating_pp = 3, rating_rizu = 2, hash = "1"})
+	create_chartplay(ctx, {rating = 2, rating_pp = 1, rating_rizu = 3, hash = "2"})
+	create_chartplay(ctx, {rating = 3, rating_pp = 2, rating_rizu = 1, hash = "3"})
 
 	ctx.leaderboard.rating_calc = "enps"
 	lb_update_select(ctx)
 
 	local chartplays = ctx.leaderboards_repo:getBestChartplays(ctx.leaderboard, ctx.user.id)
-	if t:eq(#chartplays, 2) then
-		t:eq(chartplays[1].rating, 2)
-		t:eq(chartplays[1].rating_pp, 1)
+	if t:eq(#chartplays, 3) then
+		t:eq(chartplays[1].rating, 3)
+		t:eq(chartplays[1].rating_pp, 2)
 	end
 
 	ctx.leaderboard.rating_calc = "pp"
 	lb_update_select(ctx)
 
 	local chartplays = ctx.leaderboards_repo:getBestChartplays(ctx.leaderboard, ctx.user.id)
-	if t:eq(#chartplays, 2) then
+	if t:eq(#chartplays, 3) then
 		t:eq(chartplays[1].rating, 1)
-		t:eq(chartplays[1].rating_pp, 2)
+		t:eq(chartplays[1].rating_pp, 3)
+	end
+
+	ctx.leaderboard.rating_calc = "rizu"
+	lb_update_select(ctx)
+
+	local chartplays = ctx.leaderboards_repo:getBestChartplays(ctx.leaderboard, ctx.user.id)
+	if t:eq(#chartplays, 3) then
+		t:eq(chartplays[1].rating, 2)
+		t:eq(chartplays[1].rating_rizu, 3)
 	end
 end
 

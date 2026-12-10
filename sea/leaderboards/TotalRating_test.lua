@@ -1,4 +1,5 @@
 local TotalRating = require("sea.leaderboards.TotalRating")
+local RatingCalc = require("sea.leaderboards.RatingCalc")
 local erfunc = require("chart.scoring.erfunc")
 
 local test = {}
@@ -30,6 +31,9 @@ function test.sums_each_rating_on_its_own(t)
 	t:eq(tr.difftable_level, 4)
 	t:eq(tr.rating_pp, 100 + 95 + 100 * 0.95 ^ 2, "pp weighs every play, not only the averaged ones")
 	t:eq(tr.rating_rizu, (50 + 40) / 2, "rizu averages the top plays, missing ones count as zero")
+	t:eq(tr:get("rizu"), (50 + 40) / 2, "rizu is selectable as a rating calc")
+	t:eq(RatingCalc:column("rizu"), "rating_rizu")
+	t:eq(RatingCalc:postfix("rizu"), "rizu")
 end
 
 ---@param t testing.T
