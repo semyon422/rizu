@@ -1,17 +1,896 @@
-.rankings__rule-allowed li::before {
-	content: "✅";
-	margin-right: 5px;
+/* Rankings V2 (website_design LeaderboardView) — scoped under .rankings-v2, no Bulma. */
+
+.rankings-v2 {
+	--r-page: #f3f4f7;
+	--r-panel: #ffffff;
+	--r-panel-end: #f8f9fc;
+	--r-border: #d5d9e2;
+	--r-divider: #e2e5eb;
+	--r-divider-soft: #eef0f5;
+	--r-text: #181622;
+	--r-text2: #4b465c;
+	--r-rule-text: #374151;
+	--r-muted: #5b566d;
+	--r-faint: #6e6882;
+	--r-hover: #eef0f5;
+	--r-row-hover: #f3f4f8;
+	--r-chip: #f3f4f7;
+	--r-input-bg: #f7f8fb;
+	--r-checker-a: rgba(24, 22, 34, 0.03);
+	--r-checker-b: transparent;
+	--r-lime: #78aa18;
+	--r-lime-bright: #96d323;
+	--r-lime-bg: #8ec91d;
+	--r-tab-active-bg: #8ec91d;
+	--r-tab-active-text: #14121c;
+	--r-cyan: #0284c7;
+	--r-gold: #d97706;
+	--r-red: #e6534b;
+	--podium-1-bg: #fef3c7;
+	--podium-1-text: #b45309;
+	--podium-2-bg: #d1fae5;
+	--podium-2-text: #047857;
+	--podium-3-bg: #dbeafe;
+	--podium-3-text: #1d4ed8;
+	--rank-1: #b45309;
+	--rank-2: #047857;
+	--rank-3: #1d4ed8;
+
+	padding: 0;
+	background: var(--r-page);
+	color: var(--r-text);
+	font-family: "Rubik", sans-serif;
+	font-variant-numeric: tabular-nums;
 }
 
-.rankings__rule-disallowed li::before {
-	content: "❌";
-	margin-right: 5px;
+html[data-theme="dark"] .rankings-v2 {
+	--r-page: #181622;
+	--r-panel: #23202e;
+	--r-panel-end: #221f2d;
+	--r-border: #3a354b;
+	--r-divider: #342f44;
+	--r-divider-soft: #2e2a3c;
+	--r-text: #ffffff;
+	--r-text2: #c4bed6;
+	--r-rule-text: #c4bed6;
+	--r-muted: #9892ab;
+	--r-faint: #867f9c;
+	--r-hover: #2c2839;
+	--r-row-hover: #2c2839;
+	--r-chip: #2c2839;
+	--r-input-bg: #191622;
+	--r-checker-a: #1e1b29;
+	--r-checker-b: #191622;
+	--r-lime: #96d323;
+	--r-cyan: #38bdf8;
+	--r-gold: #f5b82e;
+	--r-tab-active-bg: #3d3654;
+	--r-tab-active-text: #ffffff;
+	--podium-1-bg: #2e2618;
+	--podium-1-text: #facc15;
+	--podium-2-bg: #172b24;
+	--podium-2-text: #34d399;
+	--podium-3-bg: #1b2438;
+	--podium-3-text: #60a5fa;
+	--rank-1: #facc15;
+	--rank-2: #34d399;
+	--rank-3: #60a5fa;
 }
 
-.rankings__rule-empty {
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2,
+	html:not([data-theme]) .rankings-v2 {
+		--r-page: #181622;
+		--r-panel: #23202e;
+		--r-panel-end: #221f2d;
+		--r-border: #3a354b;
+		--r-divider: #342f44;
+		--r-divider-soft: #2e2a3c;
+		--r-text: #ffffff;
+		--r-text2: #c4bed6;
+		--r-rule-text: #c4bed6;
+		--r-muted: #9892ab;
+		--r-faint: #867f9c;
+		--r-hover: #2c2839;
+		--r-row-hover: #2c2839;
+		--r-chip: #2c2839;
+		--r-input-bg: #191622;
+		--r-checker-a: #1e1b29;
+		--r-checker-b: #191622;
+		--r-lime: #96d323;
+		--r-cyan: #38bdf8;
+		--r-gold: #f5b82e;
+		--r-tab-active-bg: #3d3654;
+		--r-tab-active-text: #ffffff;
+		--podium-1-bg: #2e2618;
+		--podium-1-text: #facc15;
+		--podium-2-bg: #172b24;
+		--podium-2-text: #34d399;
+		--podium-3-bg: #1b2438;
+		--podium-3-text: #60a5fa;
+		--rank-1: #facc15;
+		--rank-2: #34d399;
+		--rank-3: #60a5fa;
+	}
+}
+
+.rankings-v2 *,
+.rankings-v2 *::before,
+.rankings-v2 *::after {
+	box-sizing: border-box;
+}
+
+.rankings-v2 a:focus-visible,
+.rankings-v2 input:focus-visible {
+	outline: 2px solid var(--r-lime-bright);
+	outline-offset: 2px;
+}
+
+/* ---------- Checkerboard header + metric tabs ---------- */
+
+.rankings-v2__checker {
+	background-color: var(--r-checker-b);
+	background-image:
+		linear-gradient(45deg, var(--r-checker-a) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--r-checker-a) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--r-checker-a) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--r-checker-a) 75%);
+	background-size: 64px 64px;
+	background-position: 0 0, 0 32px, 32px -32px, -32px 0;
+	border-bottom: 1px solid var(--r-border);
+}
+
+.rankings-v2__head {
+	max-width: 1320px;
+	margin: 0 auto;
+	padding: 28px 20px;
 	display: flex;
-	text-align: center;
-	justify-content: center;
+	flex-direction: column;
+	gap: 20px;
+}
+
+@media (min-width: 768px) {
+	.rankings-v2__head {
+		flex-direction: row;
+		align-items: flex-end;
+		justify-content: space-between;
+	}
+}
+
+@media (min-width: 640px) {
+	.rankings-v2__head,
+	.rankings-v2__wrap {
+		padding-left: 32px;
+		padding-right: 32px;
+	}
+}
+
+.rankings-v2__title {
+	margin: 0;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 36px;
+	font-weight: 900;
+	letter-spacing: -0.01em;
+	color: var(--r-text);
+}
+
+@media (min-width: 640px) {
+	.rankings-v2__title {
+		font-size: 48px;
+	}
+}
+
+.rankings-v2__subtitle {
+	margin: 4px 0 0;
+	font-size: 16px;
+	font-weight: 500;
+	color: var(--r-muted);
+}
+
+.rankings-v2__tabs {
+	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	height: 100%;
+	gap: 6px;
+	padding: 4px;
+	border: 1px solid var(--r-border);
+	border-radius: 8px;
+	background: var(--r-panel);
+}
+
+.rankings-v2__tab {
+	padding: 6px 16px;
+	border-radius: 6px;
+	font-size: 15px;
+	font-weight: 700;
+	white-space: nowrap;
+	color: var(--r-muted);
+	text-decoration: none;
+	transition: color 0.15s ease;
+}
+
+.rankings-v2__tab:hover {
+	color: var(--r-text);
+}
+
+.rankings-v2__tab.is-active {
+	background: var(--r-tab-active-bg);
+	color: var(--r-tab-active-text);
+}
+
+/* ---------- Lime marquee ribbon ---------- */
+
+@keyframes rankings-v2-marquee {
+	0% {
+		transform: translate3d(0, 0, 0);
+	}
+	100% {
+		transform: translate3d(-50%, 0, 0);
+	}
+}
+
+.rankings-v2__marquee {
+	overflow: hidden;
+	background: var(--r-lime-bg);
+	color: #14121c;
+	user-select: none;
+}
+
+.rankings-v2__marquee-track {
+	display: flex;
+	width: max-content;
+	padding: 6px 0;
+	animation: rankings-v2-marquee 40s linear infinite;
+	will-change: transform;
+}
+
+.rankings-v2__marquee-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 20px;
+	padding: 0 16px;
+	font-size: 13px;
+	font-weight: 800;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rankings-v2__marquee-track {
+		animation: none;
+	}
+}
+
+/* ---------- Layout / panels ---------- */
+
+.rankings-v2__wrap {
+	max-width: 1320px;
+	margin: 0 auto;
+	padding: 28px 20px 56px;
+}
+
+.rankings-v2__layout {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 28px;
+	align-items: start;
+}
+
+@media (min-width: 1024px) {
+	.rankings-v2__layout {
+		grid-template-columns: 270px 1fr;
+	}
+
+	.rankings-v2__layout--single {
+		grid-template-columns: 1fr;
+	}
+}
+
+.rankings-v2__panel {
+	border-radius: 10px;
+	border: 1px solid var(--r-border);
+	background: linear-gradient(180deg, var(--r-panel) 0%, var(--r-panel-end) 100%);
+	box-shadow: 0 8px 24px -6px rgba(24, 22, 34, 0.08);
+	overflow: hidden;
+}
+
+.rankings-v2__section {
+	padding: 24px;
+}
+
+.rankings-v2__section + .rankings-v2__section {
+	border-top: 1px solid var(--r-divider);
+}
+
+/* ---------- Leaderboard sidebar ---------- */
+
+.rankings-v2__sidebar {
+	padding: 16px;
+}
+
+.rankings-v2__sidebar-title {
+	margin: 0 4px 12px;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 20px;
+	font-weight: 900;
+	color: var(--r-text);
+}
+
+.rankings-v2__board-list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.rankings-v2__board-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 10px 14px;
+	border-radius: 8px;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--r-text2);
+	text-decoration: none;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.rankings-v2__board-item:hover {
+	background: var(--r-hover);
+	color: var(--r-text);
+}
+
+.rankings-v2__board-item.is-active {
+	background: linear-gradient(90deg, #8ec91d, #a7dc38);
+	color: #14121c;
+	font-weight: 700;
+}
+
+html[data-theme="dark"] .rankings-v2__board-item.is-active {
+	background: linear-gradient(90deg, rgba(142, 201, 29, 0.25), #3d3654);
+	color: #ffffff;
+	box-shadow: inset 0 0 0 1px rgba(150, 211, 35, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__board-item.is-active,
+	html:not([data-theme]) .rankings-v2__board-item.is-active {
+		background: linear-gradient(90deg, rgba(142, 201, 29, 0.25), #3d3654);
+		color: #ffffff;
+		box-shadow: inset 0 0 0 1px rgba(150, 211, 35, 0.6);
+	}
+}
+
+.rankings-v2__board-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rankings-v2__board-unit {
+	flex-shrink: 0;
+	margin-left: 8px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--r-faint);
+}
+
+.rankings-v2__board-item.is-active .rankings-v2__board-unit {
+	color: #14121c;
+}
+
+html[data-theme="dark"] .rankings-v2__board-item.is-active .rankings-v2__board-unit {
+	color: var(--r-lime-bright);
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__board-item.is-active .rankings-v2__board-unit,
+	html:not([data-theme]) .rankings-v2__board-item.is-active .rankings-v2__board-unit {
+		color: var(--r-lime-bright);
+	}
+}
+
+/* ---------- Board header + rules ---------- */
+
+.rankings-v2__board-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.rankings-v2__board-title {
+	margin: 0;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 24px;
+	font-weight: 900;
+	color: var(--r-text);
+}
+
+@media (min-width: 640px) {
+	.rankings-v2__board-title {
+		font-size: 30px;
+	}
+}
+
+.rankings-v2__board-sub {
+	margin: 4px 0 0;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--r-muted);
+}
+
+.rankings-v2__highlight {
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 18px;
+	font-weight: 900;
+	color: var(--r-lime);
+}
+
+.rankings-v2__rules {
+	margin: 16px 0 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 8px 32px;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--r-rule-text);
+}
+
+@media (min-width: 640px) {
+	.rankings-v2__rules {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+@media (min-width: 1280px) {
+	.rankings-v2__rules {
+		grid-template-columns: 1fr 1fr 1fr;
+	}
+}
+
+.rankings-v2__rule {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.rankings-v2__rule-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+	border-radius: 4px;
+	font-size: 11px;
+}
+
+.rankings-v2__rule-icon--allowed {
+	background: var(--r-lime-bg);
+	color: #14121c;
+}
+
+.rankings-v2__rule-icon--disallowed {
+	background: rgba(230, 83, 75, 0.15);
+	color: var(--r-red);
+}
+
+.rankings-v2__rule--empty {
+	color: var(--r-faint);
+}
+
+/* ---------- Top 3 podium ---------- */
+
+.rankings-v2__podium {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 14px;
+}
+
+@media (min-width: 768px) {
+	.rankings-v2__podium {
+		grid-template-columns: repeat(3, 1fr);
+	}
+}
+
+.rankings-v2__podium-card {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 16px;
+	border-radius: 8px;
+	text-decoration: none;
+	transition: filter 0.15s ease;
+}
+
+.rankings-v2__podium-card:hover {
+	filter: brightness(1.05);
+}
+
+.rankings-v2__podium-card--1 {
+	background: var(--podium-1-bg);
+}
+
+.rankings-v2__podium-card--2 {
+	background: var(--podium-2-bg);
+}
+
+.rankings-v2__podium-card--3 {
+	background: var(--podium-3-bg);
+}
+
+.rankings-v2__podium-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.rankings-v2__podium-rank {
+	font-size: 20px;
+	font-weight: 900;
+}
+
+.rankings-v2__podium-card--1 .rankings-v2__podium-rank {
+	color: var(--podium-1-text);
+}
+
+.rankings-v2__podium-card--2 .rankings-v2__podium-rank {
+	color: var(--podium-2-text);
+}
+
+.rankings-v2__podium-card--3 .rankings-v2__podium-rank {
+	color: var(--podium-3-text);
+}
+
+.rankings-v2__podium-name {
+	margin-top: 10px;
+	display: block;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 20px;
+	font-weight: 900;
+	color: var(--r-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rankings-v2__podium-name a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.rankings-v2__podium-metric {
+	margin-top: 6px;
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.rankings-v2__podium-value {
+	font-size: 20px;
+	font-weight: 800;
+	color: var(--r-text);
+}
+
+.rankings-v2__podium-unit {
+	margin-left: 4px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--r-muted);
+}
+
+.rankings-v2__podium-accuracy {
+	font-size: 14px;
+	font-weight: 700;
+}
+
+.rankings-v2__podium-card--1 .rankings-v2__podium-accuracy {
+	color: var(--podium-1-text);
+}
+
+.rankings-v2__podium-card--2 .rankings-v2__podium-accuracy {
+	color: var(--podium-2-text);
+}
+
+.rankings-v2__podium-card--3 .rankings-v2__podium-accuracy {
+	color: var(--podium-3-text);
+}
+
+/* ---------- Search + table ---------- */
+
+.rankings-v2__flag {
+	width: 28px;
+	height: 21px;
+	flex-shrink: 0;
+	background-size: contain;
+	background-repeat: no-repeat;
+	background-position: center;
+	border-radius: 4px;
+}
+
+.rankings-v2__table-head {
+	margin-bottom: 16px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.rankings-v2__count {
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--r-muted);
+}
+
+.rankings-v2__search {
+	position: relative;
+	display: block;
+	width: 100%;
+}
+
+@media (min-width: 640px) {
+	.rankings-v2__search {
+		width: 256px;
+	}
+}
+
+.rankings-v2__search-icon {
+	position: absolute;
+	left: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 14px;
+	color: var(--r-faint);
+	pointer-events: none;
+}
+
+.rankings-v2__search input {
+	width: 100%;
+	padding: 8px 12px 8px 36px;
+	border: 1px solid var(--r-border);
+	border-radius: 8px;
+	background: var(--r-input-bg);
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--r-text);
+}
+
+.rankings-v2__search input::placeholder {
+	color: var(--r-faint);
+}
+
+.rankings-v2__search input:focus {
+	border-color: var(--r-lime-bright);
+	outline: none;
+}
+
+.rankings-v2__table-scroll {
+	overflow-x: auto;
+}
+
+.rankings-v2__table {
+	width: 100%;
+	min-width: 680px;
+	border-collapse: collapse;
+	text-align: left;
+}
+
+.rankings-v2__table thead th {
+	padding: 12px;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--r-muted);
+	border-bottom: 1px solid var(--r-border);
+	white-space: nowrap;
+}
+
+.rankings-v2__table tbody td {
+	padding: 12px;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+
+.rankings-v2__table tbody tr {
+	border-bottom: 1px solid var(--r-divider-soft);
+	transition: background-color 0.15s ease;
+}
+
+.rankings-v2__table tbody tr:last-child {
+	border-bottom: 0;
+}
+
+.rankings-v2__table tbody tr:hover {
+	background: var(--r-row-hover);
+}
+
+.rankings-v2__align-right {
+	text-align: right;
+}
+
+.rankings-v2__rank {
+	font-size: 16px;
+	font-weight: 800;
+	color: var(--r-text2);
+}
+
+.rankings-v2__rank--1 {
+	color: var(--rank-1);
+}
+
+.rankings-v2__rank--2 {
+	color: var(--rank-2);
+}
+
+.rankings-v2__rank--3 {
+	color: var(--rank-3);
+}
+
+.rankings-v2__move {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	font-size: 14px;
+	font-weight: 700;
+}
+
+.rankings-v2__move--up {
+	color: var(--r-lime);
+}
+
+.rankings-v2__move--down {
+	color: var(--r-red);
+}
+
+.rankings-v2__move--flat {
+	color: var(--r-faint);
+}
+
+.rankings-v2__player {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+
+.rankings-v2__player-name {
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 17px;
+	font-weight: 900;
+	color: var(--r-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Username() emits a Bulma text-colour helper (!important) on the link; override it here.
+   Gradient usernames keep .text-clip instead. */
+.rankings-v2__player-name a:not(.text-clip) {
+	color: var(--r-text) !important;
+	text-decoration: none;
+}
+
+.rankings-v2__row:hover .rankings-v2__player-name a:not(.text-clip) {
+	color: var(--r-lime) !important;
+}
+
+.rankings-v2__rating-change {
+	font-size: 12px;
+	font-weight: 800;
+}
+
+.rankings-v2__rating-change--up {
+	color: var(--r-lime);
+}
+
+.rankings-v2__rating-change--down {
+	color: var(--r-red);
+}
+
+.rankings-v2__metric {
+	font-size: 16px;
+	font-weight: 800;
+	color: var(--r-cyan);
+}
+
+.rankings-v2__accuracy {
+	font-size: 15px;
+	font-weight: 700;
+	color: var(--r-gold);
+}
+
+.rankings-v2__plays {
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--r-muted);
+}
+
+.rankings-v2__no-results {
+	margin: 16px 0 0;
+	text-align: center;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--r-faint);
+}
+
+/* ---------- Pagination ---------- */
+
+.rankings-v2__table-foot {
+	margin-top: 20px;
+	padding-top: 16px;
+	border-top: 1px solid var(--r-divider);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.rankings-v2__showing {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--r-muted);
+}
+
+.rankings-v2__pagination {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.rankings-v2__page {
+	padding: 6px 14px;
+	border: 1px solid var(--r-border);
+	border-radius: 8px;
+	background: var(--r-chip);
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--r-text2);
+	text-decoration: none;
+	transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.rankings-v2__page:hover {
+	border-color: var(--r-lime-bright);
+}
+
+.rankings-v2__page.is-current {
+	border-color: var(--r-lime-bg);
+	background: var(--r-lime-bg);
+	color: #14121c;
+}
+
+.rankings-v2__page-ellipsis {
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--r-faint);
+}
+
+/* ---------- Empty state ---------- */
+
+.rankings-v2__empty {
+	text-align: center;
+}
+
+.rankings-v2__empty h2 {
+	margin: 8px 0 4px;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 24px;
+	font-weight: 900;
+	color: var(--r-text);
+}
+
+.rankings-v2__empty p {
+	margin: 0 0 8px;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--r-muted);
 }

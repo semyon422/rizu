@@ -1,6 +1,5 @@
 <% local RatingCalc = require("sea.leaderboards.RatingCalc") %>
 <% local util = require("web.http.util") %>
-<% local format = require("sea.shared.format") %>
 <% local Username = require("sea.shared.http.components.Username") %>
 <% local math_util = require("math_util") %>
 
@@ -8,219 +7,329 @@
 local function format_rating(lb, rating)
 	return lb.rating_calc == "pp" and math_util.round(rating, 1) or ("%0.2f"):format(rating)
 end
+
+local function comma_separated(value)
+	local str = tostring(math.floor(value))
+	return (str:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+end
+
+local is_rating = ranking_type == "rating"
+local board_name = is_rating and leaderboard and leaderboard.name or leaderboard_name or "Leaderboard"
+local board_title = board_name .. " Leaderboard"
+local description = is_rating and leaderboard and leaderboard.description or ""
+local board_sub = description ~= "" and description or "No description"
+local header_sub = "Explore player ranks in various leaderboards."
+local unit = ""
+local metric_label = ""
+local highlight_note = ""
+
+if is_rating then
+	unit = RatingCalc:postfix(leaderboard.rating_calc):upper()
+	metric_label = unit
+	highlight_note = #rules_disallowed == 0 and "Nothing is disallowed" or unit
+	if description ~= "" then
+		header_sub = description
+	end
+elseif ranking_type == "charts" then
+	metric_label = "Charts"
+	board_sub = "Players with the most charts."
+	header_sub = board_sub
+elseif ranking_type == "play_time" then
+	metric_label = "Hours"
+	board_sub = "Players with the most play time."
+	header_sub = board_sub
+else
+	metric_label = "Plays"
+	board_sub = "Players with the most plays."
+	header_sub = board_sub
+end
+
+-- Normalize rating and account rows into one shape for the podium and table.
+local entries = {}
+
+if is_rating then
+	for _, leaderboard_user in ipairs(leaderboard_users or {}) do
+		local user = leaderboard_user.user
+		local plays_text = comma_separated(leaderboard_user.ranked_plays)
+
+		if leaderboard_user.ranked_plays ~= leaderboard_user.total_plays then
+			plays_text = plays_text .. " / " .. comma_separated(leaderboard_user.total_plays)
+		end
+
+		table.insert(entries, {
+			rank = leaderboard_user.rank,
+			user = user,
+			link = ("/users/%i?lb=%i"):format(user.id, leaderboard.id),
+			metric = format_rating(leaderboard, leaderboard_user.total_rating),
+			accuracy = ("%0.2f%%"):format(leaderboard_user:getNormAccuracy() * 100),
+			plays = plays_text,
+			rank_change = -leaderboard_user:getRankChange(),
+			rating_change = leaderboard_user:getRatingChange(),
+		})
+	end
+else
+	for i, user in ipairs(users or {}) do
+		local metric = ""
+
+		if ranking_type == "charts" then
+			metric = comma_separated(user.chartmetas_count)
+		elseif ranking_type == "play_time" then
+			metric = ("%dh"):format(math.floor(user.play_time / 3600))
+		else
+			metric = comma_separated(user.chartplays_count)
+		end
+
+		table.insert(entries, {
+			rank = i + (page_num - 1) * users_per_page,
+			user = user,
+			link = ("/users/%i"):format(user.id),
+			metric = metric,
+		})
+	end
+end
+
+local rows = #entries
+local total_count = total_count or rows
+local first_row = (page_num - 1) * users_per_page + 1
+
+local marquee_items = {(board_name .. " Leaderboard"):upper()}
+
+if highlight_note ~= "" then
+	table.insert(marquee_items, highlight_note:upper())
+end
+
+if page_num == 1 and rows > 0 then
+	table.insert(marquee_items, ("Top #1 %s"):format(entries[1].user.name:upper()))
+	table.insert(marquee_items, ("%s %s"):format(entries[1].metric, metric_label:upper()))
+end
 %>
 
-<section class="hero">
-	<div class="hero-body">
-		<h1 class="title">Rankings</h1>
-		<p class="subtitle">Explore player ranks in various leaderboards.</p>
-	</div>
-</section>
-
-<div class="tabs is-centered">
-	<ul>
-		<% for _, v in ipairs(ranking_type_tabs) do %>
-			<% if v.id == ranking_type then %>
-				<li class="is-active"><a><%= v.name %></a></li>
-			<% else %>
-				<li><a href="?ranking_type=<%= v.id %>"><%= v.name %></a></li>
-			<% end %>
-		<% end %>
-	</ul>
-</div>
-
-<div class="columns">
-	<% if display_leaderboards then %>
-		<div class="column is-one-quarter">
-			<div class="block">
-				<h1 class="title">Leaderboard</h1>
-				<aside class="menu">
-					<ul class="menu-list">
-						<% for _, leaderboard in ipairs(leaderboards) do %>
-							<% if leaderboard.id == leaderboard_id then %>
-								<li><a class="is-active"><%= leaderboard.name %></a></li>
-							<% else %>
-								<li><a href="?leaderboard_id=<%= leaderboard.id %>" hx-swap="innerHTML show:no-scroll"><%= leaderboard.name %></a></li>
-							<% end %>
-						<% end %>
-					</ul>
-				</aside>
+<main class="rankings-v2">
+	<section class="rankings-v2__checker">
+		<div class="rankings-v2__head">
+			<div>
+				<h1 class="rankings-v2__title">Rankings</h1>
+				<p class="rankings-v2__subtitle"><%= header_sub %></p>
 			</div>
+
+			<nav class="rankings-v2__tabs" aria-label="Ranking type">
+				<% for _, v in ipairs(ranking_type_tabs) do %>
+					<% if v.id == ranking_type then %>
+						<a class="rankings-v2__tab is-active" aria-current="page"><%= v.name %></a>
+					<% else %>
+						<a class="rankings-v2__tab" href="?<%= util.query(query, {ranking_type = v.id, page = 1}) %>"><%= v.name %></a>
+					<% end %>
+				<% end %>
+			</nav>
 		</div>
-	<% end %>
-	<div class="column">
-		<% if ranking_type == "rating" then %>
-			<div class="content">
-				<h2><%= leaderboard.name %> Leaderboard</h2>
-				<p><%= leaderboard.description == "" and "No description" or leaderboard.description %></p>
-			</div>
-			<div class="columns">
-				<div class="column">
-					<% if #rules_allowed == 0 then %>
-						<div class="rankings__rule-empty"><p>Nothing is allowed!</p></div>
-					<% else %>
-						<ul class="rankings__rule-allowed">
-							<% for _, v in ipairs(rules_allowed) do %>
-								<li><%= v %></li>
-							<% end %>
-						</ul>
-					<% end %>
-				</div>
-				<div class="column">
-					<% if #rules_disallowed == 0 then %>
-						<div class="rankings__rule-empty"><p>Nothing is disallowed!</p></div>
-					<% else %>
-						<ul class="rankings__rule-disallowed">
-							<% for _, v in ipairs(rules_disallowed) do %>
-								<li><%= v %></li>
-							<% end %>
-						</ul>
-					<% end %>
-				</div>
-			</div>
-		<% end %>
-		<% local rows = leaderboard_users and (#leaderboard_users) or (users and (#users) or 0) %>
-		<% if rows == 0 then %>
-			<div align="center" class="content empty-list-message">
-				<h2>There are no players</h2>
-				<p>Be the first one here!</p>
-			</div>
-		<% else %>
-			<div class="block">
-				<% if ranking_type == "rating" then %>
-					<table class="ranking-table">
-						<thead>
-							<th>Rank</th>
-							<th></th>
-							<th></th>
-							<th></th>
-							<th></th>
-							<th><%= RatingCalc:postfix(leaderboard.rating_calc):upper() %></th>
-							<th>Accuracy</th>
-							<th>Plays</th>
-						</thead>
-						<tbody>
-							<% for _, leaderboard_user in ipairs(leaderboard_users) do %>
-								<%
-									local user = leaderboard_user.user
-								 	local rank_change = -leaderboard_user:getRankChange()
-								 	local rating_change = leaderboard_user:getRatingChange()
-								%>
-								<tr class="has-text">
-									<td>#<%= leaderboard_user.rank %></td>
-									<% if rank_change > 0 then %>
-										<td class="ranking-table__rank-change-cell has-text-success">
-											<i class="fa fa-solid fa-arrow-up"></i>
-											<%= rank_change %>
-										</td>
-									<% elseif rank_change < 0 then %>
-										<td class="ranking-table__rank-change-cell has-text-danger">
-											<i class="fa fa-solid fa-arrow-down"></i>
-											<%= math.abs(rank_change) %>
-										</td>
-									<% else %>
-										<td></td>
-									<% end %>
 
-									<td class="ranking-table__flag-cell">
-										<div class="fi-<%= user.country_code %>"></div>
-									</td>
-									<td align="left" class="ranking-table__main-cell">
-										<%- Username(leaderboard_user.user, ("/users/%i?lb=%i"):format(user.id, leaderboard.id)) %>
-									</td>
-									<% if rating_change > 0 then %>
-										<td class="ranking-table__rank-change-cell has-text-success">
-											<i class="fa fa-solid fa-arrow-up"></i>
-											<%= format_rating(leaderboard, rating_change) %>
-										</td>
-									<% elseif rating_change < 0 then %>
-										<td class="ranking-table__rank-change-cell has-text-danger">
-											<i class="fa fa-solid fa-arrow-down"></i>
-											<%= format_rating(leaderboard, math.abs(rating_change)) %>
-										</td>
-									<% else %>
-										<td></td>
-									<% end %>
-
-									<td class="ranking-table__more-padding has-background"><%= format_rating(leaderboard, leaderboard_user.total_rating) %></td>
-									<td class="ranking-table__more-padding has-text-grey"><%= ("%0.2f%%"):format(leaderboard_user:getNormAccuracy() * 100) %></td>
-									<% if leaderboard_user.ranked_plays == leaderboard_user.total_plays then %>
-										<td class="ranking-table__more-padding has-text-grey"><%= leaderboard_user.ranked_plays %></td>
-									<% else %>
-										<td class="ranking-table__more-padding has-text-grey"><%= leaderboard_user.ranked_plays %> <small>/ <%= leaderboard_user.total_plays %></small></td>
-									<% end %>
-								</tr>
-							<% end %>
-						</tbody>
-					</table>
-				<% else %>
-					<table class="ranking-table">
-						<thead>
-							<th>Rank</th>
-							<th></th>
-							<th></th>
-							<th>
-								<% if ranking_type == "charts" then %>
-									Charts
-								<% elseif ranking_type == "play_count" then %>
-									Plays
-								<% elseif ranking_type == "play_time" then %>
-									Time
-								<% end %>
-							</th>
-						</thead>
-						<tbody>
-							<% for i, user in ipairs(users) do %>
-								<%
-									local color_left = ("#%06x"):format(user.color_left)
-									local color_right = ("#%06x"):format(user.color_right)
-								%>
-								<tr class="has-text">
-									<td>#<%= i + (page_num - 1) * users_per_page %></td>
-									<td class="ranking-table__flag-cell">
-										<div class="fi-<%= user.country_code %>"></div>
-									</td>
-									<td align="left" class="ranking-table__main-cell">
-										<%- Username(user, ("/users/%i"):format(user.id)) %>
-									</td>
-									<td class="ranking-table__more-padding has-background">
-										<% if ranking_type == "charts" then %>
-											<%= user.chartmetas_count %>
-										<% elseif ranking_type == "play_count" then %>
-											<%= user.chartplays_count %>
-										<% elseif ranking_type == "play_time" then %>
-											<%= math.floor(user.play_time / 3600) %>h
-										<% end %>
-									</td>
-								</tr>
-							<% end %>
-						</tbody>
-					</table>
+		<div class="rankings-v2__marquee" aria-hidden="true">
+			<div class="rankings-v2__marquee-track">
+				<% for _ = 1, 4 do %>
+					<% for _, item in ipairs(marquee_items) do %>
+						<span class="rankings-v2__marquee-item"><%= item %></span>
+					<% end %>
 				<% end %>
 			</div>
-			<div class="block">
-				<nav class="pagination is-centered" role="navigation" aria-label="pagination">
-					<ul class="pagination-list">
-						<% if page_num ~= 1 then %>
-							<% if page_num ~= 2 then %>
-								<li><a href="?<%= util.query(query, {page = 1}) %>" class="pagination-link" aria-label="Goto page 1">1</a></li>
-								<li><span class="pagination-ellipsis">&hellip;</span></li>
+		</div>
+	</section>
+
+	<div class="rankings-v2__wrap">
+		<div class="rankings-v2__layout<%= display_leaderboards and "" or " rankings-v2__layout--single" %>">
+			<% if display_leaderboards then %>
+				<aside class="rankings-v2__panel rankings-v2__sidebar">
+					<h2 class="rankings-v2__sidebar-title">Leaderboard</h2>
+					<div class="rankings-v2__board-list">
+						<% for _, lb in ipairs(leaderboards) do %>
+							<% if lb.id == leaderboard_id then %>
+								<a class="rankings-v2__board-item is-active" aria-current="page">
+									<span class="rankings-v2__board-name"><%= lb.name %></span>
+									<span class="rankings-v2__board-unit"><%= RatingCalc:postfix(lb.rating_calc):upper() %></span>
+								</a>
+							<% else %>
+								<a class="rankings-v2__board-item" href="?<%= util.query(query, {leaderboard_id = lb.id, page = 1}) %>">
+									<span class="rankings-v2__board-name"><%= lb.name %></span>
+									<span class="rankings-v2__board-unit"><%= RatingCalc:postfix(lb.rating_calc):upper() %></span>
+								</a>
 							<% end %>
-							<li><a href="?<%= util.query(query, {page = page_num - 1}) %>" class="pagination-link" aria-label="Goto page <%= page_num - 1 %>"><%= page_num - 1 %></a></li>
 						<% end %>
-						<li>
-						<a class="pagination-link is-current" aria-label="Page <%= cur_page %>" aria-current="page"><%= page_num %></a>
-						</li>
-						<% if page_num ~= pages_count then %>
-							<li><a href="?<%= util.query(query, {page = page_num + 1}) %>" class="pagination-link" aria-label="Goto page <%= page_num + 1 %>"><%= page_num + 1 %></a></li>
-							<% if page_num ~= pages_count - 1 then %>
-								<li><span class="pagination-ellipsis">&hellip;</span></li>
-								<li><a href="?<%= util.query(query, {page = pages_count}) %>" class="pagination-link"><%= pages_count %></a></li>
+					</div>
+				</aside>
+			<% end %>
+
+			<div class="rankings-v2__panel rankings-v2__main-panel">
+				<section class="rankings-v2__section">
+					<div class="rankings-v2__board-head">
+						<div>
+							<h2 class="rankings-v2__board-title"><%= board_title %></h2>
+							<p class="rankings-v2__board-sub"><%= board_sub %></p>
+						</div>
+						<% if highlight_note ~= "" then %>
+							<span class="rankings-v2__highlight"><%= highlight_note %></span>
+						<% end %>
+					</div>
+
+					<% if is_rating then %>
+						<ul class="rankings-v2__rules">
+							<% if #rules_allowed == 0 then %>
+								<li class="rankings-v2__rule rankings-v2__rule--empty">Nothing is allowed!</li>
+							<% else %>
+								<% for _, v in ipairs(rules_allowed) do %>
+									<li class="rankings-v2__rule">
+										<span class="rankings-v2__rule-icon rankings-v2__rule-icon--allowed" aria-hidden="true"><i class="fas fa-check"></i></span>
+										<span><%= v %></span>
+									</li>
+								<% end %>
 							<% end %>
-						<% end %>
-					</ul>
-				</nav>
-			<div>
-		<% end %>
+							<% for _, v in ipairs(rules_disallowed) do %>
+								<li class="rankings-v2__rule">
+									<span class="rankings-v2__rule-icon rankings-v2__rule-icon--disallowed" aria-hidden="true"><i class="fas fa-xmark"></i></span>
+									<span><%= v %></span>
+								</li>
+							<% end %>
+						</ul>
+					<% end %>
+				</section>
+
+				<% if rows == 0 then %>
+					<section class="rankings-v2__section rankings-v2__empty">
+						<h2>There are no players</h2>
+						<p>Be the first one here!</p>
+					</section>
+				<% else %>
+					<% if page_num == 1 then %>
+						<section class="rankings-v2__section" aria-label="Top players">
+							<div class="rankings-v2__podium">
+								<% for i = 1, math.min(3, rows) do %>
+									<% local entry = entries[i] %>
+									<a class="rankings-v2__podium-card rankings-v2__podium-card--<%= i %>" href="<%= entry.link %>">
+										<span class="rankings-v2__podium-top">
+											<span class="rankings-v2__podium-rank">#<%= entry.rank %></span>
+											<span class="rankings-v2__flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>
+										</span>
+										<span class="rankings-v2__podium-name"><%- Username(entry.user) %></span>
+										<span class="rankings-v2__podium-metric">
+											<span class="rankings-v2__podium-value"><%= entry.metric %><span class="rankings-v2__podium-unit"><%= metric_label %></span></span>
+											<% if entry.accuracy then %>
+												<span class="rankings-v2__podium-accuracy"><%= entry.accuracy %></span>
+											<% end %>
+										</span>
+									</a>
+								<% end %>
+							</div>
+						</section>
+					<% end %>
+
+					<section class="rankings-v2__section">
+						<div class="rankings-v2__table-head">
+							<span class="rankings-v2__count" data-rankings-count data-rankings-total="<%= total_count %>"><%= total_count %> players</span>
+							<label class="rankings-v2__search">
+								<i class="fas fa-search rankings-v2__search-icon" aria-hidden="true"></i>
+								<input type="search" placeholder="Find player or country..." aria-label="Find player or country" data-rankings-search>
+							</label>
+						</div>
+
+						<div class="rankings-v2__table-scroll">
+							<table class="rankings-v2__table">
+								<thead>
+									<tr>
+										<th scope="col">Rank</th>
+										<% if is_rating then %>
+											<th scope="col">Move</th>
+										<% end %>
+										<th scope="col">Player</th>
+										<th scope="col" class="rankings-v2__align-right"><%= metric_label %></th>
+										<% if is_rating then %>
+											<th scope="col" class="rankings-v2__align-right">Accuracy</th>
+											<th scope="col" class="rankings-v2__align-right">Plays</th>
+										<% end %>
+									</tr>
+								</thead>
+								<tbody>
+									<% for _, entry in ipairs(entries) do %>
+										<tr class="rankings-v2__row" data-rankings-row data-search="<%= entry.user.name:lower() .. " " .. ((entry.user.country_code or "xd"):lower()) %>">
+											<td class="rankings-v2__rank rankings-v2__rank--<%= entry.rank <= 3 and entry.rank or 0 %>">#<%= entry.rank %></td>
+											<% if is_rating then %>
+												<td>
+													<% if entry.rank_change > 0 then %>
+														<span class="rankings-v2__move rankings-v2__move--up"><i class="fas fa-arrow-up" aria-hidden="true"></i><%= entry.rank_change %></span>
+													<% elseif entry.rank_change < 0 then %>
+														<span class="rankings-v2__move rankings-v2__move--down"><i class="fas fa-arrow-down" aria-hidden="true"></i><%= math.abs(entry.rank_change) %></span>
+													<% else %>
+														<span class="rankings-v2__move rankings-v2__move--flat" aria-hidden="true">—</span>
+													<% end %>
+												</td>
+											<% end %>
+											<td>
+												<span class="rankings-v2__player">
+													<span class="rankings-v2__flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>
+													<span class="rankings-v2__player-name"><%- Username(entry.user, entry.link) %></span>
+													<% if is_rating and entry.rating_change ~= 0 then %>
+														<span class="rankings-v2__rating-change rankings-v2__rating-change--<%= entry.rating_change > 0 and "up" or "down" %>"><%= entry.rating_change > 0 and "+" or "-" %><%= format_rating(leaderboard, math.abs(entry.rating_change)) %></span>
+													<% end %>
+												</span>
+											</td>
+											<td class="rankings-v2__metric rankings-v2__align-right"><%= entry.metric %></td>
+											<% if is_rating then %>
+												<td class="rankings-v2__accuracy rankings-v2__align-right"><%= entry.accuracy %></td>
+												<td class="rankings-v2__plays rankings-v2__align-right"><%= entry.plays %></td>
+											<% end %>
+										</tr>
+									<% end %>
+								</tbody>
+							</table>
+						</div>
+
+						<p class="rankings-v2__no-results" data-rankings-noresults hidden>No players on this page match your search.</p>
+
+						<div class="rankings-v2__table-foot">
+							<span class="rankings-v2__showing">Showing <%= first_row %>–<%= first_row + rows - 1 %> of <%= total_count %></span>
+							<% if pages_count and pages_count > 1 then %>
+								<nav class="rankings-v2__pagination" aria-label="Pagination">
+									<% if page_num ~= 1 then %>
+										<% if page_num ~= 2 then %>
+											<a class="rankings-v2__page" href="?<%= util.query(query, {page = 1}) %>" aria-label="Goto page 1">1</a>
+											<span class="rankings-v2__page-ellipsis" aria-hidden="true">&hellip;</span>
+										<% end %>
+										<a class="rankings-v2__page" href="?<%= util.query(query, {page = page_num - 1}) %>" aria-label="Goto page <%= page_num - 1 %>"><%= page_num - 1 %></a>
+									<% end %>
+									<a class="rankings-v2__page is-current" aria-label="Page <%= page_num %>" aria-current="page"><%= page_num %></a>
+									<% if page_num ~= pages_count then %>
+										<a class="rankings-v2__page" href="?<%= util.query(query, {page = page_num + 1}) %>" aria-label="Goto page <%= page_num + 1 %>"><%= page_num + 1 %></a>
+										<% if page_num ~= pages_count - 1 then %>
+											<span class="rankings-v2__page-ellipsis" aria-hidden="true">&hellip;</span>
+											<a class="rankings-v2__page" href="?<%= util.query(query, {page = pages_count}) %>"><%= pages_count %></a>
+										<% end %>
+									<% end %>
+								</nav>
+							<% end %>
+						</div>
+					</section>
+				<% end %>
+			</div>
+		</div>
 	</div>
-</div>
+
+	<% -- shortcut: search filters only the current page, upgrade to a server-side name/country query when the repos support it %>
+	<script>
+		(function () {
+			var input = document.querySelector("[data-rankings-search]");
+			if (!input) return;
+			var rows = document.querySelectorAll("[data-rankings-row]");
+			var count = document.querySelector("[data-rankings-count]");
+			var empty = document.querySelector("[data-rankings-noresults]");
+			var total = count ? count.getAttribute("data-rankings-total") : rows.length;
+			input.addEventListener("input", function () {
+				var q = input.value.trim().toLowerCase();
+				var visible = 0;
+				rows.forEach(function (row) {
+					var show = !q || (row.getAttribute("data-search") || "").indexOf(q) !== -1;
+					row.style.display = show ? "" : "none";
+					if (show) visible++;
+				});
+				if (empty) empty.hidden = !(q && visible === 0);
+				if (count) count.textContent = (q ? visible : total) + " players";
+			});
+		})();
+	</script>
+</main>

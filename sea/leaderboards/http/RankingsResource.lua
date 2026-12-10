@@ -80,6 +80,7 @@ function RankingsResource:getRankings(req, res, ctx)
 	local leaderboard_id = math.max(tonumber(query.leaderboard_id) or 1)
 
 	ctx.leaderboard_id = leaderboard_id
+	ctx.main_container_type = "none"
 
 	---@type sea.RankingType
 	local ranking_type = query.ranking_type or "rating"
@@ -92,7 +93,8 @@ function RankingsResource:getRankings(req, res, ctx)
 		local lb = lbs:getLeaderboard(leaderboard_id)
 		ctx.leaderboards = lbs:getLeaderboards()
 		ctx.leaderboard = lb
-		ctx.pages_count = math.ceil(lbs:getLeaderboardUsersCount(leaderboard_id) / per_page)
+		ctx.total_count = lbs:getLeaderboardUsersCount(leaderboard_id)
+		ctx.pages_count = math.ceil(ctx.total_count / per_page)
 		page = math.min(page, ctx.pages_count)
 		ctx.leaderboard_users = lbs:getLeaderboardUsersFull(leaderboard_id, per_page, (page - 1) * per_page)
 		lbs:loadLeaderboardUsersHistory(leaderboard_id, ctx.leaderboard_users)
@@ -115,7 +117,8 @@ function RankingsResource:getRankings(req, res, ctx)
 			order = "play_time"
 			leaderboard_name = "Play Time"
 		end
-		ctx.pages_count = math.ceil(self.users:getUsersCount() / per_page)
+		ctx.total_count = self.users:getUsersCount()
+		ctx.pages_count = math.ceil(ctx.total_count / per_page)
 		page = math.min(page, ctx.pages_count)
 		ctx.users = self.users:getUsers(order, per_page, (page - 1) * per_page)
 
@@ -128,6 +131,7 @@ function RankingsResource:getRankings(req, res, ctx)
 	ctx.ranking_type_tabs = self.ranking_type_tabs
 
 	ctx.ranking_type = ranking_type
+	ctx.leaderboard_name = leaderboard_name
 	ctx.display_leaderboards = ranking_type == "rating"
 
 	ctx.meta_tags["title"] = ("%s Leaderboard - %s"):format(leaderboard_name, brand.name)
