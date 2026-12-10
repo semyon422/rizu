@@ -1,4 +1,5 @@
 <% local country_codes = require("sea.shared.country_codes") %>
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <% local ActivityTimezones = require("sea.activity.ActivityTimezones") %>
 
 <style>
@@ -68,7 +69,7 @@
 						<div class="control has-icons-left">
 							<input class="input" type="text" name="name" maxlength="22" value="<%= user.name %>" required>
 							<span class="icon is-small is-left">
-								<i class="fas fa-user"></i>
+								<%- Icon("user") %>
 							</span>
 						</div>
 					</div>
@@ -77,7 +78,7 @@
 						<div class="control has-icons-left">
 							<input class="input" type="text" name="discord" placeholder="@username" value="<%= user.discord or "" %>">
 							<span class="icon is-small is-left">
-								<i class="fab fa-discord"></i>
+								<%- Icon("discord") %>
 							</span>
 						</div>
 					</div>
@@ -96,7 +97,7 @@
 								</select>
 							</div>
 							<div class="icon is-small is-left">
-								<i class="fas fa-globe"></i>
+								<%- Icon("globe") %>
 							</div>
 						</div>
 					</div>
@@ -115,7 +116,7 @@
 								</select>
 							</div>
 							<div class="icon is-small is-left">
-								<i class="fas fa-clock"></i>
+								<%- Icon("clock") %>
 							</div>
 						</div>
 					</div>
@@ -130,7 +131,7 @@
 						<div class="control has-icons-left">
 							<input class="input" type="text" name="avatar_url" value="<%= user.avatar or "" %>" placeholder="https://####.com/image541.png">
 							<span class="icon is-small is-left">
-								<i class="fas fa-link"></i>
+								<%- Icon("link") %>
 							</span>
 						</div>
 					</div>
@@ -139,7 +140,7 @@
 						<div class="control has-icons-left">
 							<input class="input" type="text" name="banner_url" value="<%= user.banner or "" %>" placeholder="https://####.com/image542.png">
 							<span class="icon is-small is-left">
-								<i class="fas fa-link"></i>
+								<%- Icon("link") %>
 							</span>
 						</div>
 					</div>

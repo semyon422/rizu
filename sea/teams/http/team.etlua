@@ -1,4 +1,5 @@
 <% local Username = require("sea.shared.http.components.Username") %>
+<% local Icon = require("sea.shared.http.components.Icon") %>
 
 <style>
 .team__container {
@@ -74,36 +75,36 @@
 									class="team__button button is-info is-fullwidth"
 									hx-post="/teams/%i/join"
 									hx-target="body">
-									<i class="fas fa-user-plus icon-margin-right"></i>Join
+									%sJoin
 								</button>
-							]]):format(team.id)
+							]]):format(team.id, Icon("user-plus", "icon-margin-right"))
 
 							local accept_invite_button = ([[
 								<button
 									class="team__button button is-info is-fullwidth"
 									hx-post="/teams/%i/accept_join_invite"
 									hx-target="body">
-									<i class="fas fa-user-plus icon-margin-right"></i>Accept invitation
+									%sAccept invitation
 								</button>
-							]]):format(team.id)
+							]]):format(team.id, Icon("user-plus", "icon-margin-right"))
 
 							local cancel_join_button = ([[
 								<button
 									class="team__button button is-info is-light is-fullwidth"
 									hx-post="/teams/%i/cancel_join_request"
 									hx-target="body">
-									<i class="fas fa-user-slash icon-margin-right"></i>Cancel join request
+									%sCancel join request
 								</button>
-							]]):format(team.id)
+							]]):format(team.id, Icon("user-x", "icon-margin-right"))
 
 							local leave_button = ([[
 								<button
 									class="team__button button is-info is-light is-fullwidth"
 									hx-post="/teams/%i/leave"
 									hx-target="body">
-									<i class="fas fa-user-slash icon-margin-right"></i>Leave
+									%sLeave
 								</button>
-							]]):format(team.id)
+							]]):format(team.id, Icon("user-x", "icon-margin-right"))
 						%>
 
 						<% if session_user:isAnon() then %>
@@ -134,7 +135,7 @@
 
 						<% if can_manage then %>
 							<div class="block">
-								<a href="/teams/<%= team.id %>/edit/settings" class="team__button button is-primary is-fullwidth"><i class="fas fa-wrench icon-margin-right"></i>Manage</a>
+								<a href="/teams/<%= team.id %>/edit/settings" class="team__button button is-primary is-fullwidth"><%- Icon("wrench", "icon-margin-right") %>Manage</a>
 							</div>
 						<% end %>
 					</div>
@@ -189,7 +190,7 @@
 							<% end %>
 
 							<% if can_update and not edit_description then %>
-								<a class="button" href="<%= ("/teams/%i?edit_description=true"):format(team.id) %>"><i class="fas fa-edit"></i></a>
+								<a class="button" href="<%= ("/teams/%i?edit_description=true"):format(team.id) %>"><%- Icon("square-pen") %></a>
 							<% end %>
 						</div>
 						<script>
@@ -234,7 +235,7 @@
 											<%- Username(user, ("/users/%i"):format(user.id)) %>
 											<% if user.id == team.owner_id then %>
 												<span class="team__role">
-													<i class="fas fa-fist-raised"></i>
+													<%- Icon("hand-fist") %>
 													Leader
 												</span>
 											<% end %>

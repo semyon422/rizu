@@ -1279,7 +1279,7 @@ html[data-theme="dark"] .profile-v2__score[data-grade="F"] {
 	gap: 10px;
 }
 
-.profile-v2__dan-head i {
+.profile-v2__dan-head svg {
 	font-size: 20px;
 	color: #f5b82e;
 }

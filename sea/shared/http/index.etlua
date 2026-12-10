@@ -1,3 +1,4 @@
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <div class="welcome__main-container">
 	<div class="welcome__main-content">
 		<div class="columns is-desktop welcome__main-columns">
@@ -23,7 +24,7 @@
 	</div>
 	<div class="welcome__bottom-text has-text-grey">
 		<p>See why <%= brand.name %> is a better choice</p>
-		<i class="fas fa-chevron-down"></i>
+		<%- Icon("chevron-down") %>
 	</div>
 </div>
 

@@ -265,6 +265,14 @@ main.center-vertically > * {
 	);
 }
 
+/* Inline SVG icons (sea.shared.http.components.Icon): sized by surrounding font-size. */
+.lucide-icon {
+	width: 1em;
+	height: 1em;
+	vertical-align: -0.125em;
+	flex-shrink: 0;
+}
+
 .user-online-dot {
 	height: 10px;
 	width: 10px;

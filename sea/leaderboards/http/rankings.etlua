@@ -1,4 +1,5 @@
 <% local RatingCalc = require("sea.leaderboards.RatingCalc") %>
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <% local util = require("web.http.util") %>
 <% local Username = require("sea.shared.http.components.Username") %>
 <% local math_util = require("math_util") %>
@@ -176,14 +177,14 @@ end
 							<% else %>
 								<% for _, v in ipairs(rules_allowed) do %>
 									<li class="rankings-v2__rule">
-										<span class="rankings-v2__rule-icon rankings-v2__rule-icon--allowed" aria-hidden="true"><i class="fas fa-check"></i></span>
+										<span class="rankings-v2__rule-icon rankings-v2__rule-icon--allowed" aria-hidden="true"><%- Icon("check") %></span>
 										<span><%= v %></span>
 									</li>
 								<% end %>
 							<% end %>
 							<% for _, v in ipairs(rules_disallowed) do %>
 								<li class="rankings-v2__rule">
-									<span class="rankings-v2__rule-icon rankings-v2__rule-icon--disallowed" aria-hidden="true"><i class="fas fa-xmark"></i></span>
+									<span class="rankings-v2__rule-icon rankings-v2__rule-icon--disallowed" aria-hidden="true"><%- Icon("x") %></span>
 									<span><%= v %></span>
 								</li>
 							<% end %>
@@ -224,7 +225,7 @@ end
 						<div class="rankings-v2__table-head">
 							<span class="rankings-v2__count" data-rankings-count data-rankings-total="<%= total_count %>"><%= total_count %> players</span>
 							<label class="rankings-v2__search">
-								<i class="fas fa-search rankings-v2__search-icon" aria-hidden="true"></i>
+								<%- Icon("search", "rankings-v2__search-icon") %>
 								<input type="search" placeholder="Find player or country..." aria-label="Find player or country" data-rankings-search>
 							</label>
 						</div>
@@ -252,9 +253,9 @@ end
 											<% if is_rating then %>
 												<td>
 													<% if entry.rank_change > 0 then %>
-														<span class="rankings-v2__move rankings-v2__move--up"><i class="fas fa-arrow-up" aria-hidden="true"></i><%= entry.rank_change %></span>
+														<span class="rankings-v2__move rankings-v2__move--up"><%- Icon("arrow-up") %><%= entry.rank_change %></span>
 													<% elseif entry.rank_change < 0 then %>
-														<span class="rankings-v2__move rankings-v2__move--down"><i class="fas fa-arrow-down" aria-hidden="true"></i><%= math.abs(entry.rank_change) %></span>
+														<span class="rankings-v2__move rankings-v2__move--down"><%- Icon("arrow-down") %><%= math.abs(entry.rank_change) %></span>
 													<% else %>
 														<span class="rankings-v2__move rankings-v2__move--flat" aria-hidden="true">—</span>
 													<% end %>

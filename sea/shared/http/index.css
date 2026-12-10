@@ -70,7 +70,7 @@ html[data-theme="dark"] .welcome__game-name {
 	width: 100%;
 }
 
-.welcome__bottom-text i {
+.welcome__bottom-text svg {
 	 margin-top: 8px;
 }
 

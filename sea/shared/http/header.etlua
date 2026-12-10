@@ -1,3 +1,4 @@
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <% local session = session or {} %>
 
 <header class="site-header">
@@ -11,7 +12,7 @@
 			<div class="site-header__dropdown">
 				<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
 					Community
-					<i class="fas fa-chevron-down site-header__chevron" aria-hidden="true"></i>
+					<%- Icon("chevron-down", "site-header__chevron") %>
 				</button>
 				<div class="site-header__menu">
 					<a class="site-header__menu-item" href="/rankings">Rankings</a>
@@ -23,7 +24,7 @@
 				<div class="site-header__dropdown">
 					<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
 						Admin
-						<i class="fas fa-chevron-down site-header__chevron" aria-hidden="true"></i>
+						<%- Icon("chevron-down", "site-header__chevron") %>
 					</button>
 					<div class="site-header__menu">
 						<a class="site-header__menu-item" href="/leaderboards">Leaderboards</a>
@@ -34,15 +35,15 @@
 			<% end %>
 
 			<a class="site-header__nav-link" href="/wiki">
-				<i class="fas fa-book" aria-hidden="true"></i>
+				<%- Icon("book") %>
 				Wiki
 			</a>
 			<a class="site-header__nav-link" href="/donate">
-				<i class="fas fa-heart site-header__support-icon" aria-hidden="true"></i>
+				<%- Icon("heart", "site-header__support-icon") %>
 				Donate
 			</a>
 			<span class="site-header__online">
-				<i class="fas fa-users" aria-hidden="true"></i>
+				<%- Icon("users") %>
 				<%= players_online %> Players Online
 			</span>
 		</nav>
@@ -57,19 +58,19 @@
 				},
 			}">
 				<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
-					<i class="fas fa-palette" aria-hidden="true"></i>
+					<%- Icon("palette") %>
 					Theme
-					<i class="fas fa-chevron-down site-header__chevron" aria-hidden="true"></i>
+					<%- Icon("chevron-down", "site-header__chevron") %>
 				</button>
 				<div class="site-header__menu site-header__menu--right">
 					<button type="button" class="site-header__menu-item" @click="setDataTheme('light')">
-						<i class="fas fa-sun" aria-hidden="true"></i> Light
+						<%- Icon("sun") %> Light
 					</button>
 					<button type="button" class="site-header__menu-item" @click="setDataTheme('dark')">
-						<i class="fas fa-moon" aria-hidden="true"></i> Dark
+						<%- Icon("moon") %> Dark
 					</button>
 					<button type="button" class="site-header__menu-item" @click="setDataTheme('system')">
-						<i class="fas fa-desktop" aria-hidden="true"></i> OS Default
+						<%- Icon("monitor") %> OS Default
 					</button>
 				</div>
 			</div>
@@ -86,7 +87,7 @@
 							end
 						%>
 						<img class="site-header__avatar" src="<%= avatar_url %>" alt="">
-						<i class="fas fa-chevron-down site-header__chevron" aria-hidden="true"></i>
+						<%- Icon("chevron-down", "site-header__chevron") %>
 					</button>
 					<div class="site-header__menu site-header__menu--right">
 						<% local user_id = session.user_id %>

@@ -1,3 +1,4 @@
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <div class="block">
 	<div class="border-box">
 		<div class="block">
@@ -12,7 +13,7 @@
 				<div class="control has-icons-left">
 					<input class="input" type="text" placeholder="Enter username here" name="username">
 					<span class="icon is-small is-left">
-						<i class="fas fa-user"></i>
+						<%- Icon("user") %>
 					</span>
 					<% if invitation_error then %>
 						<p class="help is-danger"><%= invitation_error %></p>

@@ -1,3 +1,4 @@
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <script>
 function onSubmit(token) {
 	document.getElementById("register-form").submit();
@@ -16,7 +17,7 @@ function onSubmit(token) {
 							<div class="control has-icons-left">
 								<input class="input" type="text" name="email" required value="<%= user and user.email or "" %>">
 								<span class="icon is-small is-left">
-									<i class="fas fa-at"></i>
+									<%- Icon("at-sign") %>
 								</span>
 							</div>
 						</div>
@@ -26,7 +27,7 @@ function onSubmit(token) {
 							<div class="control has-icons-left">
 								<input class="input" type="text" name="name" required value="<%= user and user.name or "" %>">
 								<span class="icon is-small is-left">
-									<i class="fas fa-user"></i>
+									<%- Icon("user") %>
 								</span>
 							</div>
 						</div>
@@ -36,7 +37,7 @@ function onSubmit(token) {
 							<div class="control has-icons-left">
 								<input class="input" type="password" name="password" required value="<%= user and user.password or "" %>">
 								<span class="icon is-small is-left">
-									<i class="fas fa-key"></i>
+									<%- Icon("key") %>
 								</span>
 							</div>
 						</div>
@@ -46,7 +47,7 @@ function onSubmit(token) {
 							<div class="control has-icons-left">
 								<input class="input" type="password" name="confirm_password" required value="">
 								<span class="icon is-small is-left">
-									<i class="fas fa-key"></i>
+									<%- Icon("key") %>
 								</span>
 							</div>
 						</div>

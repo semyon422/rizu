@@ -1,3 +1,4 @@
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <div class="centered-form">
 	<div class="form-container">
 		<div class="form">
@@ -11,7 +12,7 @@
 						<div class="control has-icons-left">
 							<input class="input" type="password" name="current_password" required>
 							<span class="icon is-small is-left">
-								<i class="fas fa-key"></i>
+								<%- Icon("key") %>
 							</span>
 						</div>
 					</div>
@@ -20,7 +21,7 @@
 						<div class="control has-icons-left">
 							<input class="input" type="email" name="new_email" required>
 							<span class="icon is-small is-left">
-								<i class="fas fa-at"></i>
+								<%- Icon("at-sign") %>
 							</span>
 						</div>
 					</div>

@@ -1,4 +1,5 @@
 <% local util = require("web.http.util") %>
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <% local json = require("web.json") %>
 <% local format = require("sea.shared.format") %>
 <% local erfunc = require("chart.scoring.erfunc") %>
@@ -112,8 +113,8 @@
 
 					<% if user.discord and user.discord ~= "" then %>
 						<button type="button" class="profile-v2__discord" x-data='{ discord: <%- discord_json %>, copied: false }' @click="if (navigator.clipboard) { navigator.clipboard.writeText(discord) }; copied = true; setTimeout(() => copied = false, 1800)">
-							<i class="fas fa-copy" x-show="!copied"></i>
-							<i class="fas fa-check" x-show="copied" x-cloak></i>
+							<%- Icon("copy", nil, [[x-show="!copied"]]) %>
+							<%- Icon("check", nil, [[x-show="copied" x-cloak]]) %>
 							<span x-show="!copied">Copy Discord</span>
 							<span x-show="copied" x-cloak>Copied</span>
 						</button>
@@ -198,7 +199,7 @@
 								<a class="profile-v2__btn profile-v2__btn--ghost" href="?<%= util.query(query, {edit_description = false}) %>">Cancel</a>
 								<p class="profile-v2__bio-status" id="descriptionStatus"></p>
 							<% elseif can_update then %>
-								<a class="profile-v2__btn profile-v2__btn--ghost" href="?<%= util.query(query, {edit_description = true}) %>"><i class="fas fa-pencil-alt"></i> Edit</a>
+								<a class="profile-v2__btn profile-v2__btn--ghost" href="?<%= util.query(query, {edit_description = true}) %>"><%- Icon("pencil") %> Edit</a>
 							<% end %>
 						</div>
 					</div>
@@ -579,7 +580,7 @@
 				<% if #dan_clears ~= 0 then %>
 					<section class="profile-v2__section">
 						<div class="profile-v2__dan-head">
-							<i class="fas fa-award" aria-hidden="true"></i>
+							<%- Icon("award") %>
 							<h2 class="profile-v2__section-title">Dan Course Clears</h2>
 						</div>
 						<div class="profile-v2__dans">
