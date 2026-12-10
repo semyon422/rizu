@@ -8,6 +8,10 @@ local RatingCalc = require("sea.leaderboards.RatingCalc")
 ---@field rating number
 ---@field rating_pp number
 ---@field rating_rizu number
+---@field rating_speed number
+---@field rating_stamina number
+---@field rating_jacks number
+---@field rating_technical number
 ---@field chartmeta_level number
 ---@field difftable_level number
 local TotalRating = class()
@@ -22,6 +26,10 @@ function TotalRating:new()
 	self.rating = 0
 	self.rating_pp = 0
 	self.rating_rizu = 0
+	self.rating_speed = 0
+	self.rating_stamina = 0
+	self.rating_jacks = 0
+	self.rating_technical = 0
 	self.chartmeta_level = 0
 	self.difftable_level = 0
 end
@@ -34,6 +42,10 @@ function TotalRating:calc(cpvs)
 	local rating = self.rating
 	local rating_pp = self.rating_pp
 	local rating_rizu = self.rating_rizu
+	local rating_speed = self.rating_speed
+	local rating_stamina = self.rating_stamina
+	local rating_jacks = self.rating_jacks
+	local rating_technical = self.rating_technical
 	local chartmeta_level = self.chartmeta_level
 	local difftable_level = self.difftable_level
 
@@ -46,6 +58,10 @@ function TotalRating:calc(cpvs)
 			accuracy = accuracy + cp.accuracy
 			rating = rating + cp.rating
 			rating_rizu = rating_rizu + cp.rating_rizu
+			rating_speed = rating_speed + (cp.rating_speed or 0)
+			rating_stamina = rating_stamina + (cp.rating_stamina or 0)
+			rating_jacks = rating_jacks + (cp.rating_jacks or 0)
+			rating_technical = rating_technical + (cp.rating_technical or 0)
 			chartmeta_level = chartmeta_level + (cp.chartmeta_level or 0)
 			difftable_level = difftable_level + (cp.difftable_level or 0)
 		end
@@ -61,6 +77,10 @@ function TotalRating:calc(cpvs)
 	self.rating = rating / avg_count
 	self.rating_pp = rating_pp
 	self.rating_rizu = rating_rizu / avg_count
+	self.rating_speed = rating_speed / avg_count
+	self.rating_stamina = rating_stamina / avg_count
+	self.rating_jacks = rating_jacks / avg_count
+	self.rating_technical = rating_technical / avg_count
 	self.chartmeta_level = chartmeta_level / avg_count
 	self.difftable_level = difftable_level / avg_count
 end

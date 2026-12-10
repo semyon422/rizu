@@ -125,7 +125,6 @@ function UserResource:getUser(req, res, ctx)
 
 	ctx.query.scores = ctx.query.scores or "top"
 
-	ctx.general_stats = page:getGeneralStats(user.id)
 	ctx.dan_clears = page:getDanClears()
 
 	ctx.main_container_type = "none"
@@ -138,14 +137,6 @@ function UserResource:getUser(req, res, ctx)
 	ctx.meta_tags["profile:username"] = ctx.user.name
 	if ctx.user.avatar and ctx.user.avatar ~= "" then
 		ctx.meta_tags["og:image"] = ctx.user.avatar
-	end
-
-	if #ctx.general_stats ~= 0 then
-		local s = {}
-		for i, v in ipairs(ctx.general_stats) do
-			s[i] = ("%s: %s"):format(v.label, v.value)
-		end
-		ctx.meta_tags["description"] = table.concat(s, " | ")
 	end
 
 	ctx.user_badges = self.user_badges:getUserBadges(user)

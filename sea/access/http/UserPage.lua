@@ -154,41 +154,103 @@ function UserPage:formatRole()
 	return ""
 end
 
+---@param lb sea.Leaderboard
 ---@param user_id integer
----@return {label: string, value: string}[]
-function UserPage:getGeneralStats(user_id)
+---@return sea.Chartplayview[]
+function UserPage:getBestChartplays(lb, user_id)
+	local cached = self.bestChartplays
+
+	if cached and cached.lb_id == lb.id and cached.user_id == user_id then
+		return cached.chartplayviews
+	end
+
+	local chartplayviews = self.leaderboards:getBestChartplaysFull(lb, user_id)
+	self.bestChartplays = {lb_id = lb.id, user_id = user_id, chartplayviews = chartplayviews}
+	return chartplayviews
+end
+
+---@param user_id integer
+---@return sea.LeaderboardUser?
+---@return sea.TotalRating?
+function UserPage:getMainTotalRating(user_id)
 	local lb_id = 1
 	local lb = self.leaderboards:getLeaderboard(lb_id)
 	local lb_user = self.leaderboards:getLeaderboardUser(lb_id, user_id)
 
 	if not lb_user or not lb then
-		return {}
+		return nil
 	end
 
-	local cells = {}
+	-- Skillsets are not stored on the leaderboard user: total them from the best plays in the DB.
+	local total_rating = TotalRating()
+	total_rating:calc(self:getBestChartplays(lb, user_id))
 
-	table.insert(cells, {
-		label = RatingCalc:postfix(lb.rating_calc):upper(),
-		value = format.float4(lb_user.total_rating),
-	})
+	return lb_user, total_rating
+end
 
-	table.insert(cells, {
-		label = "Accuracy",
-		value = ("%0.2f%%"):format(lb_user:getNormAccuracy() * 100),
-	})
+---@alias sea.UserPage.SkillsetRow { label: string, value: string, fraction: number, color: string, x: number, y: number, vertex_x: number, vertex_y: number, label_x: number, label_y: number }
+---@alias sea.UserPage.Skillsets { rows: sea.UserPage.SkillsetRow[], points: string, outer_points: string, mid_points: string }
 
-	-- TODO: Get these values from the main leaderboard.
-	-- TODO: People have their preferences in rating calculators, let them choose one or two options in the settings. This is a personal option.
-	-- table.insert(cells, {label = "PP", value = "15028"})
+-- Radar/bar data for accuracy + the 4 skillsets of the main leaderboard.
+-- Always returned (zero-filled without a main-leaderboard entry) so the chart is shown on every profile.
+---@param user_id integer
+---@return sea.UserPage.Skillsets
+function UserPage:getSkillsets(user_id)
+	local lb_user, total_rating = self:getMainTotalRating(user_id)
 
-	-- Accuracy should always be displayed
-	-- table.insert(cells, {label = "Accuracy", value = "90.81%"})
+	local accuracy = lb_user and lb_user:getNormAccuracy() or 0
+	local speed = total_rating and total_rating.rating_speed or 0
+	local stamina = total_rating and total_rating.rating_stamina or 0
+	local jacks = total_rating and total_rating.rating_jacks or 0
+	local technical = total_rating and total_rating.rating_technical or 0
 
-	-- The owner of the profile decides which dans to display
-	-- table.insert(cells, {label = "4K Regular dan", value = "Delta"})
-	-- table.insert(cells, {label = "Satellite", value = "Lv.6"})
+	-- Accuracy is 0-100 (already 0-1 normalized); skillsets are capped at 45.
+	---@type sea.UserPage.SkillsetRow[]
+	local rows = {
+		{label = "Accuracy", value = ("%0.2f%%"):format(accuracy * 100), fraction = accuracy, color = "#29b6f6", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Speed", value = format.float4(speed), fraction = speed / 45, color = "#84cc16", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Stamina", value = format.float4(stamina), fraction = stamina / 45, color = "#eab308", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Jacks", value = format.float4(jacks), fraction = jacks / 45, color = "#dd7417", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Technical", value = format.float4(technical), fraction = technical / 45, color = "#a78bfa", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+	}
 
-	return cells
+	local cx, cy, radius = 120, 100, 62
+	local points = {}
+	local outer_points = {}
+	local mid_points = {}
+
+	local function round(n)
+		return math.floor(n * 10 + 0.5) / 10
+	end
+
+	for i, row in ipairs(rows) do
+		row.fraction = math.max(0, math.min(1, row.fraction))
+
+		local angle = math.rad(-90 + (i - 1) * 72)
+		local cos = math.cos(angle)
+		local sin = math.sin(angle)
+
+		row.x = round(cx + cos * radius * row.fraction)
+		row.y = round(cy + sin * radius * row.fraction)
+		row.vertex_x = round(cx + cos * radius)
+		row.vertex_y = round(cy + sin * radius)
+		row.label_x = round(cx + cos * radius * 1.29)
+		row.label_y = round(cy + sin * radius * 1.29)
+
+		table.insert(points, ("%s,%s"):format(row.x, row.y))
+		table.insert(outer_points, ("%s,%s"):format(row.vertex_x, row.vertex_y))
+		table.insert(mid_points, ("%s,%s"):format(
+			round(cx + cos * radius * 0.5),
+			round(cy + sin * radius * 0.5)
+		))
+	end
+
+	return {
+		rows = rows,
+		points = table.concat(points, " "),
+		outer_points = table.concat(outer_points, " "),
+		mid_points = table.concat(mid_points, " "),
+	}
 end
 
 ---@param lb sea.Leaderboard
@@ -201,7 +263,7 @@ function UserPage:getScores(lb, user_id, _type)
 	local chartplayviews = {}
 
 	if _type == "top" then
-		chartplayviews = self.leaderboards:getBestChartplaysFull(lb, user_id)
+		chartplayviews = self:getBestChartplays(lb, user_id)
 	elseif _type == "first" then
 		chartplayviews = self.leaderboards:getFirstPlaceChartplaysFull(lb, user_id)
 	elseif _type == "recent" then

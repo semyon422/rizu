@@ -98,20 +98,39 @@
 			</div>
 			<div class="column is-three-fifths-tablet is-three-fifths-desktop is-three-quarters-widescreen">
 				<div class="page-banner-box is-hidden-mobile"></div>
-				<div class="block">
-					<nav class="level">
-						<%
-							for _, cell in ipairs(general_stats) do
-						%>
-							<div class="level-item has-text-centered">
-								<div>
-									<p class="heading"><%= cell.label %></p>
-									<p class="title"><%= cell.value %></p>
+				<% local skillsets = page:getSkillsets(user.id) %>
+				<% if skillsets then %>
+					<div class="block user__skillsets">
+						<div class="user__skillset-radar">
+							<svg viewBox="0 0 240 200" role="img" aria-label="Accuracy and skillset radar chart">
+								<polygon points="<%= skillsets.mid_points %>" class="user__skillset-grid" />
+								<polygon points="<%= skillsets.outer_points %>" class="user__skillset-grid" />
+								<% for _, row in ipairs(skillsets.rows) do %>
+									<line x1="120" y1="100" x2="<%= row.vertex_x %>" y2="<%= row.vertex_y %>" class="user__skillset-spoke" />
+								<% end %>
+								<polygon points="<%= skillsets.points %>" class="user__skillset-polygon" />
+								<% for _, row in ipairs(skillsets.rows) do %>
+									<circle cx="<%= row.x %>" cy="<%= row.y %>" r="4" class="user__skillset-dot" />
+									<text x="<%= row.label_x %>" y="<%= row.label_y %>" text-anchor="middle" class="user__skillset-label"><%= row.label %></text>
+								<% end %>
+							</svg>
+						</div>
+						<div class="user__skillset-bars">
+							<% for _, row in ipairs(skillsets.rows) do %>
+								<div class="user__skillset-bar-row">
+									<div class="user__skillset-bar-head">
+										<span><%= row.label %></span>
+										<strong><%= row.value %></strong>
+									</div>
+									<div class="user__skillset-track">
+										<div class="user__skillset-fill" style="width:<%= ("%.2f%%"):format(row.fraction * 100) %>;background-color:<%= row.color %>"></div>
+									</div>
 								</div>
-							</div>
-						<% end %>
-					</nav>
-				</div>
+							<% end %>
+						</div>
+					</div>
+				<% end %>
+				<div class="separator"></div>
 				<div class="block">
 					<table class="user__activity-table">
 						<%
@@ -149,7 +168,6 @@
 				<div class="block">
 					<% local can_update = page:canUpdate() %>
 					<% if user.description ~= "" or can_update then %>
-						<div class="border-box">
 							<% if not edit_description and user.description == "" then %>
 								<p align="center">Click edit to change profile description!<p>
 							<% end %>
@@ -174,7 +192,6 @@
 							<% if can_update and not edit_description then %>
 								<a class="button" href="<%= ("/users/%i?edit_description=true"):format(user.id) %>"><i class="fas fa-edit"></i></a>
 							<% end %>
-						</div>
 						<script>
 							var quill = addQuillToElement(
 								document.getElementById("editorContainer"),
@@ -249,7 +266,8 @@
 <%
 ]]%>
 				</div>
-				<div class="block border-box">
+				<div class="separator"></div>
+				<div class="block">
 					<p class="title is-4"><%= leaderboard.name %> Leaderboard</p>
 					<p class="subtitle is-6">Statistics specific for this leaderboard</p>
 					<div class="columns is-desktop">
@@ -461,7 +479,8 @@
 					<% end %>
 				</div>
 				<% if #dan_clears ~= 0 then %>
-					<div class="block border-box">
+					<div class="separator"></div>
+					<div class="block">
 						<p class="title is-4">Dan course clears</p>
 						<table class="table is-fullwidth is-striped">
 							<thead>

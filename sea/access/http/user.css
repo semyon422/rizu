@@ -204,3 +204,86 @@ html[data-theme=dark] {
 	row-gap: 4px;
 	padding-bottom: 15px;
 }
+
+.user__skillsets {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1.5rem;
+}
+
+.user__skillset-radar {
+	flex: 0 0 260px;
+	max-width: 100%;
+	margin: 0 auto;
+}
+
+.user__skillset-radar svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.user__skillset-grid {
+	fill: none;
+	stroke: var(--bulma-border);
+	stroke-width: 1;
+}
+
+.user__skillset-spoke {
+	stroke: var(--bulma-border);
+	stroke-width: 1;
+}
+
+.user__skillset-polygon {
+	fill: rgba(132, 204, 22, 0.18);
+	stroke: #65a30d;
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.user__skillset-dot {
+	fill: #f59e0b;
+	stroke: #92400e;
+	stroke-width: 1.5;
+}
+
+.user__skillset-label {
+	fill: var(--bulma-text);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.user__skillset-bars {
+	flex: 1 1 280px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+
+.user__skillset-bar-row {
+	background-color: var(--bulma-background);
+	border-radius: 8px;
+	padding: 10px 14px 12px;
+}
+
+.user__skillset-bar-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	margin-bottom: 8px;
+}
+
+.user__skillset-track {
+	height: 8px;
+	border-radius: 999px;
+	background-color: var(--bulma-border-weak);
+	overflow: hidden;
+}
+
+.user__skillset-fill {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+}
