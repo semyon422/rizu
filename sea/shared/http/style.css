@@ -274,3 +274,55 @@ main.center-vertically > * {
 	margin-left: 5px;
 }
 
+/* Cross-document view transitions: same-origin navigations scale/fade where supported,
+   everywhere else the browser just does a normal navigation. */
+@view-transition {
+	navigation: auto;
+}
+
+@keyframes view-transition-old-out {
+	from {
+		opacity: 1;
+		transform: scale(1);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.05);
+	}
+}
+
+@keyframes view-transition-new-in {
+	from {
+		opacity: 0;
+		transform: scale(0.95);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+::view-transition-old(root) {
+	animation: view-transition-old-out 0.25s ease-in both;
+	transform-origin: center;
+}
+
+::view-transition-new(root) {
+	animation: view-transition-new-in 0.3s ease-out 0.05s both;
+	transform-origin: center;
+}
+
+/* The header keeps its own snapshot so it stays put while the page content scales/fades. */
+::view-transition-group(site-header),
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation: none;
+	}
+}
+

@@ -19,6 +19,18 @@
 		%>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<script>
+			// Set the theme before first paint so a cold load never flashes white (mirrors main.js).
+			try {
+				var theme = localStorage.getItem("theme")
+				if (!theme) {
+					theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+					localStorage.setItem("theme", theme)
+				}
+				document.documentElement.setAttribute("data-theme", theme)
+			} catch (e) {}
+		</script>
 		<% for k, v in pairs(meta_tags) do if k ~= "title" then %>
 			<meta <%= (k:find("^og:") or k:find("^profile:")) and "property" or "name" %>="<%= k %>" content="<%= v %>" />
 		<% end end %>
@@ -35,7 +47,6 @@
 		<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet" />
 		<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 		<script src="https://unpkg.com/htmx.org@2.0.0"></script>
-		<script src="https://unpkg.com/hyperscript.org@0.9.8"></script>
 		<script src="https://kit.fontawesome.com/dbaf22a3a8.js?v=1.0"></script>
 		<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.4.8"></script>
@@ -50,7 +61,7 @@
 			[x-cloak] { display: none !important; }
 		</style>
 	</head>
-	<body hx-boost="true">
+	<body>
 		<% if not ignore_header then %>
 			<%- view:render("sea/shared/http/header.etlua") %>
 		<% end %>
