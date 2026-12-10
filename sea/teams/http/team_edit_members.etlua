@@ -14,13 +14,15 @@
 							hx-post="/teams/<%= team.id %>/transfer_owner/<%= v.user.id %>"
 							hx-target="body"
 							hx-trigger="confirmed"
-							onClick="Swal.fire({
-									...sweet_alert_params,
-									title: 'Transfer leader to <%= v.user.name %>?',
+							data-user-name="<%= v.user.name %>"
+							onClick="showAppDialog({
+									title: 'Transfer leader to ' + this.dataset.userName + '?',
 									text: 'ARE YOU REALLY SURE?',
-									showDenyButton: true,
-								}).then((result)=>{
-								if (result.isConfirmed) {
+									confirmText: 'Transfer',
+									showCancel: true,
+									danger: true,
+								}).then((confirmed) => {
+								if (confirmed) {
 									htmx.trigger(this, 'confirmed')
 								}
 							})"
@@ -33,13 +35,15 @@
 							hx-post="/teams/<%= team.id %>/kick_user/<%= v.user.id %>"
 							hx-target="body"
 							hx-trigger="confirmed"
-							onClick="Swal.fire({
-									...sweet_alert_params,
-									title: 'Kick <%= v.user.name %>?',
+							data-user-name="<%= v.user.name %>"
+							onClick="showAppDialog({
+									title: 'Kick ' + this.dataset.userName + '?',
 									text: 'Are you sure you want to kick your buddy?',
-									showDenyButton: true,
-								}).then((result)=>{
-								if (result.isConfirmed) {
+									confirmText: 'Kick',
+									showCancel: true,
+									danger: true,
+								}).then((confirmed) => {
+								if (confirmed) {
 									htmx.trigger(this, 'confirmed')
 								}
 							})"

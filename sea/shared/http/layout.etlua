@@ -48,7 +48,6 @@
 		<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 		<script src="https://unpkg.com/htmx.org@2.0.0"></script>
 		<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
-		<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.4.8"></script>
 		<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 		<script src="/static/scripts/main.js?v=<%= version %>"></script>
 		<script src="/static/scripts/description_editor.js?v=<%= version %>"></script>

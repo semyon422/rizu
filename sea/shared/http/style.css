@@ -265,6 +265,41 @@ main.center-vertically > * {
 	);
 }
 
+/* Native <dialog> used by showAppDialog() in main.js (replaces SweetAlert). */
+.app-dialog {
+	width: min(44rem, 92vw);
+	padding: 0;
+	border: 1px solid var(--bulma-border);
+	border-radius: 0.75em;
+	background: var(--bulma-background);
+	color: var(--bulma-text);
+	box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.4);
+}
+
+.app-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.55);
+}
+
+.app-dialog__title {
+	margin: 0;
+	padding: 1.25rem 1.5rem 0;
+	font-size: 1.25rem;
+	font-weight: 700;
+	color: var(--bulma-text-strong);
+}
+
+.app-dialog__body {
+	padding: 1rem 1.5rem;
+	overflow-x: auto;
+}
+
+.app-dialog__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.75rem;
+	padding: 0 1.5rem 1.25rem;
+}
+
 /* Inline SVG icons (sea.shared.http.components.Icon): sized by surrounding font-size. */
 .lucide-icon {
 	width: 1em;
