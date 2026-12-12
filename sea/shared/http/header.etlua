@@ -9,16 +9,9 @@
 		</a>
 
 		<nav class="site-header__nav" aria-label="Primary">
-			<div class="site-header__dropdown">
-				<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
-					Community
-					<%- Icon("chevron-down", "site-header__chevron") %>
-				</button>
-				<div class="site-header__menu">
-					<a class="site-header__menu-item" href="/rankings">Rankings</a>
-					<a class="site-header__menu-item" href="/teams">Teams</a>
-				</div>
-			</div>
+			<a class="site-header__nav-link" href="/rankings">
+				Rankings
+			</a>
 
 			<% if not session_user:isAnon() and session_user:hasRole("admin", time) then %>
 				<div class="site-header__dropdown">
@@ -92,7 +85,6 @@
 					<div class="site-header__menu site-header__menu--right">
 						<% local user_id = session.user_id %>
 						<a class="site-header__menu-item" href="/users/<%= user_id %>">My profile</a>
-						<a class="site-header__menu-item" href="/teams/user_team/<%= user_id %>">My team</a>
 						<a class="site-header__menu-item" href="/users/<%= user_id %>/settings">Settings</a>
 						<a class="site-header__menu-item" hx-post="/logout">Log out</a>
 					</div>

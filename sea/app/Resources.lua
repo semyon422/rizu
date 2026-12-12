@@ -18,10 +18,6 @@ local RankingsResource = require("sea.leaderboards.http.RankingsResource")
 local LeaderboardsResource = require("sea.leaderboards.http.LeaderboardsResource")
 local LeaderboardResource = require("sea.leaderboards.http.LeaderboardResource")
 
-local TeamsResource = require("sea.teams.http.TeamsResource")
-local TeamResource = require("sea.teams.http.TeamResource")
-local TeamEditResource = require("sea.teams.http.TeamEditResource")
-
 local DifftablesResource = require("sea.difftables.http.DifftablesResource")
 local DifftableResource = require("sea.difftables.http.DifftableResource")
 
@@ -72,9 +68,8 @@ function Resources:new(domain, server_remote, views, sessions, app_config, packa
 	self.leaderboards = LeaderboardsResource(domain.leaderboards, views)
 	self.leaderboard = LeaderboardResource(domain.leaderboards, domain.difftables, views)
 
-	self.teams = TeamsResource(domain.teams, views)
-	self.team = TeamResource(domain.teams, views)
-	self.team_edit = TeamEditResource(domain.teams, domain.users, views)
+	-- Teams are hidden for now: the resources in sea.teams.http (and the
+	-- domain in sea.teams) stay, re-register them here to bring teams back.
 
 	self.difftables = DifftablesResource(domain.difftables, views)
 	self.difftable = DifftableResource(domain.difftables, views)
@@ -126,10 +121,6 @@ function Resources:getList()
 
 		self.leaderboards,
 		self.leaderboard,
-
-		self.teams,
-		self.team,
-		self.team_edit,
 
 		self.difftables,
 		self.difftable,

@@ -38,9 +38,6 @@ UserResource.routes = {
 		GET = "getUserSettings",
 		POST = "updateSettings",
 	}},
-	{"/users/:user_id/teams", {
-		GET = "getUserTeams",
-	}},
 	{"/users/:user_id/roles", {
 		GET = "getUserRoles",
 	}},
@@ -244,13 +241,6 @@ function UserResource:getUpdatePassword(req, res, ctx)
 
 	ctx.main_container_type = "vertically_centered"
 	self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
-end
-
----@param req web.IRequest
----@param res web.IResponse
----@param ctx sea.RequestContext
-function UserResource:getUserTeams(req, res, ctx)
-	self.views:render_send(res, "sea/access/http/user_teams.etlua", ctx, true)
 end
 
 ---@param str string?
