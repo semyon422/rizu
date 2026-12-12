@@ -1,7 +1,7 @@
 /* Site header V2 (website_design TopNav palette/fonts). No Bulma classes: custom dropdowns. */
 
 .site-header {
-	--hdr-bg: rgba(255, 255, 255, 0.95);
+	--hdr-bg: #ffffff;
 	--hdr-border: #d5d9e2;
 	--hdr-text: #181622;
 	--hdr-muted: #5b566d;
@@ -15,13 +15,12 @@
 	z-index: 40;
 	view-transition-name: site-header;
 	background: var(--hdr-bg);
-	backdrop-filter: blur(12px);
 	border-bottom: 1px solid var(--hdr-border);
 	font-family: "Rubik", sans-serif;
 }
 
 html[data-theme="dark"] .site-header {
-	--hdr-bg: rgba(30, 27, 41, 0.95);
+	--hdr-bg: #1e1b29;
 	--hdr-border: #342f44;
 	--hdr-text: #ffffff;
 	--hdr-muted: #aba5bd;
@@ -33,7 +32,7 @@ html[data-theme="dark"] .site-header {
 @media (prefers-color-scheme: dark) {
 	html[data-theme="system"] .site-header,
 	html:not([data-theme]) .site-header {
-		--hdr-bg: rgba(30, 27, 41, 0.95);
+		--hdr-bg: #1e1b29;
 		--hdr-border: #342f44;
 		--hdr-text: #ffffff;
 		--hdr-muted: #aba5bd;
@@ -182,7 +181,6 @@ html[data-theme="dark"] .site-header__wordmark {
 	border: 1px solid var(--hdr-border);
 	border-radius: 12px;
 	background: var(--hdr-panel);
-	box-shadow: 0 12px 32px -8px rgba(24, 22, 34, 0.25);
 	opacity: 0;
 	visibility: hidden;
 	transform: translateY(4px);
@@ -248,14 +246,10 @@ html[data-theme="dark"] .site-header__wordmark {
 	align-self: center;
 	padding: 8px 16px;
 	border-radius: 8px;
-	background: linear-gradient(90deg, #8ec91d, #a7dc38);
+	background: #8ec91d;
 	color: #14121c;
 	font-size: 15px;
 	font-weight: 800;
 	text-decoration: none;
 }
 
-.site-header__login:hover {
-	filter: brightness(1.05);
-	color: #14121c;
-}

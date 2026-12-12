@@ -154,7 +154,7 @@ main.center-vertically > * {
 }
 
 .content-disabled {
-	filter: blur(2px) opacity(0.4);
+	opacity: 0.4;
 	pointer-events: none;
 	user-select: none;
 }
@@ -273,7 +273,6 @@ main.center-vertically > * {
 	border-radius: 0.75em;
 	background: var(--bulma-background);
 	color: var(--bulma-text);
-	box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.4);
 }
 
 .app-dialog::backdrop {
