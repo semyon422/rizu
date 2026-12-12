@@ -4,7 +4,7 @@ local test = {}
 
 ---@param t testing.T
 function test.renders_stroked_svg(t)
-	for _, name in ipairs({"search", "code-xml"}) do
+	for _, name in ipairs({"search", "code-xml", "download", "link-2", "arrow-right", "check", "chevron-down"}) do
 		local html = Icon(name)
 
 		t:ne(html:find([[<svg ]], 1, true), nil, name)

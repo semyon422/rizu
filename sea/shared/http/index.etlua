@@ -1,187 +1,206 @@
 <% local Icon = require("sea.shared.http.components.Icon") %>
-<div class="welcome__main-container">
-	<div class="welcome__main-content">
-		<div class="columns is-desktop welcome__main-columns">
-			<div class="column welcome__left-column">
-				<div class="welcome__hero">
-					<h1><img src="/static/images/home/rizu.svg" class="welcome__game-name" alt="<%= brand.name %>" /></h1>
-					<h2 class="welcome__game-description">RHYTHM GAME • COMPETITIVE SERVER • MODDING PLATFORM</h2>
-					<div class="level welcome__buttons-level">
-						<div class="level-item buttons are-medium">
-							<a href="/download"><button class="button is-rounded is-link">Download <%= brand.name %></button></a>
-							<a href="/wiki/en-us/osu_connect"><button class="button is-rounded">Connect from osu!</button></a>
-							<span id="dialog-test-result" class="has-text-grey"></span>
-						</div>
-					</div>
+
+<div class="welcome-v2">
+	<section class="welcome-v2__hero">
+		<div class="welcome-v2__hero-inner">
+			<div class="welcome-v2__hero-text">
+				<h1 class="welcome-v2__sr-only"><%= brand.name %> — Rhythm Game, Competitive Server, Modding Platform</h1>
+				<img class="welcome-v2__logo" src="/static/images/home/rizu.svg" alt="" />
+				<p class="welcome-v2__tagline">Rhythm Game · Competitive Server · Modding Platform</p>
+				<div class="welcome-v2__hero-actions">
+					<a class="welcome-v2__btn welcome-v2__btn--primary" href="/download">
+						<%- Icon("download") %>
+						<span>Download <%= brand.name %></span>
+					</a>
+					<a class="welcome-v2__btn welcome-v2__btn--secondary" href="/wiki/en-us/osu_connect">
+						<%- Icon("link-2") %>
+						<span>Connect from osu!</span>
+					</a>
 				</div>
 			</div>
-			<div class="column welcome__right-column is-hidden-mobile">
-				<div class="welcome__canvas-container">
-					<canvas id="vsrg-preview" class="welcome__canvas" width="512" height="820"></canvas>
-				</div>
-				<script src="static/scripts/index.js?v=1"></script>
+
+			<div class="welcome-v2__preview">
+				<canvas id="vsrg-preview" class="welcome-v2__canvas" width="512" height="820" aria-label="Live four-key vertical scrolling rhythm game note preview"></canvas>
 			</div>
 		</div>
-	</div>
-	<div class="welcome__bottom-text has-text-grey">
-		<p>See why <%= brand.name %> is a better choice</p>
-		<%- Icon("chevron-down") %>
-	</div>
-</div>
 
-<div style="margin-left: 12px; margin-right: 12px">
-	<% local function Feature(title, description, image_light, image_dark) %>
-			<div class="block">
-				<div class="columns is-vcentered">
-					<div class="column">
-						<div class="content is-medium">
-							<h2><%= title %></h2>
-							<p><%= description %></p>
-						</div>
-					</div>
-					<div class="column">
-						<img
-							class="image is-5by3"
-							alt="<%= title %>"
-							data-light="static/images/home/<%= image_light %>"
-							data-dark="static/images/home/<%= image_dark %>"
-							style="border-radius: 16px;"/>
-					</div>
+		<div>
+			<div class="welcome-v2__scroll-cue-wrap">
+				<a class="welcome-v2__scroll-cue" href="#welcome-showcase">
+					<span>See why <%= brand.name %> is a better choice</span>
+					<%- Icon("chevron-down") %>
+				</a>
+			</div>
+
+			<div class="welcome-v2__marquee" aria-hidden="true">
+				<div class="welcome-v2__marquee-track">
+					<% local marquee_items = {"AnyK to AnyK modifiers", "osu! skins supported", "BMS tables & multi-ladder rankings", "Live Lua plugin system", "osu!mania · Etterna · Quaver · LR2 scoring"} %>
+					<% for _ = 1, 2 do %>
+						<% for _, item in ipairs(marquee_items) do %>
+							<span class="welcome-v2__marquee-item"><span><%= item %></span></span>
+						<% end %>
+					<% end %>
 				</div>
 			</div>
-	<% end %>
-
-	<script>
-	function loadImages() {
-		const theme = localStorage.getItem("theme")
-		const images = document.querySelectorAll("img[data-dark][data-light]")
-		images.forEach((image) => {
-			if (theme === "dark") {
-				image.src = image.dataset.dark
-			} else if (theme === "light") {
-				image.src = image.dataset.light
-			}
-		})
-	}
-
-	document.addEventListener("htmx:load", function() {
-		loadImages()
-	})
-	document.addEventListener("themeChanged", (event) => {
-		loadImages()
-	})
-	</script>
-
-	<div class="block">
-		<% Feature(
-			"Play songs from any popular game",
-			"Add songs from your computer and play anything you want.",
-			"chart-formats.svg",
-			"chart-formats-dark.svg")
-		%>
-
-		<% Feature(
-			"Advanced gameplay modifiers",
-			"Convert songs from anyK to anyK, add more density, apply full long note modifier. There are an infinite number of modifier combinations.",
-			"mods.svg",
-			"mods-dark.svg")
-		%>
-
-		<% Feature(
-			"Supports osu! skins",
-			"You have a huge collection of skins to choose from, you are sure to find something interesting.",
-			"osu-skins.svg",
-			"osu-skins-dark.svg")
-		%>
-
-		<% Feature(
-			"BMS Tables and multiple leaderboards",
-			"Our website tracks each of your scores in several separate leaderboards. Each leaderboard has its own set of ranked songs and rules to keep the game fair.",
-			"leaderboards.svg",
-			"leaderboards-dark.svg")
-		%>
-
-		<% Feature(
-			"Use any popular scoring system",
-			"No need to get used to a new scoring system, just use the one you are most comfortable with.",
-			"scoring.svg",
-			"scoring-dark.svg")
-		%>
-
-		<% Feature(
-			"Dan courses",
-			"Track dan clears for each category and key mode. Show people how good you are.",
-			"dans.svg",
-			"dans-dark.svg")
-		%>
-
-		<% Feature(
-			"Plugin system",
-			"Customize your game by creating plugins. Our community makes amazing plugins, the system has direct access to the game code. You can create custom user interfaces, skins with custom logic, and do literally anything. Download and install new plugins right in the game.",
-			"plugins.webp",
-			"plugins-dark.webp")
-		%>
-	</div>
-
-	<div class="block">
-		<section class="section">
-			<h2 class="title">Full list of features</h2>
-			<div class="grid is-col-min-12">
-				<div class="cell border-box"><strong>Changing music speed (Rates)</strong></div>
-				<div class="cell border-box"><strong>osu! scroll speed</strong></div>
-				<div class="cell border-box"><strong>Threaded input</strong></div>
-				<div class="cell border-box">Music with/without pitch</div>
-				<div class="cell border-box">Constant scroll speed</div>
-				<div class="cell border-box">SV and negative SV</div>
-				<div class="cell border-box">Taiko SV</div>
-				<div class="cell border-box">osu! star rating</div>
-				<div class="cell border-box">osu! direct</div>
-				<div class="cell border-box">Instant chart preview</div>
-				<div class="cell border-box">Customizable hit/miss windows</div>
-				<div class="cell border-box">Nearest input</div>
-				<div class="cell border-box">Auto key sound</div>
-				<div class="cell border-box">Visual LN Shortening</div>
-				<div class="cell border-box">3D Camera</div>
-				<div class="cell border-box">Audio, visual and input offsets</div>
-				<div class="cell border-box">Mounting song directories</div>
-				<div class="cell border-box">Cross platform</div>
-				<div class="cell border-box">Automatic updates</div>
-				<div class="cell border-box">Multiplayer</div>
-				<div class="cell border-box">Chart editor</div>
-				<div class="cell border-box">Clear lamps</div>
-				<div class="cell border-box">Skin settings</div>
-				<div class="cell border-box">LN%</div>
-			</div>
-		</section>
-	</div>
-
-	<div class="block">
-		<section class="section">
-			<div class="content is-medium">
-				<h2>The easiest way to play BMS</h2>
-				<p>Install the game, add your favorite BMS songs, choose a skin, and get ready to play! And the best part? You don't need to learn to configure old games in a language you don't know.</p>
-			</div>
-		</section>
-		<section class="section">
-			<div class="content is-medium">
-				<h2>The easiest way to play o2jam songs</h2>
-				<p>It's as easy as adding .ojn files to the song library and playing. Everything is in one place, so you won't have to deal with multiple game clients.</p>
-			</div>
-		</section>
-		<section class="section">
-			<div class="content is-medium">
-				<h2>Universal game for everything</h2>
-				<p>We are on a mission to create a platform where everyone feels comfortable and can play anything they want. We love giving players freedom and we won't ever restrict them.</p>
-			</div>
-		</section>
-	</div>
-
-
-	<div class="block" style="margin-top: 100px; margin-bottom: 150px">
-		<h2 align="center" class="title is-4">What are you waiting for? Download the game now and join our Discord server!</h2>
-		<div class="level-item buttons are-medium">
-			<a href="/download"><button class="button is-rounded is-link">Download the game</button></a>
-			<a href="/discord" hx-boost="false" class="button is-rounded is-info">Our Discord server</a>
 		</div>
+	</section>
+
+	<div id="welcome-showcase" class="welcome-v2__wrap">
+		<section class="welcome-v2__features">
+			<% local function Feature(title, description, light, dark, action_label, action_href) %>
+				<div class="welcome-v2__feature">
+					<div class="welcome-v2__feature-text">
+						<h2 class="welcome-v2__section-title"><%= title %></h2>
+						<p><%= description %></p>
+						<% if action_label then %>
+							<a class="welcome-v2__feature-action" href="<%= action_href %>">
+								<span><%= action_label %></span>
+								<%- Icon("arrow-right") %>
+							</a>
+						<% end %>
+					</div>
+					<div class="welcome-v2__feature-media">
+						<img class="welcome-v2__feature-img welcome-v2__feature-img--light" src="/static/images/home/<%= light %>" alt="<%= title %>" loading="lazy" />
+						<img class="welcome-v2__feature-img welcome-v2__feature-img--dark" src="/static/images/home/<%= dark %>" alt="" loading="lazy" />
+					</div>
+				</div>
+			<% end %>
+
+			<% Feature(
+				"Play songs from any popular game",
+				"Add songs from your computer and play anything you want.",
+				"chart-formats.svg",
+				"chart-formats-dark.svg")
+			%>
+
+			<% Feature(
+				"Advanced gameplay modifiers",
+				"Convert songs from anyK to anyK, add more density, apply full long note modifier. There are an infinite number of modifier combinations.",
+				"mods.svg",
+				"mods-dark.svg")
+			%>
+
+			<% Feature(
+				"Supports osu! skins",
+				"You have a huge collection of skins to choose from, you are sure to find something interesting.",
+				"osu-skins.svg",
+				"osu-skins-dark.svg")
+			%>
+
+			<% Feature(
+				"BMS Tables and multiple leaderboards",
+				"Our website tracks each of your scores in several separate leaderboards. Each leaderboard has its own set of ranked songs and rules to keep the game fair.",
+				"leaderboards.svg",
+				"leaderboards-dark.svg",
+				"Open Rankings",
+				"/rankings")
+			%>
+
+			<% Feature(
+				"Use any popular scoring system",
+				"No need to get used to a new scoring system, just use the one you are most comfortable with.",
+				"scoring.svg",
+				"scoring-dark.svg")
+			%>
+
+			<% Feature(
+				"Dan courses",
+				"Track dan clears for each category and key mode. Show people how good you are.",
+				"dans.svg",
+				"dans-dark.svg")
+			%>
+
+			<% Feature(
+				"Plugin system",
+				"Customize your game by creating plugins. Our community makes amazing plugins, the system has direct access to the game code. You can create custom user interfaces, skins with custom logic, and do literally anything. Download and install new plugins right in the game.",
+				"plugins.webp",
+				"plugins-dark.webp")
+			%>
+		</section>
+
+		<section>
+			<h2 class="welcome-v2__section-title">Full list of features</h2>
+
+			<% local groups = {
+				{title = "Scroll & Timing", items = {
+					{"Changing music speed (Rates)", true},
+					{"osu! scroll speed", true},
+					{"Constant scroll speed"},
+					{"SV and negative SV"},
+					{"Taiko SV"},
+					{"Music with/without pitch"},
+				}},
+				{title = "Engine & Input", items = {
+					{"Threaded input", true},
+					{"Nearest input"},
+					{"Audio, visual and input offsets"},
+					{"Mounting song directories"},
+					{"Cross platform"},
+					{"Automatic updates"},
+				}},
+				{title = "Charts & Visuals", items = {
+					{"osu! star rating"},
+					{"osu! direct"},
+					{"Instant chart preview"},
+					{"Visual LN Shortening"},
+					{"3D Camera"},
+					{"Skin settings"},
+				}},
+				{title = "Gameplay & Tools", items = {
+					{"Customizable hit/miss windows"},
+					{"Auto key sound"},
+					{"Multiplayer"},
+					{"Chart editor"},
+					{"Clear lamps"},
+					{"LN%"},
+				}},
+			} %>
+
+			<div class="welcome-v2__groups">
+				<% for _, group in ipairs(groups) do %>
+					<div>
+						<h3 class="welcome-v2__group-title"><%= group.title %></h3>
+						<ul class="welcome-v2__group-list">
+							<% for _, item in ipairs(group.items) do %>
+								<li class="welcome-v2__group-item<%= item[2] and " is-highlight" or "" %>">
+									<%- Icon("check") %>
+									<span><%= item[1] %></span>
+								</li>
+							<% end %>
+						</ul>
+					</div>
+				<% end %>
+			</div>
+		</section>
+
+		<section class="welcome-v2__highlights">
+			<% local highlights = {
+				{title = "The easiest way to play BMS", body = "Install the game, add your favorite BMS songs, choose a skin, and get ready to play! And the best part? You don't need to learn to configure old games in a language you don't know."},
+				{title = "The easiest way to play o2jam songs", body = "It's as easy as adding .ojn files to the song library and playing. Everything is in one place, so you won't have to deal with multiple game clients."},
+				{title = "Universal game for everything", body = "We are on a mission to create a platform where everyone feels comfortable and can play anything they want. We love giving players freedom and we won't ever restrict them."},
+			} %>
+			<% for _, block in ipairs(highlights) do %>
+				<div class="welcome-v2__highlight">
+					<h2 class="welcome-v2__section-title"><%= block.title %></h2>
+					<p><%= block.body %></p>
+				</div>
+			<% end %>
+		</section>
+
+		<section class="welcome-v2__cta">
+			<h2 class="welcome-v2__section-title">What are you waiting for? Download the game now and join our Discord server!</h2>
+			<div class="welcome-v2__cta-actions">
+				<a class="welcome-v2__btn welcome-v2__btn--primary" href="/download">
+					<%- Icon("download") %>
+					<span>Download the game</span>
+				</a>
+				<a class="welcome-v2__btn welcome-v2__btn--secondary" href="/discord" hx-boost="false">
+					<%- Icon("discord") %>
+					<span>Our Discord server</span>
+				</a>
+			</div>
+		</section>
 	</div>
+
+	<script src="/static/scripts/index.js?v=<%= version %>"></script>
 </div>

@@ -31,6 +31,9 @@ local icons = {
 	hand_fist = [[<path d="M12.035 17.012a3 3 0 0 0-3-3l-.311-.002a.72.72 0 0 1-.505-1.229l1.195-1.195A2 2 0 0 1 10.828 11H12a2 2 0 0 0 0-4H9.243a3 3 0 0 0-2.122.879l-2.707 2.707A4.83 4.83 0 0 0 3 14a8 8 0 0 0 8 8h2a8 8 0 0 0 8-8V7a2 2 0 1 0-4 0v2a2 2 0 1 0 4 0" />  <path d="M13.888 9.662A2 2 0 0 0 17 8V5a2 2 0 1 0-4 0" />  <path d="M9 5a2 2 0 1 0-4 0v5" />  <path d="M9 7V4a2 2 0 1 1 4 0v3.268" />]],
 	id_card = [[<path d="M13 19a4 4 0 0 0-8 0" />  <path d="M16 10h2" />  <path d="M16 14h2" />  <circle cx="9" cy="12" r="3" />  <rect x="2" y="5" width="20" height="14" rx="2" />]],
 	code_xml = [[<path d="m18 16 4-4-4-4" />  <path d="m6 8-4 4 4 4" />  <path d="m14.5 4-5 16" />]],
+	download = [[<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />  <polyline points="7 10 12 15 17 10" />  <line x1="12" x2="12" y1="15" y2="3" />]],
+	link_2 = [[<path d="M9 17H7A5 5 0 0 1 7 7h2" />  <path d="M15 7h2a5 5 0 1 1 0 10h-2" />  <line x1="8" x2="16" y1="12" y2="12" />]],
+	arrow_right = [[<path d="M5 12h14" />  <path d="m12 5 7 7-7 7" />]],
 }
 
 -- Filled (brand) icons: name -> inner markup, rendered with fill instead of stroke.
