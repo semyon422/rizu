@@ -21,19 +21,32 @@ function SleepFunctionFactory:new()
 	self.instances = {}
 end
 
----@param _type rizu.SleepFunctionType
+---@return rizu.SleepFunctionType
+local function defaultType()
+	local os_name = jit.os
+	if os_name == "Windows" then
+		return "winapi"
+	elseif os_name == "Linux" then
+		return "nanosleep"
+	end
+	return "love"
+end
+
+---@param _type string?
 ---@return rizu.ISleepFunction
 function SleepFunctionFactory:get(_type)
-	if not self.instances[_type] then
-		local T = self.types[_type] or LoveSleepFunction
-		self.instances[_type] = T()
+	-- Unknown or missing types (e.g. configs saved with the old "ffi" name)
+	-- fall back to the OS high-resolution sleep instead of love.timer.sleep.
+	local name = self.types[_type] and _type or defaultType()
+	if not self.instances[name] then
+		self.instances[name] = self.types[name]()
 	end
-	return self.instances[_type]
+	return self.instances[name]
 end
 
 ---@return rizu.SleepFunctionType[]
 function SleepFunctionFactory:getAvailableTypes()
-	local os_name = love.system.getOS()
+	local os_name = jit.os
 	local available = {}
 	for name, T in pairs(self.types) do
 		if T:isAvailable(os_name) then

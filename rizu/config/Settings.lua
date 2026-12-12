@@ -352,7 +352,9 @@ function Settings.createConfig(filesystem)
 	config:setDefaultBoolean(gr.dwmflush, false) -- Windows only
 	config:setDefaultBoolean(gr.asynckey, false) -- Windows only
 	config:setDefaultNumber(gr.busy_loop_ratio, 0, 0, 1, 0.01)
-	config:setDefaultChoice(gr.sleep_function, "love", {"love", "ffi"})
+	config:setDefaultChoice(gr.sleep_function,
+		jit.os == "Windows" and "winapi" or jit.os == "Linux" and "nanosleep" or "love",
+		{"love", "winapi", "nanosleep"})
 	config:setDefaultNumber(gr.window_width, 1280, 320, 7680, 1)
 	config:setDefaultNumber(gr.window_height, 720, 240, 4320, 1)
 	config:setDefaultChoice(gr.cursor, "circle", {"circle", "arrow", "system"}) -- Should go to UI

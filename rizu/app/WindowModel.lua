@@ -91,6 +91,7 @@ function WindowModel:updateWindowState()
 		self.vsync = vsync
 		love.window.setVSync(self.vsync)
 	end
+	loop:setVsync(vsync)
 
 	local fullscreen = settings:getBoolean(keys.fullscreen)
 	local fullscreen_type = settings:getChoice(keys.fullscreen_type)
