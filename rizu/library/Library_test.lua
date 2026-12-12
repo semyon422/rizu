@@ -208,31 +208,36 @@ function test.scores_recompute_once_per_version_and_resume(t)
 end
 
 ---@param t testing.T
-function test.difficulties_recompute_once_per_version(t)
+function test.difficulties_recompute_once_per_version_and_resume(t)
 	local ctx = LibraryTestContext()
 	local settings = Settings.createConfig(FakeFilesystem())
-	local key = Settings.keys.scores.difficulty_version
-	local calls = 0
+	local keys = Settings.keys.scores
+	---@type (integer?)[]
+	local sinces = {}
 	local completed = false
-	ctx.lib.worker.computeAllDifficulties = function()
-		calls = calls + 1
+	ctx.lib.worker.computeAllDifficulties = function(_, since)
+		table.insert(sinces, since)
 		return completed
 	end
 
+	-- A stopped run goes on at the next start from when the first one began.
 	ctx.lib:updateDifficulties(settings)
 	ctx:process()
-	t:eq(calls, 1)
-	t:eq(settings:getNumber(key), 0, "a stopped run leaves the version alone")
+	local since = settings:getNumber(keys.difficulty_since)
+	t:assert(since > 0)
+	t:tdeq(sinces, {since})
+	t:eq(settings:getNumber(keys.difficulty_version), 0, "a stopped run leaves the version alone")
 
 	completed = true
 	ctx.lib:updateDifficulties(settings)
 	ctx:process()
-	t:eq(calls, 2)
-	t:eq(settings:getNumber(key), DifficultyModel.version)
+	t:tdeq(sinces, {since, since})
+	t:eq(settings:getNumber(keys.difficulty_version), DifficultyModel.version)
+	t:eq(settings:getNumber(keys.difficulty_since), 0)
 
 	ctx.lib:updateDifficulties(settings)
 	ctx:process()
-	t:eq(calls, 2, "done for this version")
+	t:eq(#sinces, 2, "done for this version")
 	ctx:cleanup()
 end
 

@@ -338,15 +338,22 @@ function Library:recomputeChartplays()
 end
 
 ---Computes every chartdiff again once per DifficultyModel.version, in the background, including patterns.
+---A stopped run goes on at the next start with the chartdiffs computed before the first run began.
 ---@param settings rizu.config.Config
 function Library:updateDifficulties(settings)
-	local key = Settings.keys.scores.difficulty_version
-	if settings:getNumber(key) == DifficultyModel.version then
+	local keys = Settings.keys.scores
+	if settings:getNumber(keys.difficulty_version) == DifficultyModel.version then
 		return
 	end
+	local since = settings:getNumber(keys.difficulty_since)
+	if since == 0 then
+		since = os.time()
+		settings:setNumber(keys.difficulty_since, since)
+	end
 	self:addTask(function()
-		if self.worker:computeAllDifficulties() then
-			settings:setNumber(key, DifficultyModel.version)
+		if self.worker:computeAllDifficulties(since) then
+			settings:setNumber(keys.difficulty_version, DifficultyModel.version)
+			settings:setNumber(keys.difficulty_since, 0)
 		end
 	end)
 end

@@ -147,6 +147,42 @@ function test.computeAllForcesCompleteChartdiffs(t)
 	t:eq(assert(updated).enps_diff, 20)
 end
 
+function test.computeAllResumesFromSince(t)
+	local db = setup_db()
+	local chartsRepo = ChartsRepo(db.models, {"enps_diff"})
+	local tcf = TestChartFactory()
+	local res = tcf:create("4key", {{time = 0, column = 1}, {time = 1, column = 2}})
+
+	-- Computed before the run began, and one a stopped run already recomputed.
+	chartsRepo:createChartdiff(tcf:createChartdiff({id = 1, hash = "old", enps_diff = 1, computed_at = 10}))
+	chartsRepo:createChartdiff(tcf:createChartdiff({id = 2, hash = "done", enps_diff = 2, computed_at = 30}))
+
+	---@type string[]
+	local computed = {}
+	local difficultyModel = {
+		compute = function(_, diff)
+			table.insert(computed, diff.hash)
+			diff.enps_diff = 99
+		end,
+	}
+	local task = DifficultyTask(difficultyModel, {}, chartsRepo, FakeTaskContext(), timer, function()
+		return {res.chart}
+	end)
+
+	t:eq(task:computeAll(20), true)
+	t:tdeq(computed, {"old"}, "only the chartdiff computed before the run began is recomputed")
+
+	local old = assert(chartsRepo:getChartdiff(1))
+	t:eq(old.enps_diff, 99)
+	t:assert(old.computed_at > 10, "a recomputed chartdiff is stamped, so the next start skips it")
+
+	local done = assert(chartsRepo:getChartdiff(2))
+	t:eq(done.enps_diff, 2)
+	t:eq(done.computed_at, 30)
+
+	db:unload()
+end
+
 function test.cancellation(t)
 	local db = setup_db()
 	local chartsRepo = ChartsRepo(db.models, {"enps_diff"})

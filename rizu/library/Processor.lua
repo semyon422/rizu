@@ -274,9 +274,10 @@ function Processor:computeIncompleteChartdiffs(prefer_preview)
 	return self.difficultyTask:computeIncomplete(prefer_preview)
 end
 
+---@param since integer?
 ---@return boolean completed
-function Processor:computeAllDifficulties()
-	return self.difficultyTask:computeAll()
+function Processor:computeAllDifficulties(since)
+	return self.difficultyTask:computeAll(since)
 end
 
 function Processor:computeChartplays()

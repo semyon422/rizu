@@ -79,9 +79,19 @@ end
 
 ---@param prefer_preview boolean
 ---@param force boolean? recompute every chartdiff, not only the incomplete ones
+---@param since integer? with force, only the chartdiffs computed before it, so a stopped run goes on where it stopped
 ---@return boolean completed false when the task was stopped before the last chartdiff
-function DifficultyTask:computeIncomplete(prefer_preview, force)
+function DifficultyTask:computeIncomplete(prefer_preview, force, since)
 	local chartdiffs = force and self.chartsRepo:getChartdiffs() or self.chartsRepo:getIncompleteChartdiffs()
+	if force and since then
+		local remaining = {}
+		for _, chartdiff in ipairs(chartdiffs) do
+			if chartdiff.computed_at < since then
+				table.insert(remaining, chartdiff)
+			end
+		end
+		chartdiffs = remaining
+	end
 
 	local result = self.batchProcessor:process(chartdiffs, "difficulty", #chartdiffs, function(chartdiff)
 		if not force then
@@ -115,6 +125,7 @@ function DifficultyTask:computeIncomplete(prefer_preview, force)
 		end
 
 		self.difficultyModel:compute(chartdiff, chart, chartdiff.rate, force)
+		chartdiff.computed_at = os.time()
 		self.chartsRepo:updateChartdiff(chartdiff)
 
 		return chartdiff.hash
@@ -122,9 +133,10 @@ function DifficultyTask:computeIncomplete(prefer_preview, force)
 	return result.processed + result.errors == #chartdiffs
 end
 
+---@param since integer? Only the chartdiffs computed before it, so a stopped run goes on where it stopped.
 ---@return boolean completed
-function DifficultyTask:computeAll()
-	return self:computeIncomplete(false, true)
+function DifficultyTask:computeAll(since)
+	return self:computeIncomplete(false, true, since)
 end
 
 return DifficultyTask

@@ -85,9 +85,10 @@ function Worker:computeIncompleteChartdiffs(prefer_preview)
 	return self.processor:computeIncompleteChartdiffs(prefer_preview)
 end
 
+---@param since integer?
 ---@return boolean completed
-function Worker:computeAllDifficulties()
-	return self.processor:computeAllDifficulties()
+function Worker:computeAllDifficulties(since)
+	return self.processor:computeAllDifficulties(since)
 end
 
 function Worker:computeChartplays()
