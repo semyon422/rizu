@@ -128,7 +128,7 @@ end
 			<div class="rankings-v2__marquee-track">
 				<% for _ = 1, 4 do %>
 					<% for _, item in ipairs(marquee_items) do %>
-						<span class="rankings-v2__marquee-item"><%= item %></span>
+						<span class="rankings-v2__marquee-item"><span><%= item %></span><span class="rankings-v2__marquee-sep" aria-hidden="true">◆</span></span>
 					<% end %>
 				<% end %>
 			</div>
@@ -138,7 +138,7 @@ end
 	<div class="rankings-v2__wrap">
 		<div class="rankings-v2__layout<%= display_leaderboards and "" or " rankings-v2__layout--single" %>">
 			<% if display_leaderboards then %>
-				<aside class="rankings-v2__panel rankings-v2__sidebar">
+				<aside class="rankings-v2__sidebar">
 					<h2 class="rankings-v2__sidebar-title">Leaderboard</h2>
 					<div class="rankings-v2__board-list">
 						<% for _, lb in ipairs(leaderboards) do %>
@@ -156,7 +156,7 @@ end
 				</aside>
 			<% end %>
 
-			<div class="rankings-v2__panel rankings-v2__main-panel">
+			<div class="rankings-v2__main-panel">
 				<section class="rankings-v2__section">
 					<div class="rankings-v2__board-head">
 						<div>
@@ -203,7 +203,7 @@ end
 									<% local entry = entries[i] %>
 									<a class="rankings-v2__podium-card rankings-v2__podium-card--<%= i %>" href="<%= entry.link %>">
 										<span class="rankings-v2__podium-top">
-											<span class="rankings-v2__podium-rank">#<%= entry.rank %></span>
+											<span class="rankings-v2__podium-rank">#0<%= entry.rank %></span>
 											<span class="rankings-v2__flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>
 										</span>
 										<span class="rankings-v2__podium-name"><%- Username(entry.user) %></span>
@@ -246,7 +246,7 @@ end
 								</thead>
 								<tbody>
 									<% for _, entry in ipairs(entries) do %>
-										<tr class="rankings-v2__row" data-rankings-row data-search="<%= entry.user.name:lower() .. " " .. ((entry.user.country_code or "xd"):lower()) %>">
+										<tr class="rankings-v2__row" data-rankings-row data-link="<%= entry.link %>" data-search="<%= entry.user.name:lower() .. " " .. ((entry.user.country_code or "xd"):lower()) %>">
 											<td class="rankings-v2__rank rankings-v2__rank--<%= entry.rank <= 3 and entry.rank or 0 %>">#<%= entry.rank %></td>
 											<% if is_rating then %>
 												<td>
@@ -318,6 +318,13 @@ end
 			var count = document.querySelector("[data-rankings-count]");
 			var empty = document.querySelector("[data-rankings-noresults]");
 			var total = count ? count.getAttribute("data-rankings-total") : rows.length;
+			rows.forEach(function (row) {
+				row.addEventListener("click", function (e) {
+					if (e.target.closest("a")) return;
+					var link = row.getAttribute("data-link");
+					if (link) window.location.href = link;
+				});
+			});
 			input.addEventListener("input", function () {
 				var q = input.value.trim().toLowerCase();
 				var visible = 0;

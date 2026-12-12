@@ -24,7 +24,7 @@ return function (user, url)
 			("#%06x"):format(user.color_right)
 		)
 	elseif not user.enable_gradient and url then
-		attrs = attrs .. [[class="has-text-primary-35"]]
+		attrs = attrs .. [[class="username-link"]]
 	end
 
 	local online_dot = user.online and [[<span class="user-online-dot" title="Online"></span>]] or ""

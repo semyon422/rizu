@@ -1,47 +1,47 @@
-/* Download V2 (website_design DownloadView) — scoped under .download-v2, no Bulma. */
+/* Download V2 (website_design DownloadView) — scoped under .download-v2. */
 
 .download-v2 {
-	--d-page: #f3f4f7;
+	--d-page: #eceef3;
 	--d-text: #181622;
-	--d-muted: #5b566d;
+	--d-muted: #504b63;
 	--d-label: #6e6882;
-	--d-hero-border: #d5d9e2;
-	--d-frame-border: #d5d9e2;
-	--d-divider: #e2e5eb;
+	--d-hero-border: #ccd2de;
+	--d-frame-border: #ccd2de;
+	--d-divider: #e2e6ef;
 	--d-panel: #ffffff;
 	--d-tablist-bg: #ffffff;
-	--d-tablist-border: #d5d9e2;
-	--d-tab-hover-bg: #eef0f5;
-	--d-tab-active-bg: #8ec91d;
+	--d-tablist-border: #ccd2de;
+	--d-tab-hover-bg: #e7eaf1;
+	--d-tab-active-bg: #9ee024;
 	--d-tab-active-text: #14121c;
 	--d-tab-active-ring: none;
-	--d-btn-border: #d5d9e2;
+	--d-btn-border: #ccd2de;
 	--d-btn-bg: #ffffff;
 	--d-btn-text: #181622;
 	--d-btn-hover-text: #0284c7;
-	--d-checker-a: rgba(24, 22, 34, 0.03);
+	--d-checker-a: rgba(24, 22, 34, 0.04);
 	--d-checker-b: transparent;
-	--d-lime: #78aa18;
-	--d-lime-bright: #96d323;
+	--d-lime: #659610;
+	--d-lime-bright: #9ee024;
 	--d-sky: #0284c7;
 	--d-amber: #d97706;
 	--d-row-text: #4b465c;
-	--d-code-bg: rgba(255, 255, 255, 0.75);
-	--d-code-text: #d6336c;
-	--d-chip-bg: rgba(255, 255, 255, 0.8);
+	--d-code-bg: #ffffff;
+	--d-code-text: #e11d48;
+	--d-chip-bg: #ffffff;
 	--d-chip-text: #181622;
 	--d-thumb-label-bg: #ffffff;
 	--d-thumb-label-text: #4b465c;
 	--d-card-bg: #ffffff;
-	--d-card-hover-bg: #eef1f6;
-	--d-small-btn-border: #d5d9e2;
+	--d-card-hover-bg: #eceef3;
+	--d-small-btn-border: #ccd2de;
 	--d-small-btn-bg: #ffffff;
 	--d-small-btn-text: #181622;
-	--d-wash-cyan: #ecf7fd;
-	--d-wash-lime: #f2fbe6;
-	--d-wash-gold: #fef8e6;
+	--d-wash-cyan: #e6f5fc;
+	--d-wash-lime: #eef9df;
+	--d-wash-gold: #fdf4da;
 	--d-shot-bg: #181622;
-	--d-shot-fallback-bg: #23202e;
+	--d-shot-fallback-bg: #181623;
 
 	padding-bottom: 64px;
 	background: var(--d-page);
@@ -51,87 +51,87 @@
 }
 
 html[data-theme="dark"] .download-v2 {
-	--d-page: #181622;
+	--d-page: #0f0e16;
 	--d-text: #ffffff;
 	--d-muted: #aba5bd;
 	--d-label: #9892ab;
-	--d-hero-border: #342f44;
-	--d-frame-border: #3a354b;
-	--d-divider: #342f44;
-	--d-panel: #23202e;
-	--d-tablist-bg: #23202e;
-	--d-tablist-border: #3a354b;
-	--d-tab-hover-bg: #2c2839;
-	--d-tab-active-bg: #324a21;
-	--d-tab-active-text: #d9f99d;
-	--d-tab-active-ring: inset 0 0 0 1px rgba(142, 201, 29, 0.6);
-	--d-btn-border: #3d3752;
-	--d-btn-bg: #23202e;
+	--d-hero-border: #211e2f;
+	--d-frame-border: transparent;
+	--d-divider: #211e2f;
+	--d-panel: #181623;
+	--d-tablist-bg: #181623;
+	--d-tablist-border: transparent;
+	--d-tab-hover-bg: #252233;
+	--d-tab-active-bg: #9ee024;
+	--d-tab-active-text: #14121c;
+	--d-tab-active-ring: none;
+	--d-btn-border: transparent;
+	--d-btn-bg: #232032;
 	--d-btn-text: #ffffff;
 	--d-btn-hover-text: #38bdf8;
-	--d-checker-a: #1e1b29;
-	--d-checker-b: #191622;
-	--d-lime: #96d323;
+	--d-checker-a: #15131e;
+	--d-checker-b: #0f0e16;
+	--d-lime: #9ee024;
 	--d-sky: #38bdf8;
 	--d-amber: #f5b82e;
 	--d-row-text: #d5d0e6;
-	--d-code-bg: rgba(24, 22, 34, 0.8);
-	--d-code-text: #fb7185;
-	--d-chip-bg: rgba(24, 22, 34, 0.55);
+	--d-code-bg: #12101a;
+	--d-code-text: #ff4d5e;
+	--d-chip-bg: #12101a;
 	--d-chip-text: #ffffff;
-	--d-thumb-label-bg: #23202e;
+	--d-thumb-label-bg: #181623;
 	--d-thumb-label-text: #c9c3d8;
-	--d-card-bg: #23202e;
-	--d-card-hover-bg: #2c2839;
-	--d-small-btn-border: #3d3752;
-	--d-small-btn-bg: #181622;
+	--d-card-bg: #181623;
+	--d-card-hover-bg: #211e2f;
+	--d-small-btn-border: transparent;
+	--d-small-btn-bg: #232032;
 	--d-small-btn-text: #e5e2f0;
-	--d-wash-cyan: #1f445c;
-	--d-wash-lime: #324a21;
-	--d-wash-gold: #47381a;
+	--d-wash-cyan: #173041;
+	--d-wash-lime: #223416;
+	--d-wash-gold: #322714;
 }
 
 @media (prefers-color-scheme: dark) {
 	html[data-theme="system"] .download-v2,
 	html:not([data-theme]) .download-v2 {
-		--d-page: #181622;
+		--d-page: #0f0e16;
 		--d-text: #ffffff;
 		--d-muted: #aba5bd;
 		--d-label: #9892ab;
-		--d-hero-border: #342f44;
-		--d-frame-border: #3a354b;
-		--d-divider: #342f44;
-		--d-panel: #23202e;
-		--d-tablist-bg: #23202e;
-		--d-tablist-border: #3a354b;
-		--d-tab-hover-bg: #2c2839;
-		--d-tab-active-bg: #324a21;
-		--d-tab-active-text: #d9f99d;
-		--d-tab-active-ring: inset 0 0 0 1px rgba(142, 201, 29, 0.6);
-		--d-btn-border: #3d3752;
-		--d-btn-bg: #23202e;
+		--d-hero-border: #211e2f;
+		--d-frame-border: transparent;
+		--d-divider: #211e2f;
+		--d-panel: #181623;
+		--d-tablist-bg: #181623;
+		--d-tablist-border: transparent;
+		--d-tab-hover-bg: #252233;
+		--d-tab-active-bg: #9ee024;
+		--d-tab-active-text: #14121c;
+		--d-tab-active-ring: none;
+		--d-btn-border: transparent;
+		--d-btn-bg: #232032;
 		--d-btn-text: #ffffff;
 		--d-btn-hover-text: #38bdf8;
-		--d-checker-a: #1e1b29;
-		--d-checker-b: #191622;
-		--d-lime: #96d323;
+		--d-checker-a: #15131e;
+		--d-checker-b: #0f0e16;
+		--d-lime: #9ee024;
 		--d-sky: #38bdf8;
 		--d-amber: #f5b82e;
 		--d-row-text: #d5d0e6;
-		--d-code-bg: rgba(24, 22, 34, 0.8);
-		--d-code-text: #fb7185;
-		--d-chip-bg: rgba(24, 22, 34, 0.55);
+		--d-code-bg: #12101a;
+		--d-code-text: #ff4d5e;
+		--d-chip-bg: #12101a;
 		--d-chip-text: #ffffff;
-		--d-thumb-label-bg: #23202e;
+		--d-thumb-label-bg: #181623;
 		--d-thumb-label-text: #c9c3d8;
-		--d-card-bg: #23202e;
-		--d-card-hover-bg: #2c2839;
-		--d-small-btn-border: #3d3752;
-		--d-small-btn-bg: #181622;
+		--d-card-bg: #181623;
+		--d-card-hover-bg: #211e2f;
+		--d-small-btn-border: transparent;
+		--d-small-btn-bg: #232032;
 		--d-small-btn-text: #e5e2f0;
-		--d-wash-cyan: #1f445c;
-		--d-wash-lime: #324a21;
-		--d-wash-gold: #47381a;
+		--d-wash-cyan: #173041;
+		--d-wash-lime: #223416;
+		--d-wash-gold: #322714;
 	}
 }
 
@@ -205,9 +205,10 @@ html[data-theme="dark"] .download-v2 {
 
 .download-v2__title {
 	margin: 0;
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 36px;
-	font-weight: 900;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 30px;
+	font-weight: 400;
 	line-height: 1.11;
 	letter-spacing: -0.025em;
 	text-wrap: balance;
@@ -216,7 +217,7 @@ html[data-theme="dark"] .download-v2 {
 
 @media (min-width: 640px) {
 	.download-v2__title {
-		font-size: 48px;
+		font-size: 36px;
 		line-height: 1;
 	}
 }
@@ -242,22 +243,15 @@ html[data-theme="dark"] .download-v2 {
 	margin-top: 24px;
 }
 
-.download-v2__os-label {
-	margin-bottom: 8px;
-	font-size: 12px;
-	font-weight: 700;
-	color: var(--d-label);
-}
-
 .download-v2__tabs {
 	display: inline-flex;
 	align-items: center;
 	width: 100%;
 	max-width: 28rem;
 	gap: 6px;
-	padding: 6px;
-	border: 1px solid var(--d-tablist-border);
-	border-radius: 12px;
+	padding: 4px;
+	border: 1.5px solid var(--d-tablist-border);
+	border-radius: 8px;
 	background: var(--d-tablist-bg);
 }
 
@@ -269,7 +263,7 @@ html[data-theme="dark"] .download-v2 {
 	gap: 8px;
 	padding: 8px 12px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 6px;
 	background: transparent;
 	font-size: 14px;
 	font-weight: 700;
@@ -280,14 +274,12 @@ html[data-theme="dark"] .download-v2 {
 }
 
 .download-v2__tab:hover {
-	background: var(--d-tab-hover-bg);
 	color: var(--d-text);
 }
 
 .download-v2__tab.is-active {
 	background: var(--d-tab-active-bg);
 	color: var(--d-tab-active-text);
-	box-shadow: var(--d-tab-active-ring);
 }
 
 .download-v2__platform-icon {
@@ -312,27 +304,33 @@ html[data-theme="dark"] .download-v2 {
 	justify-content: center;
 	gap: 10px;
 	flex-shrink: 0;
-	padding: 14px 28px;
+	padding: 16px 26px;
 	border-radius: 12px;
-	background-color: #8ec91d;
-	background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-	background-size: 14px 14px;
+	background-color: #9ee024;
+	background-image: radial-gradient(rgba(20, 18, 28, 0.08) 1.2px, transparent 1.2px);
+	background-size: 12px 12px;
 	color: #14121c;
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 18px;
-	font-weight: 900;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 14px;
+	font-weight: 400;
 	text-decoration: none;
 	white-space: nowrap;
-	transition: transform 0.15s ease, background-color 0.15s ease;
+	transition: background-color 120ms ease;
 }
 
 .download-v2__btn-primary:hover {
-	background-color: #9cd827;
-	transform: scale(1.02);
+	background-color: #b0ef35;
+}
+html[data-theme="dark"] .download-v2__btn-primary {
+	border-width: 0;
 }
 
-.download-v2__btn-primary:active {
-	transform: scale(0.99);
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__btn-primary,
+	html:not([data-theme]) .download-v2__btn-primary {
+		border-width: 0;
+	}
 }
 
 .download-v2__btn-primary .lucide-icon {
@@ -347,20 +345,32 @@ html[data-theme="dark"] .download-v2 {
 	gap: 8px;
 	flex-shrink: 0;
 	padding: 14px 20px;
-	border: 1px solid var(--d-btn-border);
+	border: 1.5px solid var(--d-btn-border);
 	border-radius: 12px;
 	background: var(--d-btn-bg);
+	background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+	background-size: 12px 12px;
 	color: var(--d-btn-text);
 	font-size: 14px;
 	font-weight: 700;
 	text-decoration: none;
 	white-space: nowrap;
-	transition: border-color 0.15s ease, color 0.15s ease;
+	transition: border-color 120ms ease, color 120ms ease;
 }
 
 .download-v2__btn-secondary:hover {
 	border-color: #38bdf8;
 	color: var(--d-btn-hover-text);
+}
+html[data-theme="dark"] .download-v2__btn-secondary {
+	border-width: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__btn-secondary,
+	html:not([data-theme]) .download-v2__btn-secondary {
+		border-width: 0;
+	}
 }
 
 .download-v2__btn-secondary .lucide-icon {
@@ -401,9 +411,9 @@ html[data-theme="dark"] .download-v2__feedback {
 
 .download-v2__main-shot {
 	overflow: hidden;
-	border: 1px solid var(--d-frame-border);
-	border-radius: 12px;
-	background: var(--d-shot-bg);
+	border: 2px solid var(--panel-strong-border);
+	border-radius: 10px;
+	background: var(--panel-bg);
 }
 
 .download-v2__main-image {
@@ -425,9 +435,10 @@ html[data-theme="dark"] .download-v2__feedback {
 }
 
 .download-v2__main-fallback span {
-	font-family: "Zen Maru Gothic", sans-serif;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
 	font-size: 18px;
-	font-weight: 900;
+	font-weight: 400;
 	color: #ffffff;
 }
 
@@ -455,8 +466,8 @@ html[data-theme="dark"] .download-v2__feedback {
 }
 
 .download-v2__thumb.is-selected {
-	border-color: #8ec91d;
-	box-shadow: 0 0 0 2px rgba(142, 201, 29, 0.7);
+	border-color: transparent;
+	box-shadow: 0 0 0 2px #9ee024;
 	opacity: 1;
 }
 
@@ -487,22 +498,10 @@ html[data-theme="dark"] .download-v2__feedback {
 }
 
 .download-v2__thumb.is-selected .download-v2__thumb-label {
-	background: #8ec91d;
+	background: #9ee024;
 	color: #14121c;
 }
 
-html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-label {
-	background: #324a21;
-	color: #d9f99d;
-}
-
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .download-v2__thumb.is-selected .download-v2__thumb-label,
-	html:not([data-theme]) .download-v2__thumb.is-selected .download-v2__thumb-label {
-		background: #324a21;
-		color: #d9f99d;
-	}
-}
 
 /* ---------- Lime marquee ribbon ---------- */
 
@@ -517,9 +516,24 @@ html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-labe
 
 .download-v2__marquee {
 	overflow: hidden;
-	background: #8ec91d;
+	background: #9ee024;
 	color: #14121c;
+	border-top: 2px solid #14121c;
+	border-bottom: 2px solid #14121c;
 	user-select: none;
+}
+
+html[data-theme="dark"] .download-v2__marquee {
+	border-top-color: #07060b;
+	border-bottom-color: #07060b;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__marquee,
+	html:not([data-theme]) .download-v2__marquee {
+		border-top-color: #07060b;
+		border-bottom-color: #07060b;
+	}
 }
 
 .download-v2__marquee-track {
@@ -533,13 +547,20 @@ html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-labe
 .download-v2__marquee-item {
 	display: inline-flex;
 	align-items: center;
-	gap: 20px;
-	padding: 0 16px;
+	gap: 16px;
+	padding: 0 12px;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
 	font-size: 12px;
-	font-weight: 800;
-	letter-spacing: 0.16em;
+	font-weight: 400;
+	letter-spacing: 0.14em;
 	text-transform: uppercase;
 	white-space: nowrap;
+}
+
+.download-v2__marquee-sep {
+	opacity: 0.45;
+	font-size: 10px;
 }
 
 @media (min-width: 640px) {
@@ -574,9 +595,10 @@ html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-labe
 
 .download-v2__section-title {
 	margin: 0;
-	font-family: "Zen Maru Gothic", sans-serif;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
 	font-size: 24px;
-	font-weight: 900;
+	font-weight: 400;
 	line-height: 1.33;
 	color: var(--d-text);
 }
@@ -594,12 +616,25 @@ html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-labe
 	margin-top: 24px;
 	display: grid;
 	grid-template-columns: 1fr;
-	gap: 32px;
+	overflow: hidden;
+}
+
+.download-v2__step {
+	padding: 24px;
+}
+
+.download-v2__step + .download-v2__step {
+	border-top: 1px solid var(--d-divider);
 }
 
 @media (min-width: 768px) {
 	.download-v2__steps {
 		grid-template-columns: repeat(3, 1fr);
+	}
+
+	.download-v2__step + .download-v2__step {
+		border-top: 0;
+		border-left: 1px solid var(--d-divider);
 	}
 }
 
@@ -625,16 +660,17 @@ html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-labe
 
 .download-v2__step-title {
 	margin: 4px 0 0;
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 20px;
-	font-weight: 900;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 18px;
+	font-weight: 400;
 	line-height: 1.4;
 	color: var(--d-text);
 }
 
 .download-v2__step-body {
 	margin: 8px 0 0;
-	font-size: 15px;
+	font-size: 14px;
 	line-height: 1.625;
 	font-weight: 500;
 	color: var(--d-muted);
@@ -643,7 +679,7 @@ html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-labe
 /* Per-OS executable rows */
 
 .download-v2__rows {
-	margin-top: 32px;
+	margin-top: 24px;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -655,7 +691,19 @@ html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-labe
 	justify-content: space-between;
 	gap: 12px;
 	padding: 14px 16px;
+	border: 1px solid #cbd1dd;
 	border-radius: 8px;
+}
+
+html[data-theme="dark"] .download-v2__row {
+	border: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__row,
+	html:not([data-theme]) .download-v2__row {
+		border: 0;
+	}
 }
 
 .download-v2__row--cyan {
@@ -704,27 +752,11 @@ html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-labe
 }
 
 .download-v2__row-name {
-	font-family: "Zen Maru Gothic", sans-serif;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
 	font-size: 16px;
-	font-weight: 900;
+	font-weight: 400;
 	color: var(--d-text);
-}
-
-.download-v2__row-selected {
-	font-size: 12px;
-	font-weight: 700;
-	color: var(--d-lime);
-}
-
-html[data-theme="dark"] .download-v2__row-selected {
-	color: #d9f99d;
-}
-
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .download-v2__row-selected,
-	html:not([data-theme]) .download-v2__row-selected {
-		color: #d9f99d;
-	}
 }
 
 .download-v2__row-desc {
@@ -739,7 +771,7 @@ html[data-theme="dark"] .download-v2__row-selected {
 	padding: 2px 6px;
 	border-radius: 4px;
 	background: var(--d-code-bg);
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-family: var(--font-meta);
 	font-size: 12px;
 	font-weight: 700;
 	color: var(--d-code-text);
@@ -764,7 +796,7 @@ html[data-theme="dark"] .download-v2__row-selected {
 	align-items: center;
 	gap: 6px;
 	padding: 6px 12px;
-	border: 1px solid var(--d-small-btn-border);
+	border: 1.5px solid var(--d-small-btn-border);
 	border-radius: 8px;
 	background: var(--d-small-btn-bg);
 	color: var(--d-small-btn-text);
@@ -781,43 +813,28 @@ html[data-theme="dark"] .download-v2__row-selected {
 	color: var(--d-btn-hover-text);
 }
 
-.download-v2__small-btn--copy:hover {
-	border-color: #8ec91d;
-	color: var(--d-small-btn-text);
-}
-
-html[data-theme="dark"] .download-v2__small-btn--copy:hover {
-	border-color: #96d323;
-}
-
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .download-v2__small-btn--copy:hover,
-	html:not([data-theme]) .download-v2__small-btn--copy:hover {
-		border-color: #96d323;
-	}
-}
-
 .download-v2__small-btn .lucide-icon {
 	width: 14px;
 	height: 14px;
 	flex-shrink: 0;
 }
 
-.download-v2__small-btn-state {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-}
-
-.download-v2__small-btn-state .lucide-icon {
-	color: var(--d-lime);
-}
-
 /* After downloading */
 
 .download-v2__after {
-	border-top: 1px solid var(--d-divider);
+	border-top: 1px solid #cbd1dd;
 	padding-top: 40px;
+}
+
+html[data-theme="dark"] .download-v2__after {
+	border-top-color: #211e2f;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__after,
+	html:not([data-theme]) .download-v2__after {
+		border-top-color: #211e2f;
+	}
 }
 
 .download-v2__after-intro {
@@ -827,75 +844,93 @@ html[data-theme="dark"] .download-v2__small-btn--copy:hover {
 	color: var(--d-muted);
 }
 
-.download-v2__cards {
+.download-v2__guides {
 	margin-top: 20px;
-	display: grid;
-	grid-template-columns: 1fr;
-	gap: 12px;
+	overflow: hidden;
 }
 
-@media (min-width: 640px) {
-	.download-v2__cards {
-		grid-template-columns: repeat(2, 1fr);
-	}
-}
-
-@media (min-width: 1024px) {
-	.download-v2__cards {
-		grid-template-columns: repeat(4, 1fr);
-	}
-}
-
-.download-v2__card {
-	display: block;
-	padding: 16px;
-	border-radius: 12px;
-	background: var(--d-card-bg);
+.download-v2__guide {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 16px 20px;
 	color: inherit;
 	text-align: left;
 	text-decoration: none;
 	transition: background-color 0.15s ease;
 }
 
-.download-v2__card:hover {
+.download-v2__guide + .download-v2__guide {
+	border-top: 1px solid var(--d-divider);
+}
+
+.download-v2__guide:hover {
 	background: var(--d-card-hover-bg);
 }
 
-.download-v2__card-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
+.download-v2__guide-text {
+	display: block;
+	min-width: 0;
 }
 
-.download-v2__card-title {
-	font-family: "Zen Maru Gothic", sans-serif;
+.download-v2__guide-title {
+	display: block;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
 	font-size: 16px;
-	font-weight: 900;
+	font-weight: 400;
 	color: var(--d-text);
+	transition: color 0.15s ease;
 }
 
-.download-v2__card-arrow {
+.download-v2__guide:hover .download-v2__guide-title {
+	color: var(--d-lime);
+}
+
+html[data-theme="dark"] .download-v2__guide:hover .download-v2__guide-title {
+	color: #9ee024;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__guide:hover .download-v2__guide-title,
+	html:not([data-theme]) .download-v2__guide:hover .download-v2__guide-title {
+		color: #9ee024;
+	}
+}
+
+.download-v2__guide-desc {
+	display: block;
+	margin-top: 2px;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--d-muted);
+}
+
+.download-v2__guide-arrow {
 	display: inline-flex;
 	flex-shrink: 0;
 	color: var(--d-label);
 	transition: transform 0.15s ease, color 0.15s ease;
 }
 
-.download-v2__card:hover .download-v2__card-arrow {
+.download-v2__guide:hover .download-v2__guide-arrow {
 	transform: translateX(2px);
 	color: var(--d-lime);
 }
 
-.download-v2__card-arrow .lucide-icon {
-	width: 16px;
-	height: 16px;
+html[data-theme="dark"] .download-v2__guide:hover .download-v2__guide-arrow {
+	color: #9ee024;
 }
 
-.download-v2__card-desc {
-	margin: 4px 0 0;
-	font-size: 12px;
-	line-height: 1.625;
-	font-weight: 500;
-	color: var(--d-muted);
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__guide:hover .download-v2__guide-arrow,
+	html:not([data-theme]) .download-v2__guide:hover .download-v2__guide-arrow {
+		color: #9ee024;
+	}
+}
+
+.download-v2__guide-arrow .lucide-icon {
+	width: 16px;
+	height: 16px;
 }

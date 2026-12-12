@@ -1,22 +1,23 @@
-<section class="hero">
-	<div class="hero-body">
-		<p class="title">Policies</p>
-		<p class="subtitle">Documents you agree to when you use our services</p>
-	</div>
-</section>
-
-<div class="tabs is-centered">
-	<ul>
-		<% for _, v in ipairs(policies) do %>
-			<% if v.key == selected_policy_key then %>
-				<li class="is-active"><a><%= v.name %></a></li>
-			<% else %>
-				<li><a href="?policy_key=<%= v.key %>"><%= v.name %></a></li>
-			<% end %>
-		<% end %>
-	</ul>
+<div class="page-head">
+	<h1 class="page-title">Policies</h1>
+	<p class="page-subtitle">Documents you agree to when you use our services</p>
 </div>
 
-<div class="content">
-	<%- content_html %>
+<div class="zzz-panel policies-panel">
+	<div class="zzz-hazard policies-hazard" aria-hidden="true"></div>
+	<div class="policies-body">
+		<nav class="seg-tabs" aria-label="Policies">
+			<% for _, v in ipairs(policies) do %>
+				<% if v.key == selected_policy_key then %>
+					<a class="seg-tab seg-tab--active" aria-current="page"><%= v.name %></a>
+				<% else %>
+					<a class="seg-tab" href="?policy_key=<%= v.key %>"><%= v.name %></a>
+				<% end %>
+			<% end %>
+		</nav>
+
+		<div class="prose policies-prose">
+			<%- content_html %>
+		</div>
+	</div>
 </div>

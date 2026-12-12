@@ -4,26 +4,26 @@
 <% local JudgesResult = require("sea.chart.JudgesResult") %>
 <% local Gamemode = require("sea.chart.Gamemode") %>
 
-<div class="field">
-	<label class="label">Name</label>
-	<div class="control">
-		<input class="input" type="text" name="name" required value="<%= leaderboard.name or "" %>">
+<div class="zzz-field">
+	<label class="zzz-label">Name</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="name" required value="<%= leaderboard.name or "" %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Description</label>
-	<div class="control">
-		<textarea class="textarea" name="description"><%= leaderboard.description or "" %></textarea>
+<div class="zzz-field">
+	<label class="zzz-label">Description</label>
+	<div class="zzz-control">
+		<textarea class="zzz-textarea" name="description"><%= leaderboard.description or "" %></textarea>
 	</div>
 </div>
 
 <hr>
 
-<div class="field">
-	<label class="label">Rating calculator</label>
-	<div class="control">
-		<div class="select">
+<div class="zzz-field">
+	<label class="zzz-label">Rating calculator</label>
+	<div class="zzz-control">
+		<div class="zzz-select">
 			<select name="rating_calc">
 				<% for _, v in ipairs(RatingCalc:list()) do %>
 					<option <%= leaderboard.rating_calc == v and "selected" or "" %>><%= v %></option>
@@ -35,10 +35,10 @@
 
 <hr>
 
-<div class="field">
-	<label class="label">Nearest</label>
-	<div class="control">
-		<div class="select">
+<div class="zzz-field">
+	<label class="zzz-label">Nearest</label>
+	<div class="zzz-control">
+		<div class="zzz-select">
 			<select name="nearest">
 				<% for _, v in ipairs(TernaryState:list()) do %>
 					<option <%= leaderboard.nearest == v and "selected" or "" %>><%= v %></option>
@@ -48,19 +48,19 @@
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="pass" <%= leaderboard.pass and "checked" or "" %>>
 			Pass required
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Judges result</label>
-	<div class="control">
-		<div class="select">
+<div class="zzz-field">
+	<label class="zzz-label">Judges result</label>
+	<div class="zzz-control">
+		<div class="zzz-select">
 			<select name="judges">
 				<% for _, v in ipairs(JudgesResult:list()) do %>
 					<option <%= leaderboard.judges == v and "selected" or "" %>><%= v %></option>
@@ -70,82 +70,82 @@
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="allow_custom" <%= leaderboard.allow_custom and "checked" or "" %>>
 			Allow custom
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="allow_const" <%= leaderboard.allow_const and "checked" or "" %>>
 			Allow const
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="allow_pause" <%= leaderboard.allow_pause and "checked" or "" %>>
 			Allow pause
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="allow_reorder" <%= leaderboard.allow_reorder and "checked" or "" %>>
 			Allow reorder
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="allow_modifiers" <%= leaderboard.allow_modifiers and "checked" or "" %>>
 			Allow modifiers
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="allow_tap_only" <%= leaderboard.allow_tap_only and "checked" or "" %>>
 			Allow tap only
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="allow_free_timings" <%= leaderboard.allow_free_timings and "checked" or "" %>>
 			Allow free timings
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<div class="control">
-		<label class="checkbox">
+<div class="zzz-field">
+	<div class="zzz-control">
+		<label class="zzz-check">
 			<input type="checkbox" name="allow_free_healths" <%= leaderboard.allow_free_healths and "checked" or "" %>>
 			Allow free healths
 		</label>
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Gamemode</label>
-	<div class="control">
-		<div class="select">
+<div class="zzz-field">
+	<label class="zzz-label">Gamemode</label>
+	<div class="zzz-control">
+		<div class="zzz-select">
 			<select name="mode">
 				<% for _, v in ipairs(Gamemode:list()) do %>
 					<option <%= leaderboard.mode == v and "selected" or "" %>><%= v %></option>
@@ -155,52 +155,52 @@
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Timings {name: string, data: number}?</label>
-	<div class="control">
-		<input class="input" type="text" name="timings" value="<%= leaderboard.timings and json.encode(leaderboard.timings) or "" %>">
+<div class="zzz-field">
+	<label class="zzz-label">Timings {name: string, data: number}?</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="timings" value="<%= leaderboard.timings and json.encode(leaderboard.timings) or "" %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Healths {name: string, data: number}?</label>
-	<div class="control">
-		<input class="input" type="text" name="healths" value="<%= leaderboard.healths and json.encode(leaderboard.healths) or "" %>">
+<div class="zzz-field">
+	<label class="zzz-label">Healths {name: string, data: number}?</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="healths" value="<%= leaderboard.healths and json.encode(leaderboard.healths) or "" %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Starts at integer?</label>
-	<div class="control">
-		<input class="input" type="number" name="starts_at" value="<%= leaderboard.starts_at and leaderboard.starts_at or "" %>">
+<div class="zzz-field">
+	<label class="zzz-label">Starts at integer?</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="number" name="starts_at" value="<%= leaderboard.starts_at and leaderboard.starts_at or "" %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Ends at integer?</label>
-	<div class="control">
-		<input class="input" type="number" name="ends_at" value="<%= leaderboard.ends_at and leaderboard.ends_at or "" %>">
+<div class="zzz-field">
+	<label class="zzz-label">Ends at integer?</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="number" name="ends_at" value="<%= leaderboard.ends_at and leaderboard.ends_at or "" %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Rate "any"|number[]|{min: number, max: number}</label>
-	<div class="control">
-		<input class="input" type="text" name="rate" value="<%= json.encode(leaderboard.rate or "any") %>">
+<div class="zzz-field">
+	<label class="zzz-label">Rate "any"|number[]|{min: number, max: number}</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="rate" value="<%= json.encode(leaderboard.rate or "any") %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Chartmeta inputmode string[]</label>
-	<div class="control">
-		<input class="input" type="text" name="chartmeta_inputmode" value="<%= json.encode(leaderboard.chartmeta_inputmode or {}) %>">
+<div class="zzz-field">
+	<label class="zzz-label">Chartmeta inputmode string[]</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="chartmeta_inputmode" value="<%= json.encode(leaderboard.chartmeta_inputmode or {}) %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Chartdiff inputmode string[]</label>
-	<div class="control">
-		<input class="input" type="text" name="chartdiff_inputmode" value="<%= json.encode(leaderboard.chartdiff_inputmode or {}) %>">
+<div class="zzz-field">
+	<label class="zzz-label">Chartdiff inputmode string[]</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="chartdiff_inputmode" value="<%= json.encode(leaderboard.chartdiff_inputmode or {}) %>">
 	</div>
 </div>
 
@@ -211,9 +211,9 @@ for _, lb_dt in ipairs(leaderboard.leaderboard_difftables) do
 end
 %>
 
-<div class="field">
-	<label class="label">Difftable IDs integer[]</label>
-	<div class="control">
-		<input class="input" type="text" name="difftable_ids" value="<%= json.encode(difftable_ids) %>">
+<div class="zzz-field">
+	<label class="zzz-label">Difftable IDs integer[]</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="difftable_ids" value="<%= json.encode(difftable_ids) %>">
 	</div>
 </div>

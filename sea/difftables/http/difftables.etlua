@@ -1,20 +1,17 @@
-<section class="hero">
-	<div class="hero-body">
-		<p class="title">Difficulty tables</p>
-		<p class="subtitle">If creating a difficulty calculator is hard</p>
-	</div>
-</section>
+<div class="page-head">
+	<h1 class="page-title">Difficulty tables</h1>
+	<p class="page-subtitle">If creating a difficulty calculator is hard</p>
+</div>
 
-<nav class="level">
-	<div class="level-left">
+<div class="toolbar">
+	<div class="toolbar__group"></div>
+	<div class="toolbar__group">
+		<a href="/difftables/create" class="zzz-btn-primary">Create</a>
 	</div>
+</div>
 
-	<div class="level-right">
-		<p class="level-item"><a href="/difftables/create" class="button is-success">Create</a></p>
-	</div>
-</nav>
-
-<table class="table is-fullwidth is-striped">
+<div class="zzz-panel table-panel">
+	<table class="data-table">
 	<thead>
 		<th>Name</th>
 		<th>Created at</th>
@@ -29,4 +26,5 @@
 			</tr>
 		<% end %>
 	</tbody>
-</table>
+	</table>
+</div>

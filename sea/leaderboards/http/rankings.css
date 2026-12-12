@@ -1,36 +1,36 @@
-/* Rankings V2 (website_design LeaderboardView) — scoped under .rankings-v2, no Bulma. */
+/* Rankings V2 (website_design LeaderboardView) — scoped under .rankings-v2. */
 
 .rankings-v2 {
-	--r-page: #f3f4f7;
+	--r-page: #eceef3;
 	--r-panel: #ffffff;
-	--r-panel-end: #f8f9fc;
-	--r-border: #d5d9e2;
-	--r-divider: #e2e5eb;
-	--r-divider-soft: #eef0f5;
+	--r-panel-end: #ffffff;
+	--r-border: #ccd2de;
+	--r-divider: #e2e6ef;
+	--r-divider-soft: #e7eaf1;
 	--r-text: #181622;
 	--r-text2: #4b465c;
 	--r-rule-text: #374151;
-	--r-muted: #5b566d;
+	--r-muted: #504b63;
 	--r-faint: #6e6882;
-	--r-hover: #eef0f5;
-	--r-row-hover: #f3f4f8;
-	--r-chip: #f3f4f7;
-	--r-input-bg: #f7f8fb;
-	--r-checker-a: rgba(24, 22, 34, 0.03);
+	--r-hover: #e7eaf1;
+	--r-row-hover: #f1f3f8;
+	--r-chip: #eceef3;
+	--r-input-bg: #e7eaf1;
+	--r-checker-a: rgba(24, 22, 34, 0.04);
 	--r-checker-b: transparent;
-	--r-lime: #78aa18;
-	--r-lime-bright: #96d323;
-	--r-lime-bg: #8ec91d;
-	--r-tab-active-bg: #8ec91d;
+	--r-lime: #659610;
+	--r-lime-bright: #9ee024;
+	--r-lime-bg: #9ee024;
+	--r-tab-active-bg: #9ee024;
 	--r-tab-active-text: #14121c;
 	--r-cyan: #0284c7;
 	--r-gold: #d97706;
-	--r-red: #e6534b;
-	--podium-1-bg: #fef3c7;
+	--r-red: #e11d48;
+	--podium-1-bg: #fdf4da;
 	--podium-1-text: #b45309;
-	--podium-2-bg: #d1fae5;
+	--podium-2-bg: #e3f9ee;
 	--podium-2-text: #047857;
-	--podium-3-bg: #dbeafe;
+	--podium-3-bg: #e7effd;
 	--podium-3-text: #1d4ed8;
 	--rank-1: #b45309;
 	--rank-2: #047857;
@@ -44,35 +44,35 @@
 }
 
 html[data-theme="dark"] .rankings-v2 {
-	--r-page: #181622;
-	--r-panel: #23202e;
-	--r-panel-end: #221f2d;
-	--r-border: #3a354b;
-	--r-divider: #342f44;
-	--r-divider-soft: #2e2a3c;
+	--r-page: #0f0e16;
+	--r-panel: #181623;
+	--r-panel-end: #181623;
+	--r-border: transparent;
+	--r-divider: #211e2f;
+	--r-divider-soft: #211e2f;
 	--r-text: #ffffff;
 	--r-text2: #c4bed6;
-	--r-rule-text: #c4bed6;
-	--r-muted: #9892ab;
+	--r-rule-text: #c7c2d6;
+	--r-muted: #aba5bd;
 	--r-faint: #867f9c;
-	--r-hover: #2c2839;
-	--r-row-hover: #2c2839;
-	--r-chip: #2c2839;
-	--r-input-bg: #191622;
-	--r-checker-a: #1e1b29;
-	--r-checker-b: #191622;
-	--r-lime: #96d323;
+	--r-hover: #252233;
+	--r-row-hover: #221f30;
+	--r-chip: #252233;
+	--r-input-bg: #12101a;
+	--r-checker-a: #15131e;
+	--r-checker-b: #0f0e16;
+	--r-lime: #9ee024;
 	--r-cyan: #38bdf8;
 	--r-gold: #f5b82e;
-	--r-tab-active-bg: #3d3654;
-	--r-tab-active-text: #ffffff;
-	--podium-1-bg: #2e2618;
-	--podium-1-text: #facc15;
-	--podium-2-bg: #172b24;
+	--r-tab-active-bg: #9ee024;
+	--r-tab-active-text: #14121c;
+	--podium-1-bg: #322714;
+	--podium-1-text: #f5b82e;
+	--podium-2-bg: #163329;
 	--podium-2-text: #34d399;
-	--podium-3-bg: #1b2438;
+	--podium-3-bg: #1c2a49;
 	--podium-3-text: #60a5fa;
-	--rank-1: #facc15;
+	--rank-1: #f5b82e;
 	--rank-2: #34d399;
 	--rank-3: #60a5fa;
 }
@@ -80,33 +80,33 @@ html[data-theme="dark"] .rankings-v2 {
 @media (prefers-color-scheme: dark) {
 	html[data-theme="system"] .rankings-v2,
 	html:not([data-theme]) .rankings-v2 {
-		--r-page: #181622;
-		--r-panel: #23202e;
-		--r-panel-end: #221f2d;
-		--r-border: #3a354b;
-		--r-divider: #342f44;
+		--r-page: #0f0e16;
+		--r-panel: #181623;
+		--r-panel-end: #181623;
+		--r-border: transparent;
+		--r-divider: #211e2f;
 		--r-divider-soft: #2e2a3c;
 		--r-text: #ffffff;
 		--r-text2: #c4bed6;
 		--r-rule-text: #c4bed6;
-		--r-muted: #9892ab;
+		--r-muted: #aba5bd;
 		--r-faint: #867f9c;
-		--r-hover: #2c2839;
-		--r-row-hover: #2c2839;
-		--r-chip: #2c2839;
+		--r-hover: #252233;
+		--r-row-hover: #252233;
+		--r-chip: #252233;
 		--r-input-bg: #191622;
-		--r-checker-a: #1e1b29;
-		--r-checker-b: #191622;
-		--r-lime: #96d323;
+		--r-checker-a: #15131e;
+		--r-checker-b: #0f0e16;
+		--r-lime: #9ee024;
 		--r-cyan: #38bdf8;
 		--r-gold: #f5b82e;
-		--r-tab-active-bg: #3d3654;
-		--r-tab-active-text: #ffffff;
-		--podium-1-bg: #2e2618;
+		--r-tab-active-bg: #9ee024;
+		--r-tab-active-text: #14121c;
+		--podium-1-bg: #322714;
 		--podium-1-text: #facc15;
-		--podium-2-bg: #172b24;
+		--podium-2-bg: #163329;
 		--podium-2-text: #34d399;
-		--podium-3-bg: #1b2438;
+		--podium-3-bg: #1c2a49;
 		--podium-3-text: #60a5fa;
 		--rank-1: #facc15;
 		--rank-2: #34d399;
@@ -167,16 +167,17 @@ html[data-theme="dark"] .rankings-v2 {
 
 .rankings-v2__title {
 	margin: 0;
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 36px;
-	font-weight: 900;
-	letter-spacing: -0.01em;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 30px;
+	font-weight: 400;
+	letter-spacing: -0.025em;
 	color: var(--r-text);
 }
 
 @media (min-width: 640px) {
 	.rankings-v2__title {
-		font-size: 48px;
+		font-size: 36px;
 	}
 }
 
@@ -199,9 +200,9 @@ html[data-theme="dark"] .rankings-v2 {
 }
 
 .rankings-v2__tab {
-	padding: 6px 16px;
+	padding: 6px 14px;
 	border-radius: 6px;
-	font-size: 15px;
+	font-size: 14px;
 	font-weight: 700;
 	white-space: nowrap;
 	color: var(--r-muted);
@@ -233,7 +234,22 @@ html[data-theme="dark"] .rankings-v2 {
 	overflow: hidden;
 	background: var(--r-lime-bg);
 	color: #14121c;
+	border-top: 2px solid #14121c;
+	border-bottom: 2px solid #14121c;
 	user-select: none;
+}
+
+html[data-theme="dark"] .rankings-v2__marquee {
+	border-top-color: #07060b;
+	border-bottom-color: #07060b;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__marquee,
+	html:not([data-theme]) .rankings-v2__marquee {
+		border-top-color: #07060b;
+		border-bottom-color: #07060b;
+	}
 }
 
 .rankings-v2__marquee-track {
@@ -247,13 +263,20 @@ html[data-theme="dark"] .rankings-v2 {
 .rankings-v2__marquee-item {
 	display: inline-flex;
 	align-items: center;
-	gap: 20px;
-	padding: 0 16px;
-	font-size: 13px;
-	font-weight: 800;
-	letter-spacing: 0.16em;
+	gap: 16px;
+	padding: 0 12px;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 12px;
+	font-weight: 400;
+	letter-spacing: 0.14em;
 	text-transform: uppercase;
 	white-space: nowrap;
+}
+
+.rankings-v2__marquee-sep {
+	opacity: 0.45;
+	font-size: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -280,6 +303,7 @@ html[data-theme="dark"] .rankings-v2 {
 @media (min-width: 1024px) {
 	.rankings-v2__layout {
 		grid-template-columns: 270px 1fr;
+		gap: 40px;
 	}
 
 	.rankings-v2__layout--single {
@@ -289,31 +313,81 @@ html[data-theme="dark"] .rankings-v2 {
 
 .rankings-v2__panel {
 	border-radius: 10px;
-	border: 1px solid var(--r-border);
-	background: linear-gradient(180deg, var(--r-panel) 0%, var(--r-panel-end) 100%);
-	box-shadow: 0 8px 24px -6px rgba(24, 22, 34, 0.08);
+	border: 1.5px solid var(--panel-border);
+	background: var(--r-panel);
 	overflow: hidden;
 }
 
+html[data-theme="dark"] .rankings-v2__panel {
+	border-width: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__panel,
+	html:not([data-theme]) .rankings-v2__panel {
+		border-width: 0;
+	}
+}
+
+.rankings-v2__main-panel {
+	min-width: 0;
+}
+
 .rankings-v2__section {
-	padding: 24px;
+	padding: 24px 0;
+}
+
+.rankings-v2__section:first-child {
+	padding-top: 0;
 }
 
 .rankings-v2__section + .rankings-v2__section {
-	border-top: 1px solid var(--r-divider);
+	border-top: 1px solid #ccd2de;
+}
+
+html[data-theme="dark"] .rankings-v2__section + .rankings-v2__section {
+	border-top-color: #211e2f;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__section + .rankings-v2__section,
+	html:not([data-theme]) .rankings-v2__section + .rankings-v2__section {
+		border-top-color: #211e2f;
+	}
 }
 
 /* ---------- Leaderboard sidebar ---------- */
 
 .rankings-v2__sidebar {
-	padding: 16px;
+	padding: 0;
+}
+
+@media (min-width: 1024px) {
+	.rankings-v2__sidebar {
+		position: sticky;
+		top: 80px;
+		padding-right: 28px;
+		border-right: 1px solid #ccd2de;
+	}
+
+	html[data-theme="dark"] .rankings-v2__sidebar {
+		border-right-color: #211e2f;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		html[data-theme="system"] .rankings-v2__sidebar,
+		html:not([data-theme]) .rankings-v2__sidebar {
+			border-right-color: #211e2f;
+		}
+	}
 }
 
 .rankings-v2__sidebar-title {
 	margin: 0 4px 12px;
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 20px;
-	font-weight: 900;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 16px;
+	font-weight: 400;
 	color: var(--r-text);
 }
 
@@ -328,38 +402,35 @@ html[data-theme="dark"] .rankings-v2 {
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding: 10px 14px;
+	padding: 8px 14px;
+	border: 1px solid transparent;
 	border-radius: 8px;
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--r-text2);
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--r-muted);
 	text-decoration: none;
 	transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .rankings-v2__board-item:hover {
-	background: var(--r-hover);
+	background: var(--r-panel);
 	color: var(--r-text);
 }
 
 .rankings-v2__board-item.is-active {
-	background: linear-gradient(90deg, #8ec91d, #a7dc38);
+	background: #9ee024;
+	border-color: transparent;
 	color: #14121c;
-	font-weight: 700;
 }
 
 html[data-theme="dark"] .rankings-v2__board-item.is-active {
-	background: linear-gradient(90deg, rgba(142, 201, 29, 0.25), #3d3654);
-	color: #ffffff;
-	box-shadow: inset 0 0 0 1px rgba(150, 211, 35, 0.6);
+	border-color: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
 	html[data-theme="system"] .rankings-v2__board-item.is-active,
 	html:not([data-theme]) .rankings-v2__board-item.is-active {
-		background: linear-gradient(90deg, rgba(142, 201, 29, 0.25), #3d3654);
-		color: #ffffff;
-		box-shadow: inset 0 0 0 1px rgba(150, 211, 35, 0.6);
+		border-color: transparent;
 	}
 }
 
@@ -381,9 +452,10 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 
 .rankings-v2__board-title {
 	margin: 0;
-	font-family: "Zen Maru Gothic", sans-serif;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
 	font-size: 24px;
-	font-weight: 900;
+	font-weight: 400;
 	color: var(--r-text);
 }
 
@@ -401,9 +473,10 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__highlight {
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 18px;
-	font-weight: 900;
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
 	color: var(--r-lime);
 }
 
@@ -414,8 +487,8 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 	display: grid;
 	grid-template-columns: 1fr;
 	gap: 8px 32px;
-	font-size: 15px;
-	font-weight: 500;
+	font-size: 14px;
+	font-weight: 600;
 	color: var(--r-rule-text);
 }
 
@@ -467,7 +540,7 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 .rankings-v2__podium {
 	display: grid;
 	grid-template-columns: 1fr;
-	gap: 14px;
+	gap: 16px;
 }
 
 @media (min-width: 768px) {
@@ -481,13 +554,20 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 	flex-direction: column;
 	justify-content: space-between;
 	padding: 16px;
-	border-radius: 8px;
+	border: 1.5px solid var(--panel-border);
+	border-radius: 10px;
 	text-decoration: none;
-	transition: filter 0.15s ease;
+	transition: transform 0.15s ease;
+}
+html[data-theme="dark"] .rankings-v2__podium-card {
+	border-width: 0;
 }
 
-.rankings-v2__podium-card:hover {
-	filter: brightness(1.05);
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__podium-card,
+	html:not([data-theme]) .rankings-v2__podium-card {
+		border-width: 0;
+	}
 }
 
 .rankings-v2__podium-card--1 {
@@ -510,28 +590,32 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__podium-rank {
-	font-size: 20px;
-	font-weight: 900;
+	padding: 2px 8px;
+	border-radius: 6px;
+	font-size: 14px;
+	font-weight: 700;
+	color: #14121c;
 }
 
 .rankings-v2__podium-card--1 .rankings-v2__podium-rank {
-	color: var(--podium-1-text);
+	background: #f5b82e;
 }
 
 .rankings-v2__podium-card--2 .rankings-v2__podium-rank {
-	color: var(--podium-2-text);
+	background: #34d399;
 }
 
 .rankings-v2__podium-card--3 .rankings-v2__podium-rank {
-	color: var(--podium-3-text);
+	background: #60a5fa;
 }
 
 .rankings-v2__podium-name {
 	margin-top: 10px;
 	display: block;
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 20px;
-	font-weight: 900;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 18px;
+	font-weight: 400;
 	color: var(--r-text);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -552,8 +636,8 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__podium-value {
-	font-size: 20px;
-	font-weight: 800;
+	font-size: 18px;
+	font-weight: 700;
 	color: var(--r-text);
 }
 
@@ -603,8 +687,10 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__count {
-	font-size: 14px;
+	font-size: 12px;
 	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
 	color: var(--r-muted);
 }
 
@@ -635,7 +721,7 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 	padding: 8px 12px 8px 36px;
 	border: 1px solid var(--r-border);
 	border-radius: 8px;
-	background: var(--r-input-bg);
+	background: var(--r-panel);
 	font-family: inherit;
 	font-size: 14px;
 	font-weight: 500;
@@ -647,12 +733,37 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__search input:focus {
-	border-color: var(--r-lime-bright);
+	border-color: var(--r-lime);
 	outline: none;
+}
+
+html[data-theme="dark"] .rankings-v2__search input:focus {
+	box-shadow: 0 0 0 2px #9ee024;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__search input:focus,
+	html:not([data-theme]) .rankings-v2__search input:focus {
+		box-shadow: 0 0 0 2px #9ee024;
+	}
 }
 
 .rankings-v2__table-scroll {
 	overflow-x: auto;
+	border: 1.5px solid var(--panel-border);
+	border-radius: 10px;
+	background: var(--r-panel);
+}
+
+html[data-theme="dark"] .rankings-v2__table-scroll {
+	border-width: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__table-scroll,
+	html:not([data-theme]) .rankings-v2__table-scroll {
+		border-width: 0;
+	}
 }
 
 .rankings-v2__table {
@@ -664,11 +775,35 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 
 .rankings-v2__table thead th {
 	padding: 12px;
-	font-size: 14px;
+	background: #e7eaf1;
+	font-size: 12px;
 	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
 	color: var(--r-muted);
-	border-bottom: 1px solid var(--r-border);
+	border-bottom: 1px solid var(--r-divider);
 	white-space: nowrap;
+}
+
+html[data-theme="dark"] .rankings-v2__table thead th {
+	background: #12101a;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__table thead th,
+	html:not([data-theme]) .rankings-v2__table thead th {
+		background: #12101a;
+	}
+}
+
+.rankings-v2__table thead th:first-child,
+.rankings-v2__table tbody td:first-child {
+	padding-left: 16px;
+}
+
+.rankings-v2__table thead th:last-child,
+.rankings-v2__table tbody td:last-child {
+	padding-right: 16px;
 }
 
 .rankings-v2__table tbody td {
@@ -678,7 +813,8 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__table tbody tr {
-	border-bottom: 1px solid var(--r-divider-soft);
+	cursor: pointer;
+	border-bottom: 1px solid var(--r-divider);
 	transition: background-color 0.15s ease;
 }
 
@@ -695,8 +831,8 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__rank {
-	font-size: 16px;
-	font-weight: 800;
+	font-size: 14px;
+	font-weight: 700;
 	color: var(--r-text2);
 }
 
@@ -725,7 +861,7 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__move--down {
-	color: var(--r-red);
+	color: var(--danger);
 }
 
 .rankings-v2__move--flat {
@@ -740,15 +876,16 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__player-name {
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 17px;
-	font-weight: 900;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 14px;
+	font-weight: 400;
 	color: var(--r-text);
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
-/* Username() emits a Bulma text-colour helper (!important) on the link; override it here.
+/* Username() links use .username-link; keep table names in the ink colour until hover.
    Gradient usernames keep .text-clip instead. */
 .rankings-v2__player-name a:not(.text-clip) {
 	color: var(--r-text) !important;
@@ -769,23 +906,23 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__rating-change--down {
-	color: var(--r-red);
+	color: var(--danger);
 }
 
 .rankings-v2__metric {
-	font-size: 16px;
-	font-weight: 800;
+	font-size: 14px;
+	font-weight: 700;
 	color: var(--r-cyan);
 }
 
 .rankings-v2__accuracy {
-	font-size: 15px;
+	font-size: 14px;
 	font-weight: 700;
 	color: var(--r-gold);
 }
 
 .rankings-v2__plays {
-	font-size: 15px;
+	font-size: 12px;
 	font-weight: 600;
 	color: var(--r-muted);
 }
@@ -836,13 +973,24 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__page:hover {
-	border-color: var(--r-lime-bright);
+	border-color: var(--r-lime);
 }
 
 .rankings-v2__page.is-current {
-	border-color: var(--r-lime-bg);
+	border-color: transparent;
 	background: var(--r-lime-bg);
 	color: #14121c;
+}
+
+html[data-theme="dark"] .rankings-v2__page.is-current {
+	border-color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .rankings-v2__page.is-current,
+	html:not([data-theme]) .rankings-v2__page.is-current {
+		border-color: transparent;
+	}
 }
 
 .rankings-v2__page-ellipsis {
@@ -859,9 +1007,10 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 
 .rankings-v2__empty h2 {
 	margin: 8px 0 4px;
-	font-family: "Zen Maru Gothic", sans-serif;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
 	font-size: 24px;
-	font-weight: 900;
+	font-weight: 400;
 	color: var(--r-text);
 }
 

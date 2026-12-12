@@ -68,8 +68,9 @@ function Resources:new(domain, server_remote, views, sessions, app_config, packa
 	self.leaderboards = LeaderboardsResource(domain.leaderboards, views)
 	self.leaderboard = LeaderboardResource(domain.leaderboards, domain.difftables, views)
 
-	-- Teams are hidden for now: the resources in sea.teams.http (and the
-	-- domain in sea.teams) stay, re-register them here to bring teams back.
+	-- Teams are removed: templates and http resources in sea.teams.http were
+	-- deleted, only the sea.teams domain stays. Rebuilding the http layer is
+	-- required to bring teams back.
 
 	self.difftables = DifftablesResource(domain.difftables, views)
 	self.difftable = DifftableResource(domain.difftables, views)

@@ -111,6 +111,7 @@ function WikiResource:getPage(req, res, ctx)
 	ctx.content_html = markdown.to_html(self.views:render(("sea/wiki/%s/%s.md"):format(selected_language_code, selected_page), ctx))
 
 	ctx.meta_tags["title"] = ("%s - %s Wiki"):format(selected_page_name, brand.name)
+	ctx.main_container_type = "none"
 
 	self.views:render_send(res, "sea/shared/http/wiki.etlua", ctx, true)
 end

@@ -1,0 +1,482 @@
+/* Wiki / Policies / Donate / 404 pages (website_design WikiView palette). */
+
+/* ---------- Wiki ---------- */
+
+.wiki-v2__headband {
+	border-bottom: 1px solid #cbd1dd;
+}
+
+html[data-theme="dark"] .wiki-v2__headband {
+	border-bottom-color: #07060b;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .wiki-v2__headband,
+	html:not([data-theme]) .wiki-v2__headband {
+		border-bottom-color: #07060b;
+	}
+}
+
+.wiki-v2__head {
+	padding-top: 28px;
+	padding-bottom: 28px;
+}
+
+.wiki-v2__title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: 30px;
+	font-weight: 400;
+	letter-spacing: -0.025em;
+	color: var(--ink-strong);
+}
+
+@media (min-width: 640px) {
+	.wiki-v2__title {
+		font-size: 36px;
+	}
+}
+
+.wiki-v2__subtitle {
+	margin: 4px 0 0;
+	font-size: 16px;
+	font-weight: 500;
+	color: var(--ink-muted);
+}
+
+.wiki-v2__marquee {
+	overflow: hidden;
+	background: #f5b82e;
+	color: #14121c;
+	border-top: 2px solid #14121c;
+	border-bottom: 2px solid #14121c;
+	user-select: none;
+}
+
+html[data-theme="dark"] .wiki-v2__marquee {
+	border-top-color: #07060b;
+	border-bottom-color: #07060b;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .wiki-v2__marquee,
+	html:not([data-theme]) .wiki-v2__marquee {
+		border-top-color: #07060b;
+		border-bottom-color: #07060b;
+	}
+}
+
+.wiki-v2__marquee-track {
+	display: flex;
+	width: max-content;
+	padding: 6px 0;
+	animation: rizu-marquee 40s linear infinite;
+	will-change: transform;
+}
+
+.wiki-v2__marquee-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 16px;
+	padding: 0 12px;
+	font-family: var(--font-display);
+	font-size: 12px;
+	font-weight: 400;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+	.wiki-v2__marquee-item {
+		font-size: 13px;
+	}
+}
+
+.wiki-v2__marquee-sep {
+	opacity: 0.45;
+	font-size: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wiki-v2__marquee-track {
+		animation: none;
+	}
+}
+
+.wiki-v2__layout {
+	padding-top: 32px;
+	padding-bottom: 64px;
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 32px;
+	align-items: start;
+}
+
+@media (min-width: 1024px) {
+	.wiki-v2__layout {
+		grid-template-columns: 270px 1fr;
+		gap: 40px;
+	}
+}
+
+.wiki-v2__sidebar {
+	padding: 0;
+}
+
+@media (min-width: 1024px) {
+	.wiki-v2__sidebar {
+		position: sticky;
+		top: 80px;
+		padding-right: 28px;
+		border-right: 1px solid #ccd2de;
+	}
+
+	html[data-theme="dark"] .wiki-v2__sidebar {
+		border-right-color: #211e2f;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		html[data-theme="system"] .wiki-v2__sidebar,
+		html:not([data-theme]) .wiki-v2__sidebar {
+			border-right-color: #211e2f;
+		}
+	}
+}
+
+.wiki-v2__lang-label {
+	font-family: var(--font-display);
+	font-size: 12px;
+	font-weight: 400;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-strong);
+}
+
+.wiki-v2__select-wrap {
+	position: relative;
+	margin-top: 8px;
+}
+
+.wiki-v2__select-wrap select {
+	appearance: none;
+	padding-right: 36px;
+	font-weight: 700;
+}
+
+.wiki-v2__select-icon {
+	position: absolute;
+	right: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	pointer-events: none;
+	color: var(--cyan);
+	line-height: 0;
+}
+
+.wiki-v2__nav {
+	margin-top: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.wiki-v2__cat {
+	margin: 0 4px 8px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-faint);
+}
+
+.wiki-v2__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wiki-v2__link {
+	display: block;
+	padding: 8px 14px;
+	border-radius: 8px;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--ink-muted);
+	text-decoration: none;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.wiki-v2__link:hover {
+	background: var(--panel-bg);
+	color: var(--ink);
+}
+
+.wiki-v2__link--active {
+	background: var(--accent-fill);
+	color: var(--accent-ink);
+}
+
+.wiki-v2__link--active:hover {
+	background: var(--accent-fill);
+	color: var(--accent-ink);
+}
+
+.wiki-v2__article {
+	min-width: 0;
+}
+
+.wiki-v2__article h1:first-child {
+	margin-top: 0;
+}
+
+/* ---------- Policies ---------- */
+
+.policies-panel {
+	overflow: hidden;
+	margin-bottom: 40px;
+}
+
+.policies-hazard {
+	height: 10px;
+	border-bottom: 1.5px solid var(--panel-border);
+}
+
+html[data-theme="dark"] .policies-hazard {
+	border-bottom: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .policies-hazard,
+	html:not([data-theme]) .policies-hazard {
+		border-bottom: 0;
+	}
+}
+
+.policies-body {
+	padding: 24px;
+}
+
+@media (min-width: 640px) {
+	.policies-body {
+		padding: 28px;
+	}
+}
+
+.policies-prose {
+	margin-top: 24px;
+}
+
+/* ---------- Donate ---------- */
+
+.donate-v2__intro {
+	max-width: 56rem;
+}
+
+.donate-v2__services {
+	margin-top: 24px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 20px;
+}
+
+.donate-v2__service {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 320px;
+	max-width: 100%;
+	height: 128px;
+	padding: 24px;
+	text-decoration: none;
+	transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.donate-v2__service img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+.donate-v2__service img.donate-v2__service-img--padded {
+	padding: 4px;
+}
+
+.donate-v2__perks {
+	margin-top: 32px;
+	padding: 24px;
+}
+
+.donate-v2__perks-title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: 20px;
+	font-weight: 400;
+	color: var(--ink-strong);
+}
+
+.donate-v2__perks-list {
+	margin: 12px 0 0;
+	padding-left: 20px;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--ink-soft);
+}
+
+.donate-v2__perks-list li + li {
+	margin-top: 6px;
+}
+
+/* ---------- 404 ---------- */
+
+.notfound-v2 {
+	padding-top: 64px;
+	padding-bottom: 64px;
+	text-align: center;
+}
+
+.notfound-v2__title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: 36px;
+	font-weight: 400;
+	color: var(--ink-strong);
+}
+
+.notfound-v2__text {
+	margin: 12px 0 0;
+	font-size: 16px;
+	font-weight: 500;
+	color: var(--ink-muted);
+}
+
+.notfound-v2__actions {
+	margin-top: 24px;
+	display: flex;
+	justify-content: center;
+}
+
+/* ---------- Chart page (placeholder preview) ---------- */
+
+.chart-v2 {
+	padding-top: 24px;
+	padding-bottom: 40px;
+}
+
+.chart-v2__layout {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 24px;
+	align-items: start;
+}
+
+@media (min-width: 1024px) {
+	.chart-v2__layout {
+		grid-template-columns: 1fr 360px;
+	}
+}
+
+.chart-v2__title {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: 28px;
+	font-weight: 400;
+	color: var(--ink-strong);
+	overflow-wrap: anywhere;
+}
+
+.chart-v2__artist {
+	margin: 4px 0 0;
+	font-size: 18px;
+	font-weight: 500;
+	color: var(--ink-muted);
+}
+
+.chart-v2__kv-grid {
+	margin-top: 20px;
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 8px 32px;
+}
+
+@media (min-width: 640px) {
+	.chart-v2__kv-grid {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+.chart-v2__kv {
+	border-collapse: collapse;
+	font-size: 15px;
+}
+
+.chart-v2__kv td {
+	padding: 3px 0;
+	vertical-align: top;
+}
+
+.chart-v2__kv td:last-child {
+	padding-left: 16px;
+}
+
+.chart-v2__actions {
+	margin-top: 20px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.chart-v2__format {
+	pointer-events: none;
+}
+
+.chart-v2__background {
+	width: 100%;
+	height: 200px;
+	background-position: 50%;
+	background-repeat: no-repeat;
+	background-size: cover;
+	border: 2px solid var(--panel-strong-border);
+	border-radius: 10px;
+	background-color: var(--well-bg);
+}
+
+.chart-v2__stats {
+	margin-top: 16px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.chart-v2__stat {
+	border-radius: 9999px;
+	border: 3px solid var(--panel-border);
+	background: var(--panel-bg);
+	text-align: center;
+	padding: 6px 20px;
+	font-size: 20px;
+	font-weight: 700;
+}
+
+.chart-v2__stat p {
+	margin: 0;
+}
+
+.chart-v2__scores {
+	margin-top: 28px;
+}
+
+.chart-scores__grade {
+	font-size: 25px;
+	text-shadow: none;
+	padding-top: 0 !important;
+	padding-bottom: 0 !important;
+}
+
+.chart-scores__flag-padding {
+	padding-left: 20px !important;
+}

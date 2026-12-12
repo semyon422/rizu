@@ -1,242 +1,177 @@
 <% local country_codes = require("sea.shared.country_codes") %>
 <% local Icon = require("sea.shared.http.components.Icon") %>
 <% local ActivityTimezones = require("sea.activity.ActivityTimezones") %>
+<% local json = require("web.json") %>
+<%
+	local can_update_gradient = page:canUpdateNameGradient()
+	local color_left_hex = ("#%06x"):format(user.color_left)
+	local color_right_hex = ("#%06x"):format(user.color_right)
+	local avatar_json = json.encode(user.avatar or "")
+	local banner_json = json.encode(user.banner or "")
+%>
 
-<style>
-:root {
-	--gradient-left: #ff6b6b;
-	--gradient-right: #1e90ff;
-}
+<div class="rizu-checker settings-head">
+	<div class="page-container settings-head__inner">
+		<div>
+			<h1 class="settings-title">Settings</h1>
+			<p class="settings-subtitle">Change credentials and statistics in your profile</p>
+		</div>
+		<a class="zzz-btn-secondary" href="/users/<%= user.id %>">View live profile →</a>
+	</div>
+</div>
 
-.user-settings__row {
-	display: flex;
-	align-items: center;
-}
+<div class="page-container settings-wrap">
+	<div class="zzz-panel settings-panel">
+		<div class="zzz-hazard settings-hazard" aria-hidden="true"></div>
 
-.user-settings__row * {
-	margin-right: 1em;
-}
+		<form action="/users/<%= user.id %>/settings" method="post" x-data="{ avatarUrl: <%- avatar_json %>, bannerUrl: <%- banner_json %> }">
+			<section class="settings-section">
+				<h2 class="settings-section__title">Preferences</h2>
+				<p class="settings-section__subtitle">Username, contacts, country and timezone shown on your profile.</p>
 
-.user-settings__row input[type="color"] {
-	width: 3rem;
-	height: 3rem;
-	aspect-ratio: 1;
-	border: none;
-	background: none;
-	cursor: pointer;
-	padding: 0;
-	border-radius: 50%;
-}
-
-.username-preview {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	font-size: 2rem;
-	font-weight: 700;
-	padding: 0.5rem 1rem;
-	margin-bottom: 1rem;
-	width: 100%;
-	overflow-x: auto;
-	border: 1px solid var(--bulma-border);
-	border-radius: 0.5em;
-}
-
-</style>
-
-<div class="centered-form">
-	<div class="form-container">
-		<div class="form">
-			<div class="form border-box">
-				<div class="content">
-					<h1 class="title">User Preferences</h1>
-					<p class="subtitle">Change credentials and statistics in your profile</p>
+				<div class="settings-grid">
+					<div class="zzz-field settings-field">
+						<label class="zzz-label" for="settings-name">Username</label>
+						<input id="settings-name" class="zzz-input" type="text" name="name" maxlength="22" value="<%= user.name %>" required>
+					</div>
+					<div class="zzz-field settings-field">
+						<label class="zzz-label" for="settings-discord">Discord handle</label>
+						<input id="settings-discord" class="zzz-input" type="text" name="discord" placeholder="@username" value="<%= user.discord or "" %>">
+					</div>
+					<div class="zzz-field settings-field">
+						<label class="zzz-label" for="settings-country">Country</label>
+						<select id="settings-country" class="zzz-select" name="country_code">
+							<% for _, v in ipairs(country_codes) do %>
+								<% if v.code == user.country_code then %>
+									<option selected value="<%= v.code %>"><%= v.name %></option>
+								<% else %>
+									<option value="<%= v.code %>"><%= v.name %></option>
+								<% end %>
+							<% end %>
+						</select>
+					</div>
+					<div class="zzz-field settings-field">
+						<label class="zzz-label" for="settings-timezone">Activity timezone</label>
+						<select id="settings-timezone" class="zzz-select" name="activity_timezone">
+							<% for _, tz in ipairs(ActivityTimezones) do %>
+								<% if tz == user.activity_timezone then %>
+									<option selected value="<%= tz:encode() %>">UTC<%= tz %></option>
+								<% else %>
+									<option value="<%= tz:encode() %>">UTC<%= tz %></option>
+								<% end %>
+							<% end %>
+						</select>
+					</div>
 				</div>
-				<form action="/users/<%= user.id %>/settings" method="post">
-					<%
-						local save_button = [[
-						<div class="control">
-							<button class="button is-link">Save</button>
-						</div>
-						]]
 
-						local can_update_gradient = page:canUpdateNameGradient()
-						local color_left_hex = ("#%06x"):format(user.color_left)
-						local color_right_hex = ("#%06x"):format(user.color_right)
-					%>
-					<div class="field">
-						<label class="label">Username</label>
-						<div class="control has-icons-left">
-							<input class="input" type="text" name="name" maxlength="22" value="<%= user.name %>" required>
-							<span class="icon is-small is-left">
-								<%- Icon("user") %>
-							</span>
+				<div class="form-actions" style="margin-top: 20px;">
+					<button class="zzz-btn-primary">Save preferences</button>
+				</div>
+			</section>
+
+			<section class="settings-section">
+				<h2 class="settings-section__title">Profile visuals</h2>
+				<p class="settings-section__subtitle">Enter links to images below</p>
+
+				<div class="settings-visuals">
+					<div>
+						<label class="zzz-label" for="settings-avatar">Link to avatar image</label>
+						<div class="settings-preview-row">
+							<input id="settings-avatar" class="zzz-input" type="text" name="avatar_url" x-model="avatarUrl" value="<%= user.avatar or "" %>" placeholder="https://####.com/image541.png">
+							<img class="settings-avatar-preview" :src="avatarUrl" x-show="avatarUrl" alt="" referrerpolicy="no-referrer">
 						</div>
 					</div>
-					<div class="field">
-						<label class="label">Discord handle</label>
-						<div class="control has-icons-left">
-							<input class="input" type="text" name="discord" placeholder="@username" value="<%= user.discord or "" %>">
-							<span class="icon is-small is-left">
-								<%- Icon("discord") %>
-							</span>
+					<div>
+						<label class="zzz-label" for="settings-banner">Link to banner image</label>
+						<input id="settings-banner" class="zzz-input" type="text" name="banner_url" x-model="bannerUrl" value="<%= user.banner or "" %>" placeholder="https://####.com/image542.png">
+						<img class="settings-banner-preview" style="margin-top: 12px;" :src="bannerUrl" x-show="bannerUrl" alt="" referrerpolicy="no-referrer">
+					</div>
+				</div>
+
+				<div class="form-actions" style="margin-top: 20px;">
+					<button class="zzz-btn-primary">Save visuals</button>
+				</div>
+			</section>
+
+			<section class="settings-section">
+				<h2 class="settings-section__title">Username gradient</h2>
+				<p class="settings-section__subtitle">Make sure it's visible on light and dark theme</p>
+
+				<div class="settings-gradient-wrap">
+					<div <%- not can_update_gradient and "class='content-disabled'" %>>
+						<div class="zzz-field">
+							<label class="zzz-check">
+								<input type="checkbox" name="enable_gradient" <%= user.enable_gradient and "checked" or "" %>>
+								Enable gradient
+							</label>
 						</div>
-					</div>
-					<div class="field">
-						<label class="label">Country</label>
-						<div class="control has-icons-left">
-							<div class="select">
-								<select name="country_code">
-									<% for _, v in ipairs(country_codes) do %>
-										<% if v.code == user.country_code then %>
-											<option selected value="<%= v.code %>"><%= v.name %></option>
-										<% else %>
-											<option value="<%= v.code %>"><%= v.name %></option>
-										<% end %>
-									<% end %>
-								</select>
-							</div>
-							<div class="icon is-small is-left">
-								<%- Icon("globe") %>
-							</div>
+
+						<p class="settings-note">Use <a href="https://oklch.com/#0.724,0.1515,152.76,100">OKLCH</a> color picker, it makes choosing beautiful gradients easier!</p>
+
+						<div class="settings-color-row" style="margin-top: 16px;">
+							<label for="color-left">Left color</label>
+							<input id="color-left" name="color_left" type="color" value="<%= color_left_hex %>">
+							<label for="color-right">Right color</label>
+							<input id="color-right" name="color_right" type="color" value="<%= color_right_hex %>">
 						</div>
-					</div>
-					<div class="field">
-						<label class="label">Activity timezone</label>
-						<div class="control has-icons-left">
-							<div class="select">
-								<select name="activity_timezone">
-									<% for _, tz in ipairs(ActivityTimezones) do %>
-										<% if tz == user.activity_timezone then %>
-											<option selected value="<%= tz:encode() %>">UTC<%= tz %></option>
-										<% else %>
-											<option value="<%= tz:encode() %>">UTC<%= tz %></option>
-										<% end %>
-									<% end %>
-								</select>
-							</div>
-							<div class="icon is-small is-left">
-								<%- Icon("clock") %>
-							</div>
-						</div>
-					</div>
-					<%- save_button %>
-					<div class="separator"></div>
-					<div class="content">
-						<p class="title">Profile visuals</p>
-						<p class="subtitle">Enter links to images below</p>
-					</div>
-					<div class="field">
-						<label class="label">Link to avatar image</label>
-						<div class="control has-icons-left">
-							<input class="input" type="text" name="avatar_url" value="<%= user.avatar or "" %>" placeholder="https://####.com/image541.png">
-							<span class="icon is-small is-left">
-								<%- Icon("link") %>
-							</span>
-						</div>
-					</div>
-					<div class="field">
-						<label class="label">Link to banner image</label>
-						<div class="control has-icons-left">
-							<input class="input" type="text" name="banner_url" value="<%= user.banner or "" %>" placeholder="https://####.com/image542.png">
-							<span class="icon is-small is-left">
-								<%- Icon("link") %>
-							</span>
-						</div>
-					</div>
-					<%- save_button %>
-					<div class="separator"></div>
-					<div class="content">
-						<p class="title">Username gradient</p>
-						<p class="subtitle">Make sure it's visible on light and dark theme</p>
-					</div>
-					<div class="form">
-						<div <%- not can_update_gradient and "class='content-disabled'" %>>
-							<div class="block">
-								<div class="field">
-									<div class="control">
-										<label class="checkbox">
-											<input type="checkbox" name="enable_gradient" <%= user.enable_gradient and "checked" or "" %>>
-											Enable gradient
-										</label>
-									</div>
-								</div>
-							</div>
-							<div class="block">
-								<p>Use <a href="https://oklch.com/#0.724,0.1515,152.76,100">OKLCH</a> color picker, it makes choosing beautiful gradients easier!<p>
-							</div>
-							<div class="block">
-								<div class="user-settings__row">
-									<p>Left color</p>
-									<input id="color-left" name="color_left" type="color" value="<%= color_left_hex %>"></input>
-									<p>Right color</p>
-									<input id="color-right" name="color_right" type="color" value="<%= color_right_hex %>"></input>
+
+						<div class="settings-previews">
+							<div>
+								<p class="settings-preview-label">Preview on light</p>
+								<div class="settings-preview settings-preview--light">
+									<span class="text-clip" style="background: linear-gradient(90deg, var(--gradient-left), var(--gradient-right));"><%= user.name %></span>
 								</div>
 							</div>
 							<div>
-								<div class="has-text-grey">Preview on white</div>
-								<div class="username-preview has-background-light">
-									<span
-										class="text-clip"
-										style="background: linear-gradient(90deg, var(--gradient-left), var(--gradient-right));"
-										id="preview-white">
-										<%= user.name %>
-									</span>
-								</div>
-								<div class="has-text-grey">Preview on dark</div>
-								<div class="username-preview has-background-dark">
-									<span
-										class="text-clip"
-										style="background: linear-gradient(90deg, var(--gradient-left), var(--gradient-right));"
-										id="preview-white">
-										<%= user.name %>
-									</span>
+								<p class="settings-preview-label">Preview on dark</p>
+								<div class="settings-preview settings-preview--dark">
+									<span class="text-clip" style="background: linear-gradient(90deg, var(--gradient-left), var(--gradient-right));"><%= user.name %></span>
 								</div>
 							</div>
-							<%- save_button %>
 						</div>
-						<% if not can_update_gradient then %>
-							<div class="content-disabled-message">
-								<div class="content">
-									<h2>Supporter-only feature</h2>
-									<p>Consider supporting us to access this feature and more.</p>
-								</div>
-							</div>
-						<% end %>
+
+						<div class="form-actions" style="margin-top: 20px;">
+							<button class="zzz-btn-primary">Save username style</button>
+						</div>
 					</div>
-					<div class="separator"></div>
-					<div class="content">
-						<p class="title">Credentials</p>
-						<p class="subtitle">Be sure to change your password from time to time.</p>
-					</div>
-					<div class="buttons">
-						<a class="button is-danger is-light" href="/users/update_email">Change Email</a>
-						<a class="button is-danger is-light" href="/users/update_password">Change Password</a>
-					</div>
-				</form>
-			</div>
-		</div>
-	</div>
-	<% if page:canSeeAdminTools() then %>
-	<div class="form-container">
-		<div class="form">
-			<div class="form border-box">
-				<div class="content">
-					<h1 class="title">Admin tools</h1>
-				</div>
-				<% if page:canBan() then %>
-					<% if user.is_banned then %>
-						<a hx-delete="/users/<%= user.id%>/ban" class="button is-link">Unban</a>
-					<% else %>
-						<a hx-post="/users/<%= user.id%>/ban" class="button is-link">Ban</a>
+					<% if not can_update_gradient then %>
+						<div class="content-disabled-message settings-disabled-message">
+							<h2>Supporter-only feature</h2>
+							<p>Consider supporting us to access this feature and more.</p>
+						</div>
 					<% end %>
-				<% end %>
-				<a href="/users/<%= user.id%>/roles" class="button is-link">Roles</a>
-				<a href="/users/<%= user.id%>/badges" class="button is-link">Badges</a>
+				</div>
+			</section>
+		</form>
+
+		<section class="settings-section">
+			<h2 class="settings-section__title">Credentials</h2>
+			<p class="settings-section__subtitle">Be sure to change your password from time to time.</p>
+
+			<div class="form-actions" style="margin-top: 16px;">
+				<a class="zzz-btn-secondary" href="/users/update_email">Change Email</a>
+				<a class="zzz-btn-secondary" href="/users/update_password">Change Password</a>
 			</div>
-		</div>
+		</section>
+
+		<% if page:canSeeAdminTools() then %>
+			<section class="settings-section">
+				<h2 class="settings-section__title">Admin tools</h2>
+
+				<div class="form-actions" style="margin-top: 16px;">
+					<% if page:canBan() then %>
+						<% if user.is_banned then %>
+							<a hx-delete="/users/<%= user.id %>/ban" class="zzz-btn-secondary">Unban</a>
+						<% else %>
+							<a hx-post="/users/<%= user.id %>/ban" class="zzz-btn-danger">Ban</a>
+						<% end %>
+					<% end %>
+					<a href="/users/<%= user.id %>/roles" class="zzz-btn-secondary">Roles</a>
+					<a href="/users/<%= user.id %>/badges" class="zzz-btn-secondary">Badges</a>
+				</div>
+			</section>
+		<% end %>
 	</div>
-	<% end %>
 </div>
 
 <script>

@@ -211,7 +211,7 @@ function UserResource:getUserSettings(req, res, ctx)
 		return
 	end
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/user_settings.etlua", ctx, true)
 end
 
@@ -225,7 +225,7 @@ function UserResource:getUpdateEmail(req, res, ctx)
 		return
 	end
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
 end
 
@@ -239,7 +239,7 @@ function UserResource:getUpdatePassword(req, res, ctx)
 		return
 	end
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
 end
 
@@ -322,7 +322,7 @@ function UserResource:updateEmail(req, res, ctx)
 	})(body_params))
 
 	if not ok then
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		ctx.update_email_error = err
 		self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
 		return
@@ -334,7 +334,7 @@ function UserResource:updateEmail(req, res, ctx)
 	local user, err = self.users:updateEmail(ctx.session_user, current_password, new_email, ctx.time)
 
 	if not user then
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		ctx.update_email_error = err
 		self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
 		return
@@ -366,7 +366,7 @@ function UserResource:updatePassword(req, res, ctx)
 	local ok, err = validate_update_password(body_params)
 
 	if not ok then
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		ctx.update_password_error = err
 		self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
 		return
@@ -378,7 +378,7 @@ function UserResource:updatePassword(req, res, ctx)
 	local user, err = self.users:updatePassword(ctx.session_user, current_password, new_password, ctx.time)
 
 	if not user then
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		ctx.update_password_error = err
 		self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
 		return

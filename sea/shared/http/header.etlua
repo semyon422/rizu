@@ -1,7 +1,19 @@
 <% local Icon = require("sea.shared.http.components.Icon") %>
 <% local session = session or {} %>
+<% local current_path = canonical_path or "/" %>
+<% local function is_active(prefix) return current_path:sub(1, #prefix) == prefix end %>
+<% local is_admin = not session_user:isAnon() and session_user:hasRole("admin", time) %>
+<% local admin_active = is_active("/leaderboards") or is_active("/difftables") or is_active("/charts") %>
 
-<header class="site-header">
+<header class="site-header" x-data="{
+	mobileOpen: false,
+	setDataTheme(v) {
+		const html = document.querySelector('html')
+		html.setAttribute('data-theme', v)
+		localStorage.setItem('theme', v)
+		document.dispatchEvent(new CustomEvent('themeChanged'))
+	},
+}">
 	<div class="site-header__inner">
 		<a class="site-header__brand" href="/">
 			<img class="site-header__logo" src="/static/images/header-logo.svg" alt="<%= brand.name %> logo" />
@@ -9,13 +21,17 @@
 		</a>
 
 		<nav class="site-header__nav" aria-label="Primary">
-			<a class="site-header__nav-link" href="/rankings">
+			<a class="site-header__nav-link <%= is_active("/download") and "site-header__nav-link--active" or "" %>" href="/download">
+				<%- Icon("download", "site-header__download-icon") %>
+				Download
+			</a>
+			<a class="site-header__nav-link <%= is_active("/rankings") and "site-header__nav-link--active" or "" %>" href="/rankings">
 				Rankings
 			</a>
 
-			<% if not session_user:isAnon() and session_user:hasRole("admin", time) then %>
+			<% if is_admin then %>
 				<div class="site-header__dropdown">
-					<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
+					<button type="button" class="site-header__nav-link <%= admin_active and "site-header__nav-link--active" or "" %>" aria-haspopup="true">
 						Admin
 						<%- Icon("chevron-down", "site-header__chevron") %>
 					</button>
@@ -27,31 +43,24 @@
 				</div>
 			<% end %>
 
-			<a class="site-header__nav-link" href="/wiki">
-				<%- Icon("book") %>
+			<a class="site-header__nav-link <%= is_active("/wiki") and "site-header__nav-link--active" or "" %>" href="/wiki">
+				<%- Icon("book", "site-header__nav-icon") %>
 				Wiki
 			</a>
-			<a class="site-header__nav-link" href="/donate">
+			<a class="site-header__nav-link <%= is_active("/donate") and "site-header__nav-link--active" or "" %>" href="/donate">
 				<%- Icon("heart", "site-header__support-icon") %>
 				Donate
 			</a>
 			<span class="site-header__online">
-				<%- Icon("users") %>
-				<%= players_online %> Players Online
+				<%- Icon("users", "site-header__nav-icon") %>
+				<%= players_online %> Player<%= players_online == 1 and "" or "s" %> Online
 			</span>
 		</nav>
 
 		<div class="site-header__end">
-			<div class="site-header__dropdown" x-data="{
-				setDataTheme(v) {
-					const html = document.querySelector('html')
-					html.setAttribute('data-theme', v)
-					localStorage.setItem('theme', v)
-					document.dispatchEvent(new CustomEvent('themeChanged'))
-				},
-			}">
-				<button type="button" class="site-header__nav-link site-header__dropdown-trigger" aria-haspopup="true">
-					<%- Icon("palette") %>
+			<div class="site-header__dropdown">
+				<button type="button" class="site-header__nav-link" aria-haspopup="true">
+					<%- Icon("palette", "site-header__nav-icon") %>
 					Theme
 					<%- Icon("chevron-down", "site-header__chevron") %>
 				</button>
@@ -86,11 +95,56 @@
 						<% local user_id = session.user_id %>
 						<a class="site-header__menu-item" href="/users/<%= user_id %>">My profile</a>
 						<a class="site-header__menu-item" href="/users/<%= user_id %>/settings">Settings</a>
-						<a class="site-header__menu-item" hx-post="/logout">Log out</a>
+						<a class="site-header__menu-item site-header__menu-item--danger" hx-post="/logout">Log out</a>
 					</div>
 				</div>
 			<% else %>
 				<a hx-boost="false" class="site-header__login" href="/login">Log in</a>
+				<a hx-boost="false" class="site-header__signup" href="/register">Sign up</a>
+			<% end %>
+		</div>
+
+		<button type="button" class="site-header__burger" aria-label="Toggle menu" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
+			<%- Icon("menu") %>
+		</button>
+	</div>
+
+	<div class="site-header__mobile" x-show="mobileOpen" x-cloak>
+		<div class="site-header__mobile-grid">
+			<a class="site-header__mobile-link <%= is_active("/download") and "site-header__mobile-link--active" or "" %>" href="/download">
+				<%- Icon("download", "site-header__download-icon") %> Download
+			</a>
+			<a class="site-header__mobile-link <%= is_active("/rankings") and "site-header__mobile-link--active" or "" %>" href="/rankings">Rankings</a>
+			<a class="site-header__mobile-link <%= is_active("/wiki") and "site-header__mobile-link--active" or "" %>" href="/wiki">
+				<%- Icon("book", "site-header__nav-icon") %> Wiki
+			</a>
+			<a class="site-header__mobile-link <%= is_active("/donate") and "site-header__mobile-link--active" or "" %>" href="/donate">
+				<%- Icon("heart", "site-header__support-icon") %> Donate
+			</a>
+			<% if is_admin then %>
+				<a class="site-header__mobile-link" href="/leaderboards">Leaderboards</a>
+				<a class="site-header__mobile-link" href="/difftables">Difftables</a>
+				<a class="site-header__mobile-link" href="/charts">Charts</a>
+			<% end %>
+		</div>
+
+		<div class="site-header__mobile-section">Theme</div>
+		<div class="site-header__mobile-row">
+			<button type="button" class="zzz-btn-secondary" @click="setDataTheme('light')"><%- Icon("sun") %> Light</button>
+			<button type="button" class="zzz-btn-secondary" @click="setDataTheme('dark')"><%- Icon("moon") %> Dark</button>
+			<button type="button" class="zzz-btn-secondary" @click="setDataTheme('system')"><%- Icon("monitor") %> OS Default</button>
+		</div>
+
+		<div class="site-header__mobile-section">Account</div>
+		<div class="site-header__mobile-row">
+			<% if session.user_id then %>
+				<% local user_id = session.user_id %>
+				<a class="zzz-btn-secondary" href="/users/<%= user_id %>">My profile</a>
+				<a class="zzz-btn-secondary" href="/users/<%= user_id %>/settings">Settings</a>
+				<a class="zzz-btn-secondary" hx-post="/logout">Log out</a>
+			<% else %>
+				<a hx-boost="false" class="zzz-btn-secondary" href="/login">Log in</a>
+				<a hx-boost="false" class="zzz-btn-primary" href="/register">Sign up</a>
 			<% end %>
 		</div>
 	</div>

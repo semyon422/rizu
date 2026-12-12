@@ -3,10 +3,11 @@
 	text-align: center;
 	border-collapse: separate;
 	border-spacing: 0 4px;
+	font-variant-numeric: tabular-nums;
 }
 
 .ranking-table td {
-	background-color: var(--bulma-background);
+	background-color: var(--panel-bg);
 	vertical-align: middle;
 	white-space: nowrap;
 	overflow: hidden;
@@ -17,8 +18,8 @@
 	padding-right: 5px;
 }
 
-.ranking-table tr.has-text:hover td {
-	background-color: var(--bulma-border);
+.ranking-table tbody tr:hover td {
+	background-color: var(--well-bg);
 }
 
 .ranking-table td:first-child {

@@ -69,13 +69,14 @@
 		local gauge_circumference = 2 * math.pi * 44
 		local gauge_max = gauge_circumference * 0.78
 		local gauge_filled = gauge_max * norm_accuracy_pct / 100
-		local gauge_color = norm_accuracy_pct >= 80 and "#96d323" or norm_accuracy_pct >= 70 and "#f5b82e" or "#38bdf8"
+		local gauge_color = norm_accuracy_pct >= 80 and "#9ee024" or norm_accuracy_pct >= 70 and "#f5b82e" or "#38bdf8"
 
 	%>
 
 	<div class="profile-v2__wrap">
 		<div class="profile-v2__grid">
 			<aside class="profile-v2__panel">
+				<div class="zzz-hazard profile-v2__hazard" aria-hidden="true"></div>
 				<div class="profile-v2__sidebar-main">
 					<div class="profile-v2__avatar" x-data="{ avatar_failed: false }">
 						<img src="<%= avatar_url %>" alt="<%= user.name %>" referrerpolicy="no-referrer" x-show="!avatar_failed" @error="avatar_failed = true">
@@ -116,7 +117,7 @@
 							<%- Icon("copy", nil, [[x-show="!copied"]]) %>
 							<%- Icon("check", nil, [[x-show="copied" x-cloak]]) %>
 							<span x-show="!copied">Copy Discord</span>
-							<span x-show="copied" x-cloak>Copied</span>
+							<span x-show="copied" x-cloak>Copied <span x-text="discord"></span></span>
 						</button>
 					<% end %>
 
@@ -152,8 +153,8 @@
 						<div class="profile-v2__summary-left">
 							<div class="profile-v2__gauge" role="img" aria-label="Accuracy <%= ("%.2f%%"):format(norm_accuracy_pct) %>">
 								<svg viewBox="0 0 112 112" aria-hidden="true">
-									<circle cx="56" cy="56" r="44" fill="none" class="profile-v2__gauge-track" stroke-width="9" stroke-linecap="round" stroke-dasharray="<%= ("%.1f %.1f"):format(gauge_max, gauge_circumference) %>" />
-									<circle cx="56" cy="56" r="44" fill="none" stroke="<%= gauge_color %>" stroke-width="9" stroke-linecap="round" stroke-dasharray="<%= ("%.1f %.1f"):format(gauge_filled, gauge_circumference) %>" />
+									<circle cx="56" cy="56" r="44" fill="none" class="profile-v2__gauge-track" stroke-width="9" stroke-linecap="butt" stroke-dasharray="<%= ("%.1f %.1f"):format(gauge_max, gauge_circumference) %>" />
+									<circle cx="56" cy="56" r="44" fill="none" stroke="<%= gauge_color %>" stroke-width="9" stroke-linecap="butt" stroke-dasharray="<%= ("%.1f %.1f"):format(gauge_filled, gauge_circumference) %>" />
 								</svg>
 								<div class="profile-v2__gauge-center">
 									<span class="profile-v2__gauge-value"><%= ("%.2f%%"):format(norm_accuracy_pct) %></span>
@@ -320,6 +321,10 @@
 							<div class="profile-v2__scores">
 								<% for i, v in ipairs(scores) do %>
 									<div class="profile-v2__score" data-grade="<%= v.grade %>" x-show="<%= i %> <= limit" <%= i > 5 and "x-cloak" or "" %>>
+										<div class="profile-v2__score-grade">
+											<span class="profile-v2__score-grade-value"><%= v.rating %></span>
+											<span class="profile-v2__score-grade-sub"><%= v.inputmode or "" %><% if v.inputmode then %> · <% end %><%= v.rating_postfix %></span>
+										</div>
 										<div class="profile-v2__score-main">
 											<div class="profile-v2__score-titles">
 												<span class="profile-v2__score-title"><%= v.title or v.song_name %></span>
@@ -343,9 +348,6 @@
 											<div class="profile-v2__score-accbox">
 												<div class="profile-v2__score-acc"><%= ("%.2f%%"):format(v.norm_accuracy * 100) %></div>
 												<div class="profile-v2__score-time"><%= v.time_since %></div>
-											</div>
-											<div class="profile-v2__score-rating">
-												<span class="profile-v2__score-rating-value"><%= v.rating %></span><span class="profile-v2__score-rating-unit"><%= v.rating_postfix %></span>
 											</div>
 										</div>
 									</div>

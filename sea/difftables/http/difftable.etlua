@@ -1,15 +1,24 @@
 <% local Username = require("sea.shared.http.components.Username") %>
 
-Difftable: <%= difftable.name %> (<%= difftable.symbol %>)
-<br>
-<a href="/difftables/<%= difftable.id %>/edit">Edit</a>
-<br>
-Description: <%= difftable.description %>
+<div class="page-head">
+	<h1 class="page-title"><%= difftable.name %> (<%= difftable.symbol %>)</h1>
+</div>
 
-<br>
-Charts
+<div class="toolbar">
+	<div class="toolbar__group">
+		<p class="detail-line">Difftable: <%= difftable.name %> (<%= difftable.symbol %>)</p>
+	</div>
+	<div class="toolbar__group">
+		<a class="zzz-btn-secondary" href="/difftables/<%= difftable.id %>/edit">Edit</a>
+	</div>
+</div>
 
-<table class="table">
+<p class="detail-line">Description: <%= difftable.description %></p>
+
+<h2 class="section-title">Charts</h2>
+
+<div class="zzz-panel table-panel">
+	<table class="data-table">
 	<tr>
 		<th>Title</th>
 		<th>Level</th>
@@ -26,4 +35,5 @@ Charts
 			<td><%= os.date("!%Y.%m.%d %H:%M:%S", dt_cm.updated_at) %></td>
 		</tr>
 	<% end %>
-</table>
+	</table>
+</div>

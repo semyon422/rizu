@@ -1,38 +1,46 @@
 <% local Icon = require("sea.shared.http.components.Icon") %>
-<div class="centered-form">
-	<div class="form-container">
-		<div class="form">
-			<div class="form border-box">
-				<div class="content">
-					<h1 class="title">Change Email</h1>
+
+<section class="auth-v2">
+	<div class="auth-v2__panel">
+		<div class="zzz-hazard auth-v2__hazard" aria-hidden="true"></div>
+		<div class="auth-v2__body">
+			<h1 class="auth-v2__title">Change Email</h1>
+
+			<form class="auth-v2__form" action="/users/update_email" method="post" x-data="{showPassword: false}">
+				<div class="auth-v2__field">
+					<label class="auth-v2__label" for="auth-new-email">New Email</label>
+					<div class="auth-v2__control">
+						<span class="auth-v2__icon"><%- Icon("at-sign") %></span>
+						<input id="auth-new-email" class="auth-v2__input" type="email" name="new_email" autocomplete="email" placeholder="player@rizu.su" required>
+					</div>
 				</div>
-				<form action="/users/update_email" method="post">
-					<div class="field">
-						<label class="label">Current Password</label>
-						<div class="control has-icons-left">
-							<input class="input" type="password" name="current_password" required>
-							<span class="icon is-small is-left">
-								<%- Icon("key") %>
-							</span>
-						</div>
+
+				<div class="auth-v2__field">
+					<label class="auth-v2__label" for="auth-current-password">Current Password</label>
+					<div class="auth-v2__control">
+						<span class="auth-v2__icon"><%- Icon("key") %></span>
+						<input id="auth-current-password" class="auth-v2__input" type="password" name="current_password" autocomplete="current-password" placeholder="••••••" required :type="showPassword ? 'text' : 'password'">
+						<button type="button" class="auth-v2__eye-button" aria-label="Show password" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
+							<span x-show="!showPassword"><%- Icon("eye") %></span>
+							<span x-show="showPassword" x-cloak><%- Icon("eye-off") %></span>
+						</button>
 					</div>
-					<div class="field">
-						<label class="label">New Email</label>
-						<div class="control has-icons-left">
-							<input class="input" type="email" name="new_email" required>
-							<span class="icon is-small is-left">
-								<%- Icon("at-sign") %>
-							</span>
-						</div>
+				</div>
+
+				<div class="auth-v2__helpers">
+					<div>
+						<a class="auth-v2__link" hx-boost="false" href="/users/<%= session_user.id %>/settings">Back to settings</a>
 					</div>
-					<div class="control">
-						<button class="button is-link">Change</button>
+				</div>
+
+				<button class="auth-v2__submit">Change</button>
+
+				<% if update_email_error then %>
+					<div class="auth-v2__errors" role="alert">
+						<p><%= update_email_error %></p>
 					</div>
-					<% if update_email_error then %>
-						<p class="help is-danger"><%= update_email_error %></p>
-					<% end %>
-				</form>
-			</div>
+				<% end %>
+			</form>
 		</div>
 	</div>
-</div>
+</section>

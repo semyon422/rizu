@@ -6,7 +6,7 @@
 			<div class="welcome-v2__hero-text">
 				<h1 class="welcome-v2__sr-only"><%= brand.name %> — Rhythm Game, Competitive Server, Modding Platform</h1>
 				<img class="welcome-v2__logo" src="/static/images/home/rizu.svg" alt="" />
-				<p class="welcome-v2__tagline">Rhythm Game · Competitive Server · Modding Platform</p>
+				<p class="welcome-v2__tagline">Any-Key Rhythm Game · Competitive Server · Lua Modding</p>
 				<div class="welcome-v2__hero-actions">
 					<a class="welcome-v2__btn welcome-v2__btn--primary" href="/download">
 						<%- Icon("download") %>
@@ -34,10 +34,10 @@
 
 			<div class="welcome-v2__marquee" aria-hidden="true">
 				<div class="welcome-v2__marquee-track">
-					<% local marquee_items = {"AnyK to AnyK modifiers", "osu! skins supported", "Multi-leaderboard rankings", "Lua plugin system", "osu!mania · Etterna · Quaver · LR2 scoring"} %>
-					<% for _ = 1, 2 do %>
+					<% local marquee_items = {"AnyK to AnyK modifiers", "osu! skins supported", "BMS tables & multi-leaderboard rankings", "Lua plugin system", "osu!mania · Etterna · Quaver · LR2 scoring"} %>
+					<% for _ = 1, 4 do %>
 						<% for _, item in ipairs(marquee_items) do %>
-							<span class="welcome-v2__marquee-item"><span><%= item %></span></span>
+							<span class="welcome-v2__marquee-item"><span><%= item %></span><span class="welcome-v2__marquee-sep" aria-hidden="true">◆</span></span>
 						<% end %>
 					<% end %>
 				</div>
@@ -47,8 +47,10 @@
 
 	<div id="welcome-showcase" class="welcome-v2__wrap">
 		<section class="welcome-v2__features">
+			<% local feature_index = 0 %>
 			<% local function Feature(title, description, light, dark, action_label, action_href) %>
-				<div class="welcome-v2__feature">
+				<% feature_index = feature_index + 1 %>
+				<div class="welcome-v2__feature<%= feature_index % 2 == 0 and " welcome-v2__feature--flipped" or "" %>">
 					<div class="welcome-v2__feature-text">
 						<h2 class="welcome-v2__section-title"><%= title %></h2>
 						<p><%= description %></p>
@@ -100,7 +102,9 @@
 				"Use any popular scoring system",
 				"No need to get used to a new scoring system, just use the one you are most comfortable with.",
 				"scoring.svg",
-				"scoring-dark.svg")
+				"scoring-dark.svg",
+				"View Rules & ENPS",
+				"/wiki")
 			%>
 
 			<% Feature(
@@ -118,7 +122,7 @@
 			%>
 		</section>
 
-		<section>
+		<section class="welcome-v2__feature-list">
 			<h2 class="welcome-v2__section-title">Full list of features</h2>
 
 			<% local groups = {
@@ -180,14 +184,16 @@
 				{title = "Universal game for everything", body = "We are on a mission to create a platform where everyone feels comfortable and can play anything they want. We love giving players freedom and we won't ever restrict them."},
 			} %>
 			<% for _, block in ipairs(highlights) do %>
-				<div class="welcome-v2__highlight">
-					<h2 class="welcome-v2__section-title"><%= block.title %></h2>
+				<div class="welcome-v2__highlight zzz-panel">
+					<h2 class="welcome-v2__highlight-title"><%= block.title %></h2>
 					<p><%= block.body %></p>
 				</div>
 			<% end %>
 		</section>
 
-		<section class="welcome-v2__cta">
+		<section class="welcome-v2__cta zzz-panel">
+			<div class="zzz-hazard welcome-v2__cta-hazard" aria-hidden="true"></div>
+			<div class="welcome-v2__cta-inner">
 			<h2 class="welcome-v2__section-title">What are you waiting for? Download the game now and join our Discord server!</h2>
 			<div class="welcome-v2__cta-actions">
 				<a class="welcome-v2__btn welcome-v2__btn--primary" href="/download">
@@ -198,6 +204,7 @@
 					<%- Icon("discord") %>
 					<span>Our Discord server</span>
 				</a>
+			</div>
 			</div>
 		</section>
 	</div>

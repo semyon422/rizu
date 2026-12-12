@@ -30,19 +30,19 @@
 	local shots = {
 		{
 			id = "song_select",
-			label = "01. Song Select",
+			label = "Song Select",
 			src = "/static/images/download/song_select.avif",
 			alt = "RIZU song selection screen showing Nhelv chart and leaderboard",
 		},
 		{
 			id = "gameplay",
-			label = "02. Gameplay",
+			label = "Gameplay",
 			src = "/static/images/download/gameplay.webp",
 			alt = "RIZU active gameplay playfield with custom skin and falling notes",
 		},
 		{
 			id = "result",
-			label = "03. Result Screen",
+			label = "Result Screen",
 			src = "/static/images/download/result.avif",
 			alt = "RIZU result screen displaying 99.48% accuracy, MSD rating, and hit distribution",
 		},
@@ -68,8 +68,7 @@
 				<p class="download-v2__subtitle">Follow the steps below to unpack and launch the game. No separate installer or extra libraries required.</p>
 
 				<div class="download-v2__os-switcher">
-					<div class="download-v2__os-label" id="download-os-label">Choose operating system</div>
-					<div class="download-v2__tabs" role="tablist" aria-labelledby="download-os-label" aria-label="Operating system builds">
+					<div class="download-v2__tabs" role="tablist" aria-label="Operating system builds">
 						<% for i, build in ipairs(builds) do %>
 							<button
 								type="button"
@@ -165,7 +164,7 @@
 				%>
 				<% for _ = 1, 4 do %>
 					<% for _, item in ipairs(marquee_items) do %>
-						<span class="download-v2__marquee-item"><span><%= item %></span></span>
+						<span class="download-v2__marquee-item"><span><%= item %></span><span class="download-v2__marquee-sep" aria-hidden="true">◆</span></span>
 					<% end %>
 				<% end %>
 			</div>
@@ -176,7 +175,7 @@
 		<section>
 			<h2 class="download-v2__section-title">Installation Steps</h2>
 
-			<div class="download-v2__steps">
+			<div class="download-v2__steps zzz-panel">
 				<%
 					local steps = {
 						{
@@ -200,7 +199,7 @@
 					}
 				%>
 				<% for _, step in ipairs(steps) do %>
-					<div>
+					<div class="download-v2__step">
 						<p class="download-v2__step-eyebrow <%= step.eyebrow_class %>"><%= step.eyebrow %></p>
 						<h3 class="download-v2__step-title"><%= step.title %></h3>
 						<p class="download-v2__step-body"><%= step.body %></p>
@@ -214,10 +213,7 @@
 						<div class="download-v2__row-main">
 							<span class="download-v2__row-icon"><%- PlatformIcon(build.id) %></span>
 							<div>
-								<div class="download-v2__row-name-line">
-									<span class="download-v2__row-name"><%= build.name %></span>
-									<span class="download-v2__row-selected" data-download-selected-marker<%= build.id ~= "windows" and " hidden" or "" %>>· Selected</span>
-								</div>
+								<span class="download-v2__row-name"><%= build.name %></span>
 								<p class="download-v2__row-desc">
 									<% if build.id == "windows" then %>
 										Run <code>game-win64</code> (or <code>game-win64.bat</code>)
@@ -231,17 +227,6 @@
 						</div>
 
 						<div class="download-v2__row-actions">
-							<% if build.id == "macos" then %>
-								<button
-									type="button"
-									class="download-v2__small-btn download-v2__small-btn--copy"
-									id="download-copy-mac"
-									data-copy-command="xattr -cr <%= brand.macos_app %>"
-								>
-									<span class="download-v2__small-btn-state" id="download-copy-default"><%- Icon("copy") %><span>Copy command</span></span>
-									<span class="download-v2__small-btn-state" id="download-copy-done" hidden><%- Icon("check") %><span>Copied command</span></span>
-								</button>
-							<% end %>
 							<a class="download-v2__small-btn" href="<%= build.url %>" target="_blank" rel="noreferrer">
 								<%- Icon("download") %>
 								<span><%= build.archive %></span>
@@ -256,7 +241,7 @@
 			<h2 class="download-v2__section-title">After downloading</h2>
 			<p class="download-v2__after-intro">You can find step-by-step instructions for importing songs, mounting osu! folders, and adding skins in our Wiki.</p>
 
-			<div class="download-v2__cards">
+			<div class="download-v2__guides zzz-panel">
 				<%
 					local guides = {
 						{
@@ -265,14 +250,9 @@
 							desc = "Import .osz, BMS, o2jam, and StepMania packs.",
 						},
 						{
-							href = "/wiki/en-us/osu_connect",
-							title = "Connecting from osu!",
-							desc = "Mount your Songs directory with zero duplicate files.",
-						},
-						{
 							href = "/wiki/en-us/adding_skins",
 							title = "Adding skins",
-							desc = "Drop osu!mania skins directly into userdata/skins.",
+							desc = "Drop osu!mania skins directly into userdata/dlc/skins_osu.",
 						},
 						{
 							href = "/wiki/en-us/help_center",
@@ -282,12 +262,12 @@
 					}
 				%>
 				<% for _, guide in ipairs(guides) do %>
-					<a class="download-v2__card" href="<%= guide.href %>">
-						<span class="download-v2__card-head">
-							<span class="download-v2__card-title"><%= guide.title %></span>
-							<span class="download-v2__card-arrow"><%- Icon("arrow-right") %></span>
+					<a class="download-v2__guide" href="<%= guide.href %>">
+						<span class="download-v2__guide-text">
+							<span class="download-v2__guide-title"><%= guide.title %></span>
+							<span class="download-v2__guide-desc"><%= guide.desc %></span>
 						</span>
-						<p class="download-v2__card-desc"><%= guide.desc %></p>
+						<span class="download-v2__guide-arrow"><%- Icon("arrow-right") %></span>
 					</a>
 				<% end %>
 			</div>
@@ -325,10 +305,6 @@
 						}
 					}
 				});
-				root.querySelectorAll("[data-download-row]").forEach(function (row) {
-					var marker = row.querySelector("[data-download-selected-marker]");
-					if (marker) marker.hidden = row.getAttribute("data-os") !== os;
-				});
 				feedback.hidden = true;
 				feedbackText.textContent = "";
 			}
@@ -361,24 +337,6 @@
 					mainImage.setAttribute("src", thumb.getAttribute("data-src"));
 				});
 			});
-
-			var copyButton = root.querySelector("#download-copy-mac");
-			if (copyButton) {
-				copyButton.addEventListener("click", function () {
-					try {
-						var result = navigator.clipboard && navigator.clipboard.writeText(copyButton.getAttribute("data-copy-command"));
-						if (result && result.catch) result.catch(function () {});
-					} catch (e) {
-						// Clipboard may be restricted in sandboxed iframes
-					}
-					root.querySelector("#download-copy-default").hidden = true;
-					root.querySelector("#download-copy-done").hidden = false;
-					setTimeout(function () {
-						root.querySelector("#download-copy-default").hidden = false;
-						root.querySelector("#download-copy-done").hidden = true;
-					}, 1800);
-				});
-			}
 
 			var detected = detectPlatform();
 			var detectedTab = root.querySelector('[data-download-os-tab][data-os="' + detected + '"]');

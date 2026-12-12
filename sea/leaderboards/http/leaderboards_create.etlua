@@ -1,22 +1,12 @@
-<div class="section">
+<div class="admin-form-wrap">
+	<form class="zzz-panel admin-form" action="/leaderboards/create" method="post">
+		<h1 class="admin-form__title">Create leaderboard</h1>
 
-<div class="columns">
-	<div class="column"></div>
-	<div class="column">
-		<form action="/leaderboards/create" method="post">
-			<h3 class="title is-3">Create leaderboard</h3>
+		<%- view:render("sea/leaderboards/http/leaderboard_form_fields.etlua") %>
 
-			<%- view:render("sea/leaderboards/http/leaderboard_form_fields.etlua") %>
-
-			<div class="field">
-				<div class="control">
-					<button class="button is-link">Create</button>
-				</div>
-				<%- view:render("sea/shared/http/field_errors.etlua") %>
-			</div>
-		</form>
-	</div>
-	<div class="column"></div>
-</div>
-
+		<div class="zzz-field">
+			<button class="zzz-btn-primary">Create</button>
+			<%- view:render("sea/shared/http/field_errors.etlua") %>
+		</div>
+	</form>
 </div>

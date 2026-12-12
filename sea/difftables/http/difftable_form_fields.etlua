@@ -1,29 +1,29 @@
 <% local difftable = difftable or {} %>
 
-<div class="field">
-	<label class="label">Name</label>
-	<div class="control">
-		<input class="input" type="text" name="name" required value="<%= difftable.name or "" %>">
+<div class="zzz-field">
+	<label class="zzz-label">Name</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="name" required value="<%= difftable.name or "" %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Symbol</label>
-	<div class="control">
-		<input class="input" type="text" name="symbol" required value="<%= difftable.symbol or "" %>">
+<div class="zzz-field">
+	<label class="zzz-label">Symbol</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="symbol" required value="<%= difftable.symbol or "" %>">
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Description</label>
-	<div class="control">
-		<textarea class="textarea" name="description"><%= difftable.description or "" %></textarea>
+<div class="zzz-field">
+	<label class="zzz-label">Description</label>
+	<div class="zzz-control">
+		<textarea class="zzz-textarea" name="description"><%= difftable.description or "" %></textarea>
 	</div>
 </div>
 
-<div class="field">
-	<label class="label">Tag (optional)</label>
-	<div class="control">
-		<input class="input" type="text" name="tag" required value="<%= difftable.tag or "" %>">
+<div class="zzz-field">
+	<label class="zzz-label">Tag (optional)</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="text" name="tag" required value="<%= difftable.tag or "" %>">
 	</div>
 </div>

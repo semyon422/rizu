@@ -1,24 +1,24 @@
-/* Login/register V2 (website_design AuthView) — scoped under .auth-v2, no Bulma. */
+/* Login/register V2 (website_design AuthView) — scoped under .auth-v2. */
 
 .auth-v2 {
-	--a-checker-a: rgba(24, 22, 34, 0.03);
+	--a-checker-a: rgba(24, 22, 34, 0.04);
 	--a-checker-b: transparent;
 	--a-panel-bg: #ffffff;
-	--a-panel-border: #d5d9e2;
+	--a-panel-border: #ccd2de;
 	--a-panel-shadow: rgba(24, 22, 34, 0.08);
 	--a-text: #181622;
 	--a-label: #181622;
-	--a-muted: #5b566d;
+	--a-muted: #504b63;
 	--a-link: #0284c7;
-	--a-input-border: #d5d9e2;
-	--a-input-bg: #f7f8fb;
+	--a-input-border: #ccd2de;
+	--a-input-bg: #eceef3;
 	--a-input-text: #181622;
 	--a-placeholder: #867f9c;
 	--a-icon: #6e6882;
-	--a-focus: #8ec91d;
+	--a-focus: #9ee024;
 	--a-terms-text: #4b465c;
-	--a-error: #e6534b;
-	--a-accent-bright: #96d323;
+	--a-error: #e11d48;
+	--a-accent-bright: #9ee024;
 
 	flex-grow: 1;
 	display: flex;
@@ -45,42 +45,43 @@
 }
 
 html[data-theme="dark"] .auth-v2 {
-	--a-checker-a: #1e1b29;
-	--a-checker-b: #191622;
-	--a-panel-bg: #23202e;
-	--a-panel-border: #3a354b;
+	--a-checker-a: #15131e;
+	--a-checker-b: #0f0e16;
+	--a-panel-bg: #181623;
+	--a-panel-border: transparent;
 	--a-panel-shadow: rgba(8, 7, 14, 0.45);
 	--a-text: #ffffff;
 	--a-label: #e5e2f0;
 	--a-muted: #aba5bd;
 	--a-link: #38bdf8;
-	--a-input-border: #342f44;
-	--a-input-bg: #191622;
+	--a-input-border: #211e2f;
+	--a-input-bg: #12101a;
 	--a-input-text: #ffffff;
 	--a-placeholder: #6e6882;
 	--a-icon: #867f9c;
-	--a-focus: #96d323;
+	--a-focus: #9ee024;
 	--a-terms-text: #c4bed6;
+	--a-error: #ff4d5e;
 }
 
 @media (prefers-color-scheme: dark) {
 	html[data-theme="system"] .auth-v2,
 	html:not([data-theme]) .auth-v2 {
-		--a-checker-a: #1e1b29;
-		--a-checker-b: #191622;
-		--a-panel-bg: #23202e;
-		--a-panel-border: #3a354b;
+		--a-checker-a: #15131e;
+		--a-checker-b: #0f0e16;
+		--a-panel-bg: #181623;
+		--a-panel-border: transparent;
 		--a-panel-shadow: rgba(8, 7, 14, 0.45);
 		--a-text: #ffffff;
 		--a-label: #e5e2f0;
 		--a-muted: #aba5bd;
 		--a-link: #38bdf8;
-		--a-input-border: #342f44;
-		--a-input-bg: #191622;
+		--a-input-border: #211e2f;
+		--a-input-bg: #12101a;
 		--a-input-text: #ffffff;
 		--a-placeholder: #6e6882;
 		--a-icon: #867f9c;
-		--a-focus: #96d323;
+		--a-focus: #9ee024;
 		--a-terms-text: #c4bed6;
 	}
 }
@@ -99,28 +100,65 @@ html[data-theme="dark"] .auth-v2 {
 
 .auth-v2__panel {
 	width: 100%;
-	max-width: 420px;
-	padding: 28px;
-	border: 1px solid var(--a-panel-border);
+	max-width: 440px;
+	overflow: hidden;
+	border: 1.5px solid var(--panel-border);
 	border-radius: 10px;
 	background: var(--a-panel-bg);
-	box-shadow: 0 8px 24px -6px var(--a-panel-shadow);
+}
+
+html[data-theme="dark"] .auth-v2__panel {
+	border-width: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .auth-v2__panel,
+	html:not([data-theme]) .auth-v2__panel {
+		border-width: 0;
+	}
+}
+
+.auth-v2__hazard {
+	height: 10px;
+	border-bottom: 1.5px solid var(--panel-border);
+}
+
+html[data-theme="dark"] .auth-v2__hazard {
+	border-bottom: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .auth-v2__hazard,
+	html:not([data-theme]) .auth-v2__hazard {
+		border-bottom: 0;
+	}
+}
+
+.auth-v2__body {
+	padding: 24px;
 }
 
 @media (min-width: 640px) {
-	.auth-v2__panel {
-		padding: 32px;
+	.auth-v2__body {
+		padding: 28px;
 	}
 }
 
 .auth-v2__title {
 	margin: 0;
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 30px;
-	font-weight: 900;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 24px;
+	font-weight: 400;
 	letter-spacing: -0.025em;
 	text-align: center;
 	color: var(--a-text);
+}
+
+@media (min-width: 640px) {
+	.auth-v2__title {
+		font-size: 30px;
+	}
 }
 
 .auth-v2__form {
@@ -164,7 +202,7 @@ html[data-theme="dark"] .auth-v2 {
 .auth-v2__input {
 	width: 100%;
 	padding: 10px 40px;
-	border: 1px solid var(--a-input-border);
+	border: 1.5px solid var(--a-input-border);
 	border-radius: 8px;
 	background: var(--a-input-bg);
 	color: var(--a-input-text);
@@ -180,7 +218,30 @@ html[data-theme="dark"] .auth-v2 {
 
 .auth-v2__input:focus {
 	border-color: var(--a-focus);
+	background: var(--a-panel-bg);
 	outline: none;
+}
+
+html[data-theme="dark"] .auth-v2__input {
+	border-width: 0;
+}
+
+html[data-theme="dark"] .auth-v2__input:focus {
+	background: #1e1b2c;
+	box-shadow: 0 0 0 2px var(--a-focus);
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .auth-v2__input,
+	html:not([data-theme]) .auth-v2__input {
+		border-width: 0;
+	}
+
+	html[data-theme="system"] .auth-v2__input:focus,
+	html:not([data-theme]) .auth-v2__input:focus {
+		background: #1e1b2c;
+		box-shadow: 0 0 0 2px var(--a-focus);
+	}
 }
 
 .auth-v2__eye-button {
@@ -222,7 +283,7 @@ html[data-theme="dark"] .auth-v2 {
 	height: 16px;
 	flex-shrink: 0;
 	margin: 0;
-	accent-color: #8ec91d;
+	accent-color: #9ee024;
 }
 
 .auth-v2__link {
@@ -248,22 +309,32 @@ html[data-theme="dark"] .auth-v2 {
 .auth-v2__submit {
 	margin-top: 8px;
 	width: 100%;
-	padding: 10px 20px;
-	border: 0;
-	border-radius: 8px;
-	background-color: #8ec91d;
-	background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-	background-size: 14px 14px;
+	padding: 14px 20px;
+	border-radius: 12px;
+	background-color: #9ee024;
+	background-image: radial-gradient(rgba(20, 18, 28, 0.08) 1.2px, transparent 1.2px);
+	background-size: 12px 12px;
 	color: #14121c;
-	font-family: "Zen Maru Gothic", sans-serif;
-	font-size: 16px;
-	font-weight: 900;
+	font-family: "Russo One", sans-serif;
+	font-synthesis-weight: none;
+	font-size: 14px;
+	font-weight: 400;
 	cursor: pointer;
-	transition: background-color 0.15s ease;
+	transition: background-color 120ms ease;
 }
 
 .auth-v2__submit:hover {
-	background-color: #9cd827;
+	background-color: #b0ef35;
+}
+html[data-theme="dark"] .auth-v2__submit {
+	border-width: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .auth-v2__submit,
+	html:not([data-theme]) .auth-v2__submit {
+		border-width: 0;
+	}
 }
 
 .auth-v2__errors {
@@ -271,7 +342,7 @@ html[data-theme="dark"] .auth-v2 {
 	flex-direction: column;
 	gap: 2px;
 	font-size: 14px;
-	font-weight: 500;
+	font-weight: 700;
 	color: var(--a-error);
 }
 

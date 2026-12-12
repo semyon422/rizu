@@ -1,32 +1,21 @@
 <% local badge_list = require("sea.access.user_badge_list") %>
 <% local Icon = require("sea.shared.http.components.Icon") %>
 
-<section class="hero">
-	<div class="hero-body">
-		<p class="title">User badges</p>
-		<p class="subtitle"><%= user.name %></p>
+<div class="page-head">
+	<h1 class="page-title">User badges</h1>
+	<p class="page-subtitle"><%= user.name %></p>
+</div>
+
+<form class="toolbar" action="/users/<%= user.id %>/badges" method="post">
+	<div class="toolbar__group">
+		<input class="zzz-input" style="max-width: 320px;" name="badge" type="text" placeholder="Badge enum string id">
+		<button class="zzz-btn-primary">Add</button>
 	</div>
-</section>
+	<div class="toolbar__group"></div>
+</form>
 
-<nav class="level">
-	<form action="/users/<%= user.id %>/badges" method="post">
-		<div class="level-left">
-			<div class="level-item">
-				<div class="control has-icons-left has-icons-right">
-				<input class="input" name="badge" type="text" placeholder="Badge enum string id">
-				<span class="icon is-small is-left">
-					<%- Icon("id-card") %>
-				</span>
-				</div>
-			</div>
-			<div class="level-item"><button class="button is-success">Add</button></div>
-		</div>
-		<div class="level-right">
-		</div>
-	</form>
-</nav>
-
-<table class="table is-fullwidth is-striped">
+<div class="zzz-panel table-panel">
+	<table class="data-table">
 	<thead>
 		<th>ID</th>
 		<th>Name</th>
@@ -44,4 +33,5 @@
 			</tr>
 		<% end %>
 	</tbody>
-</table>
+	</table>
+</div>

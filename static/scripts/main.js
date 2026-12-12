@@ -14,8 +14,8 @@ function getAppDialog() {
 	dialog.innerHTML = "<h2 id=\"app-dialog-title\" class=\"app-dialog__title\"></h2>"
 		+ "<div class=\"app-dialog__body\"></div>"
 		+ "<div class=\"app-dialog__actions\">"
-		+ "<button type=\"button\" class=\"button app-dialog__cancel\">Cancel</button>"
-		+ "<button type=\"button\" class=\"button app-dialog__confirm\">OK</button>"
+		+ "<button type=\"button\" class=\"app-dialog__cancel\">Cancel</button>"
+		+ "<button type=\"button\" class=\"app-dialog__confirm\">OK</button>"
 		+ "</div>"
 	document.body.appendChild(dialog)
 
@@ -59,7 +59,7 @@ function showAppDialog(options) {
 
 	var confirmButton = dialog.querySelector(".app-dialog__confirm")
 	confirmButton.textContent = options.confirmText || "OK"
-	confirmButton.className = "button app-dialog__confirm " + (options.danger ? "is-danger" : "is-primary")
+	confirmButton.className = "app-dialog__confirm" + (options.danger ? " app-dialog__confirm--danger" : "")
 	dialog.querySelector(".app-dialog__cancel").style.display = options.showCancel ? "" : "none"
 
 	dialog.returnValue = ""

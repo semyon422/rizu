@@ -7,6 +7,8 @@ function onSubmit(token) {
 
 <section class="auth-v2">
 	<div class="auth-v2__panel">
+		<div class="zzz-hazard auth-v2__hazard" aria-hidden="true"></div>
+		<div class="auth-v2__body">
 		<h1 class="auth-v2__title">Sign up</h1>
 
 		<form id="register-form" class="auth-v2__form" action="/register" method="post" x-data="{showPassword: false, showConfirm: false}">
@@ -14,7 +16,7 @@ function onSubmit(token) {
 				<label class="auth-v2__label" for="auth-email">E-mail</label>
 				<div class="auth-v2__control">
 					<span class="auth-v2__icon"><%- Icon("at-sign") %></span>
-					<input id="auth-email" class="auth-v2__input" type="text" name="email" autocomplete="email" placeholder="player@example.com" required value="<%= user and user.email or "" %>" />
+					<input id="auth-email" class="auth-v2__input" type="email" name="email" autocomplete="email" placeholder="player@rizu.su" required value="<%= user and user.email or "" %>" />
 				</div>
 			</div>
 
@@ -81,5 +83,6 @@ function onSubmit(token) {
 				</div>
 			<% end %>
 		</form>
+		</div>
 	</div>
 </section>

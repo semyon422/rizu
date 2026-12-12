@@ -1,20 +1,30 @@
-<div class="section">
+<div class="page-head">
+	<h1 class="page-title"><%= leaderboard.name %></h1>
+</div>
 
-<p>Leaderboard: <%= leaderboard.name %></p>
-<p><a href="/leaderboards/<%= leaderboard.id %>/edit">Edit</a></p>
+<div class="toolbar">
+	<div class="toolbar__group">
+		<p class="detail-line">Leaderboard: <%= leaderboard.name %></p>
+	</div>
+	<div class="toolbar__group">
+		<a class="zzz-btn-secondary" href="/leaderboards/<%= leaderboard.id %>/edit">Edit</a>
+	</div>
+</div>
 
-<p>Description: <%= leaderboard.description %></p>
+<p class="detail-line">Description: <%= leaderboard.description %></p>
 
-<table class="table">
+<div class="zzz-panel table-panel">
+	<table class="data-table">
 	<tr>
-		<th>Rating calculator</td>
+		<th>Rating calculator</th>
 	</tr>
 	<tr>
 		<td>
 			<%= leaderboard.rating_calc %>
 		</td>
 	</tr>
-</table>
+	</table>
+</div>
 
 <% local allow_flags = {"custom", "const", "pause", "reorder", "modifiers", "tap_only", "free_timings", "free_healths"} %>
 
@@ -31,18 +41,19 @@
 	<% end %>
 <% end %>
 
-<table class="table">
+<div class="zzz-panel table-panel">
+	<table class="data-table">
 	<tr>
-		<th>Nearest</td>
-		<th>Pass required</td>
-		<th>Judges result required</td>
-		<th>Game mode</td>
-		<th>Rate</td>
-		<th>Timings</td>
-		<th>Healths</td>
-		<th>Date</td>
-		<th>Allowed</td>
-		<th>Disallowed</td>
+		<th>Nearest</th>
+		<th>Pass required</th>
+		<th>Judges result required</th>
+		<th>Game mode</th>
+		<th>Rate</th>
+		<th>Timings</th>
+		<th>Healths</th>
+		<th>Date</th>
+		<th>Allowed</th>
+		<th>Disallowed</th>
 	</tr>
 	<tr>
 		<td><%= leaderboard.nearest %></td>
@@ -64,9 +75,11 @@
 		<td><%= table.concat(allowed, ", ") %></td>
 		<td><%= table.concat(disallowed, ", ") %></td>
 	</tr>
-</table>
+	</table>
+</div>
 
-<table class="table">
+<div class="zzz-panel table-panel">
+	<table class="data-table">
 	<tr>
 		<th>Chartmeta inputmodes</th>
 		<th>Chartdiff inputmodes</th>
@@ -75,9 +88,11 @@
 		<td><%= table.concat(leaderboard.chartmeta_inputmode, ", ") %></td>
 		<td><%= table.concat(leaderboard.chartdiff_inputmode, ", ") %></td>
 	</tr>
-</table>
+	</table>
+</div>
 
-<table class="table">
+<div class="zzz-panel table-panel">
+	<table class="data-table">
 	<tr>
 		<th>Difftables</th>
 	</tr>
@@ -88,6 +103,5 @@
 			</td>
 		</tr>
 	<% end %>
-</table>
-
+	</table>
 </div>

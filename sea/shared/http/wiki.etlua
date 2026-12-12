@@ -1,53 +1,76 @@
-<section class="hero">
-	<div class="hero-body">
-		<p class="title">Wiki</p>
-		<p class="subtitle">The most important information you need to know, all in one place.</p>
-	</div>
-</section>
-<hr />
-<div class="columns">
-	<div class="column">
-		<div class="block">
-			<div class="field">
-				<label class="label">Language</label>
-				<div class="control">
-					<div class="select is-fullwidth">
-						<select onchange="changeWikiLanguage(this.value)">
-							<% for _, language in ipairs(language_metadatas) do %>
-								<% if language.code == selected_language_code then %>
-									<option selected value=""><%= language.name %></option>
-								<% else %>
-									<option value="<%= language.code %>"><%= language.name %></option>
-								<% end %>
-							<% end %>
-						</select>
-					</div>
-				</div>
+<% local Icon = require("sea.shared.http.components.Icon") %>
+
+<div class="wiki-v2">
+	<section class="rizu-checker wiki-v2__headband">
+		<div class="page-container wiki-v2__head">
+			<h1 class="wiki-v2__title">Wiki</h1>
+			<p class="wiki-v2__subtitle">The most important information you need to know, all in one place.</p>
+		</div>
+
+		<div class="wiki-v2__marquee" aria-hidden="true">
+			<div class="wiki-v2__marquee-track">
+				<%
+					local marquee_items = {
+						"Getting started",
+						"osu! Connect",
+						"BMS · o2jam · osu! · Etterna",
+						"Skinning & filters",
+						"Scoring & leaderboards",
+					}
+				%>
+				<% for _ = 1, 4 do %>
+					<% for _, item in ipairs(marquee_items) do %>
+						<span class="wiki-v2__marquee-item"><span><%= item %></span><span class="wiki-v2__marquee-sep" aria-hidden="true">◆</span></span>
+					<% end %>
+				<% end %>
 			</div>
 		</div>
-		<div class="block">
-			<aside class="menu">
-				<% for _, category in ipairs(categories) do %>
-					<p class="menu-label"><%= category.name %></p>
-					<ul class="menu-list">
-						<% for _, page in ipairs(category.pages) do %>
-							<% if page.filename == selected_page then %>
-								<li><a class="is-active"><%= page.name %></a></li>
+	</section>
+
+	<div class="page-container wiki-v2__layout">
+		<aside class="wiki-v2__sidebar">
+			<div>
+				<label class="wiki-v2__lang-label" for="wiki-language-select">Language</label>
+				<div class="wiki-v2__select-wrap">
+					<select id="wiki-language-select" class="zzz-select" onchange="changeWikiLanguage(this.value)">
+						<% for _, language in ipairs(language_metadatas) do %>
+							<% if language.code == selected_language_code then %>
+								<option selected value=""><%= language.name %></option>
 							<% else %>
-								<li><a href="/wiki/<%= selected_language_code %>/<%= page.filename %>"><%= page.name %></a></li>
+								<option value="<%= language.code %>"><%= language.name %></option>
 							<% end %>
 						<% end %>
-					</ul>
+					</select>
+					<span class="wiki-v2__select-icon"><%- Icon("chevron-down") %></span>
+				</div>
+			</div>
+
+			<nav class="wiki-v2__nav" aria-label="Wiki articles">
+				<% for _, category in ipairs(categories) do %>
+					<div>
+						<p class="wiki-v2__cat"><%= category.name %></p>
+						<ul class="wiki-v2__list">
+							<% for _, page in ipairs(category.pages) do %>
+								<li>
+									<% if page.filename == selected_page then %>
+										<a class="wiki-v2__link wiki-v2__link--active" aria-current="page"><%= page.name %></a>
+									<% else %>
+										<a class="wiki-v2__link" href="/wiki/<%= selected_language_code %>/<%= page.filename %>"><%= page.name %></a>
+									<% end %>
+								</li>
+							<% end %>
+						</ul>
+					</div>
 				<% end %>
-			</aside>
-		</div>
-	</div>
-	<div class="column is-three-fifths-tablet is-three-fifths-desktop is-three-quarters-widescreen">
-		<div class="content">
+			</nav>
+		</aside>
+
+		<article class="wiki-v2__article prose">
 			<%- content_html %>
-		</div>
+		</article>
 	</div>
 </div>
+
 <script>
 function changeWikiLanguage(value) {
 	if (value !== "") {

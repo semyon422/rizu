@@ -1,9 +1,7 @@
-<ul>
-	<li>
-		<p class="help is-danger">
-			<% for _, err in ipairs(errors or {}) do %>
-				<%= err %><br>
-			<% end %>
-		</p>
-	</li>
-</ul>
+<% if errors and #errors > 0 then %>
+	<div class="field-errors" role="alert">
+		<% for _, err in ipairs(errors) do %>
+			<p class="zzz-help zzz-help--error"><%= err %></p>
+		<% end %>
+	</div>
+<% end %>
