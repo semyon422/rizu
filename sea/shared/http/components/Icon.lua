@@ -34,6 +34,8 @@ local icons = {
 	download = [[<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />  <polyline points="7 10 12 15 17 10" />  <line x1="12" x2="12" y1="15" y2="3" />]],
 	link_2 = [[<path d="M9 17H7A5 5 0 0 1 7 7h2" />  <path d="M15 7h2a5 5 0 1 1 0 10h-2" />  <line x1="8" x2="16" y1="12" y2="12" />]],
 	arrow_right = [[<path d="M5 12h14" />  <path d="m12 5 7 7-7 7" />]],
+	eye = [[<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />  <circle cx="12" cy="12" r="3" />]],
+	eye_off = [[<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />  <line x1="1" y1="1" x2="23" y2="23" />]],
 }
 
 -- Filled (brand) icons: name -> inner markup, rendered with fill instead of stroke.

@@ -4,79 +4,82 @@ function onSubmit(token) {
 	document.getElementById("register-form").submit();
 }
 </script>
-<div class="columns is-centered">
-	<div class="column is-one-third-desktop">
-		<div class="card">
-			<div class="card-content">
-				<form id="register-form" action="/register" method="post">
-					<h1 class="title is-3" align="center">Sign up</h1>
 
-					<div class="block">
-						<div class="field">
-							<label class="label">E-mail</label>
-							<div class="control has-icons-left">
-								<input class="input" type="text" name="email" required value="<%= user and user.email or "" %>">
-								<span class="icon is-small is-left">
-									<%- Icon("at-sign") %>
-								</span>
-							</div>
-						</div>
+<section class="auth-v2">
+	<div class="auth-v2__panel">
+		<h1 class="auth-v2__title">Sign up</h1>
 
-						<div class="field">
-							<label class="label">Your nickname</label>
-							<div class="control has-icons-left">
-								<input class="input" type="text" name="name" required value="<%= user and user.name or "" %>">
-								<span class="icon is-small is-left">
-									<%- Icon("user") %>
-								</span>
-							</div>
-						</div>
-
-						<div class="field">
-							<label class="label">Password</label>
-							<div class="control has-icons-left">
-								<input class="input" type="password" name="password" required value="<%= user and user.password or "" %>">
-								<span class="icon is-small is-left">
-									<%- Icon("key") %>
-								</span>
-							</div>
-						</div>
-
-						<div class="field">
-							<label class="label">Confirm password</label>
-							<div class="control has-icons-left">
-								<input class="input" type="password" name="confirm_password" required value="">
-								<span class="icon is-small is-left">
-									<%- Icon("key") %>
-								</span>
-							</div>
-						</div>
-					</div>
-					<div class="field">
-						<div class="control">
-							<label class="checkbox">
-								<input type="checkbox" name="agree_to_terms_of_use">
-								I agree to the <a href="/policies?policy_key=terms">terms of use</a>
-							</label>
-						</div>
-					</div>
-
-					<div class="block">
-						<p>Already registered? <a hx-boost="false" href="/login">Log in</a></p>
-					</div>
-
-					<div class="field">
-						<div class="control">
-							<button class="button is-link g-recaptcha is-fullwidth"
-								data-sitekey="<%= recaptcha_site_key %>"
-								data-callback="onSubmit"
-								data-action="register"
-							>Sign up</button>
-						</div>
-					</div>
-					<%- view:render("sea/shared/http/field_errors.etlua") %>
-				</form>
+		<form id="register-form" class="auth-v2__form" action="/register" method="post" x-data="{showPassword: false, showConfirm: false}">
+			<div class="auth-v2__field">
+				<label class="auth-v2__label" for="auth-email">E-mail</label>
+				<div class="auth-v2__control">
+					<span class="auth-v2__icon"><%- Icon("at-sign") %></span>
+					<input id="auth-email" class="auth-v2__input" type="text" name="email" autocomplete="email" placeholder="player@example.com" required value="<%= user and user.email or "" %>" />
+				</div>
 			</div>
-		</div>
+
+			<div class="auth-v2__field">
+				<label class="auth-v2__label" for="auth-nickname">Your nickname</label>
+				<div class="auth-v2__control">
+					<span class="auth-v2__icon"><%- Icon("user") %></span>
+					<input id="auth-nickname" class="auth-v2__input" type="text" name="name" autocomplete="username" placeholder="Nickname" required value="<%= user and user.name or "" %>" />
+				</div>
+			</div>
+
+			<div class="auth-v2__field">
+				<label class="auth-v2__label" for="auth-password">Password</label>
+				<div class="auth-v2__control">
+					<span class="auth-v2__icon"><%- Icon("key") %></span>
+					<input id="auth-password" class="auth-v2__input" type="password" name="password" autocomplete="new-password" placeholder="••••••" required value="<%= user and user.password or "" %>" :type="showPassword ? 'text' : 'password'" />
+					<button type="button" class="auth-v2__eye-button" aria-label="Show password" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
+						<span x-show="!showPassword"><%- Icon("eye") %></span>
+						<span x-show="showPassword" x-cloak><%- Icon("eye-off") %></span>
+					</button>
+				</div>
+			</div>
+
+			<div class="auth-v2__field">
+				<label class="auth-v2__label" for="auth-confirm-password">Confirm password</label>
+				<div class="auth-v2__control">
+					<span class="auth-v2__icon"><%- Icon("key") %></span>
+					<input id="auth-confirm-password" class="auth-v2__input" type="password" name="confirm_password" autocomplete="new-password" placeholder="••••••" required value="" :type="showConfirm ? 'text' : 'password'" />
+					<button type="button" class="auth-v2__eye-button" aria-label="Show confirm password" :aria-label="showConfirm ? 'Hide confirm password' : 'Show confirm password'" @click="showConfirm = !showConfirm">
+						<span x-show="!showConfirm"><%- Icon("eye") %></span>
+						<span x-show="showConfirm" x-cloak><%- Icon("eye-off") %></span>
+					</button>
+				</div>
+			</div>
+
+			<div>
+				<label class="auth-v2__terms">
+					<input type="checkbox" name="agree_to_terms_of_use" />
+					<span>
+						I agree to the
+						<a class="auth-v2__link" href="/policies?policy_key=terms">terms of use</a>
+					</span>
+				</label>
+			</div>
+
+			<div class="auth-v2__helpers">
+				<div>
+					Already registered?
+					<a class="auth-v2__link" hx-boost="false" href="/login">Log in</a>
+				</div>
+			</div>
+
+			<button class="auth-v2__submit g-recaptcha"
+				data-sitekey="<%= recaptcha_site_key %>"
+				data-callback="onSubmit"
+				data-action="register"
+			>Sign up</button>
+
+			<% if errors and #errors > 0 then %>
+				<div class="auth-v2__errors" role="alert">
+					<% for _, err in ipairs(errors) do %>
+						<p><%= err %></p>
+					<% end %>
+				</div>
+			<% end %>
+		</form>
 	</div>
-</div>
+</section>

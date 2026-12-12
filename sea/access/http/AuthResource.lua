@@ -59,7 +59,7 @@ function AuthResource:getLogin(req, res, ctx)
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_login_captcha_enabled
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/login.etlua", ctx, true)
 end
 
@@ -79,7 +79,7 @@ function AuthResource:login(req, res, ctx)
 
 	ctx.user = user
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_login_captcha_enabled
 
@@ -168,7 +168,7 @@ function AuthResource:getRegister(req, res, ctx)
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_register_captcha_enabled
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/register.etlua", ctx, true)
 end
 
@@ -182,7 +182,7 @@ function AuthResource:register(req, res, ctx)
 		return
 	end
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_register_captcha_enabled
 
