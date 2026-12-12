@@ -369,29 +369,6 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 	white-space: nowrap;
 }
 
-.rankings-v2__board-unit {
-	flex-shrink: 0;
-	margin-left: 8px;
-	font-size: 12px;
-	font-weight: 700;
-	color: var(--r-faint);
-}
-
-.rankings-v2__board-item.is-active .rankings-v2__board-unit {
-	color: #14121c;
-}
-
-html[data-theme="dark"] .rankings-v2__board-item.is-active .rankings-v2__board-unit {
-	color: var(--r-lime-bright);
-}
-
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .rankings-v2__board-item.is-active .rankings-v2__board-unit,
-	html:not([data-theme]) .rankings-v2__board-item.is-active .rankings-v2__board-unit {
-		color: var(--r-lime-bright);
-	}
-}
-
 /* ---------- Board header + rules ---------- */
 
 .rankings-v2__board-head {

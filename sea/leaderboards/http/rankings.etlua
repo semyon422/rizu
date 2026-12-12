@@ -145,12 +145,10 @@ end
 							<% if lb.id == leaderboard_id then %>
 								<a class="rankings-v2__board-item is-active" aria-current="page">
 									<span class="rankings-v2__board-name"><%= lb.name %></span>
-									<span class="rankings-v2__board-unit"><%= RatingCalc:postfix(lb.rating_calc):upper() %></span>
 								</a>
 							<% else %>
 								<a class="rankings-v2__board-item" href="?<%= util.query(query, {leaderboard_id = lb.id, page = 1}) %>">
 									<span class="rankings-v2__board-name"><%= lb.name %></span>
-									<span class="rankings-v2__board-unit"><%= RatingCalc:postfix(lb.rating_calc):upper() %></span>
 								</a>
 							<% end %>
 						<% end %>
