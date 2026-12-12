@@ -1122,22 +1122,6 @@ html[data-theme="dark"] .profile-v2__score[data-grade="F"] .profile-v2__score-ac
 	color: var(--ink-muted);
 }
 
-.profile-v2__history-stats {
-	display: flex;
-	align-items: center;
-	gap: 16px;
-	font-size: 14px;
-	font-weight: 700;
-}
-
-.profile-v2__history-stats .is-rank {
-	color: var(--cyan);
-}
-
-.profile-v2__history-stats .is-rating {
-	color: var(--amber);
-}
-
 .profile-v2__history-box {
 	border: 1px solid var(--panel-border);
 	border-radius: 12px;

@@ -90,6 +90,8 @@ html[data-theme="dark"] .welcome-v2 {
 
 @media (min-width: 1024px) {
 	.welcome-v2__hero-text {
+		/* Shrink to the widest item (the buttons row) so align-self: center on the logo centers it over the tagline/buttons, not the whole column. */
+		justify-self: start;
 		align-items: flex-start;
 		text-align: left;
 	}
@@ -98,6 +100,7 @@ html[data-theme="dark"] .welcome-v2 {
 .welcome-v2__logo {
 	height: 96px;
 	width: auto;
+	align-self: center;
 	filter: var(--w-logo-filter);
 	transition: filter 0.2s ease;
 }
@@ -455,16 +458,6 @@ html[data-theme="dark"] .welcome-v2__feature-list {
 	height: 16px;
 	flex-shrink: 0;
 	color: var(--w-check);
-}
-
-.welcome-v2__group-item.is-highlight {
-	font-weight: 700;
-	color: var(--ink-strong);
-}
-
-.welcome-v2__group-item.is-highlight .lucide-icon {
-	color: var(--w-check);
-	stroke-width: 2.6;
 }
 
 /* Editorial highlights */

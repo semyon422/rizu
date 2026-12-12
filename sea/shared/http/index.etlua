@@ -117,15 +117,15 @@
 
 			<% local groups = {
 				{title = "Scroll & Timing", items = {
-					{"Changing music speed (Rates)", true},
-					{"osu! scroll speed", true},
+					{"Changing music speed (Rates)"},
+					{"osu! scroll speed"},
 					{"Constant scroll speed"},
 					{"SV and negative SV"},
 					{"Taiko SV"},
 					{"Music with/without pitch"},
 				}},
 				{title = "Engine & Input", items = {
-					{"Threaded input", true},
+					{"Threaded input"},
 					{"Nearest input"},
 					{"Audio, visual and input offsets"},
 					{"Mounting song directories"},
@@ -156,7 +156,7 @@
 						<h3 class="welcome-v2__group-title"><%= group.title %></h3>
 						<ul class="welcome-v2__group-list">
 							<% for _, item in ipairs(group.items) do %>
-								<li class="welcome-v2__group-item<%= item[2] and " is-highlight" or "" %>">
+								<li class="welcome-v2__group-item">
 									<%- Icon("check") %>
 									<span><%= item[1] %></span>
 								</li>

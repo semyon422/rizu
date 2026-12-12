@@ -394,10 +394,6 @@
 								<h2>Rank History</h2>
 								<span>90D</span>
 							</div>
-							<div class="profile-v2__history-stats">
-								<span class="is-rank">Rank #<%= rank_value or "?" %></span>
-								<span class="is-rating"><%= rating_text %> <%= rating_unit %></span>
-							</div>
 						</div>
 						<div class="profile-v2__history-box">
 							<div class="profile-v2__history-chart">
