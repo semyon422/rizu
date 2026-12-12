@@ -92,7 +92,7 @@
 				<div class="download-v2__cta-row">
 					<a
 						id="download-primary"
-						class="zzz-btn-primary download-v2__btn-primary"
+						class="zzz-btn-primary"
 						href="<%= builds[1].url %>"
 						target="_blank"
 						rel="noreferrer"
@@ -101,7 +101,7 @@
 						<span id="download-primary-label"><%= builds[1].button_label %></span>
 					</a>
 
-					<a class="zzz-btn-secondary download-v2__btn-secondary" href="/wiki/en-us/installation">
+					<a class="zzz-btn-secondary" href="/wiki/en-us/installation">
 						<%- Icon("book-text") %>
 						<span>Installation Guide</span>
 					</a>

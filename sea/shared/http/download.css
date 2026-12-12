@@ -184,32 +184,7 @@ html[data-theme="dark"] .download-v2 {
 	gap: 12px;
 }
 
-.download-v2__btn-primary {
-	--btn-pad: 16px 26px;
-	--btn-gap: 10px;
-	--btn-radius: 12px;
-	flex-shrink: 0;
-}
-
-
-.download-v2__btn-primary .lucide-icon {
-	width: 20px;
-	height: 20px;
-	flex-shrink: 0;
-}
-
-.download-v2__btn-secondary {
-	--btn-pad: 14px 20px;
-	--btn-radius: 12px;
-	flex-shrink: 0;
-}
-
-
-.download-v2__btn-secondary .lucide-icon {
-	width: 16px;
-	height: 16px;
-	flex-shrink: 0;
-}
+/* CTA row buttons use the shared .zzz-btn-* look from style.css. */
 
 .download-v2__feedback {
 	margin-top: 12px;

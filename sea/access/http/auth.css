@@ -213,8 +213,6 @@ html[data-theme="dark"] .auth-v2__input:focus {
 .auth-v2__submit {
 	margin-top: 8px;
 	width: 100%;
-	--btn-pad: 14px 20px;
-	--btn-radius: 12px;
 }
 
 

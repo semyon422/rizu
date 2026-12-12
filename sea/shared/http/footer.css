@@ -109,22 +109,9 @@ html[data-theme="dark"] .site-footer {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	padding: 8px 16px;
-	border-radius: 8px;
-	font-size: 14px;
 	text-decoration: none;
 	white-space: nowrap;
 	flex-shrink: 0;
-}
-
-.site-footer__btn .lucide-icon {
-	width: 16px;
-	height: 16px;
-}
-
-.site-footer__btn--discord {
-	padding: 10px 18px;
-	font-size: 12px;
 }
 
 
