@@ -36,7 +36,7 @@ html[data-theme="dark"] .profile-v2 {
 	--p-chip-bg: #12101a;
 	--p-track: #2c273b;
 	--p-gauge-track: #2c273b;
-	--p-radar-grid: transparent;
+	--p-radar-grid: #3d3752;
 	--p-radar-fill: rgba(150, 211, 35, 0.22);
 	--act-0: #252233;
 	--act-1: #496918;
