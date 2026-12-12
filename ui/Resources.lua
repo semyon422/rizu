@@ -29,7 +29,9 @@ Resources.bmfont_paths = {
 	outline_regular = "resources/fonts/Rubik/RubikRegularOutline.fnt"
 }
 
-Resources.images_dir = "resources/yi/batch"
+Resources.archive_path = "resources/yi/batch.zip"
+Resources.images_dir = "ui_batch"
+local mounted = false
 Resources.fonts = {}
 Resources.bmfonts = {}
 Resources.font_scale = 1
@@ -38,6 +40,10 @@ Resources.ui_scale = 1
 function Resources.load()
 	-- Images do not depend on the language or settings: a UI reload reuses them, like the fonts.
 	if Resources.atlases then return end
+	if not mounted then
+		local archive = assert(love.filesystem.newFileData(Resources.archive_path))
+		mounted = assert(love.filesystem.mount(archive, Resources.images_dir))
+	end
 	local t = {} ---@type {[string]: love.ImageData}
 	local getDirItems = love.filesystem.getDirectoryItems
 
@@ -56,7 +62,7 @@ function Resources.load()
 
 	Resources.images = {
 		main_menu_bg = love.graphics.newImage(Resources.images_dir .. "/main_menu_bg.jpg"),
-		-- Full screen, so outside images_dir: everything there is packed into the atlas.
+		-- Full screen, so loaded on its own: the loop above packs only pngs into the atlas.
 		main_menu_bokeh = love.graphics.newImage("resources/yi/main_menu/bokeh.png"),
 		main_menu_petals = love.graphics.newImage("resources/yi/main_menu/petals.png"),
 	}

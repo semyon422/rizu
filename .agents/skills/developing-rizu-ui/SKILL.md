@@ -222,7 +222,7 @@ Prefer generated sprites/nine-slices for visible rectangles, especially rounded 
 
 ### Rasterizing Simple Line Icons
 
-Before adding an icon, check `resources/yi/batch/` and reuse an existing asset when possible. For simple SVG-style line icons that must join the atlas, Python and Pillow can rasterize the path at high resolution and downsample it cleanly. Supersampling preserves antialiased rounded strokes better than drawing directly at 24×24.
+Before adding an icon, check `resources/yi/batch.zip` (list it with `unzip -l resources/yi/batch.zip`; `ui.Resources` mounts it at `ui_batch/` when the game loads) and reuse an existing asset when possible. For simple SVG-style line icons that must join the atlas, Python and Pillow can rasterize the path at high resolution and downsample it cleanly. Supersampling preserves antialiased rounded strokes better than drawing directly at 24×24.
 
 ```python
 from PIL import Image, ImageDraw
@@ -242,10 +242,10 @@ for points in [((18, 6), (6, 18)), ((6, 6), (18, 18))]:
         draw.ellipse((x - radius, y - radius, x + radius, y + radius),
                      fill=(255, 255, 255, 255))
 
-image.resize((size, size), Image.Resampling.LANCZOS).save(
-    "resources/yi/batch/icon_x.png", optimize=True
-)
+image.resize((size, size), Image.Resampling.LANCZOS).save("icon_x.png", optimize=True)
 ```
+
+Then pack the file into the archive with `zip -0 -j resources/yi/batch.zip icon_x.png` (entry names are bare filenames, stored uncompressed like `sounds.zip`) so the atlas loop picks it up on the next load.
 
 Use white RGBA artwork so `Painter.setColorTable(...)` can tint the atlas sprite. Keep the source icon's view box, stroke width, line caps, and geometry accurate; do not describe a recreated icon as copied from another project. Confirm licensing and attribution requirements before reproducing third-party icon geometry.
 
