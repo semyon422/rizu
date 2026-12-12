@@ -17,6 +17,7 @@ local files = {
 	"sea/shared/http/ranking_table.css",
 	"sea/leaderboards/http/rankings.css",
 	"sea/shared/http/index.css",
+	"sea/shared/http/download.css",
 	"sea/access/http/user.css",
 	"sea/access/http/users.css",
 	"sea/access/http/auth.css",

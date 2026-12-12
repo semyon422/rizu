@@ -1,0 +1,388 @@
+<% local Icon = require("sea.shared.http.components.Icon") %>
+<%
+	local builds = {
+		{
+			id = "windows",
+			name = "Windows",
+			button_label = "Download for Windows",
+			archive = brand.repo_zip,
+			url = repo_url .. "/" .. brand.repo_zip,
+			tint = "cyan",
+		},
+		{
+			id = "linux",
+			name = "Linux",
+			button_label = "Download for Linux",
+			archive = brand.repo_zip,
+			url = repo_url .. "/" .. brand.repo_zip,
+			tint = "lime",
+		},
+		{
+			id = "macos",
+			name = "macOS",
+			button_label = "Download for macOS",
+			archive = brand.repo_macos_zip,
+			url = repo_url .. "/" .. brand.repo_macos_zip,
+			tint = "gold",
+		},
+	}
+
+	local shots = {
+		{
+			id = "song_select",
+			label = "01. Song Select",
+			src = "/static/images/download/song_select.avif",
+			alt = "RIZU song selection screen showing Nhelv chart and leaderboard",
+		},
+		{
+			id = "gameplay",
+			label = "02. Gameplay",
+			src = "/static/images/download/gameplay.webp",
+			alt = "RIZU active gameplay playfield with custom skin and falling notes",
+		},
+		{
+			id = "result",
+			label = "03. Result Screen",
+			src = "/static/images/download/result.avif",
+			alt = "RIZU result screen displaying 99.48% accuracy, MSD rating, and hit distribution",
+		},
+	}
+
+	-- Platform glyphs from the prototype (not Lucide): Windows/Apple are filled, Linux is a stroked terminal.
+	local function PlatformIcon(id)
+		if id == "windows" then
+			return [[<svg viewBox="0 0 16 16" class="download-v2__platform-icon" fill="currentColor" aria-hidden="true"><path d="M1 2.75 7.25 1.8v5.7H1V2.75Zm7.25-1.08L15 0.75V7.5H8.25V1.67ZM1 8.5h6.25v5.7L1 13.25V8.5Zm7.25 0H15v6.75l-6.75-.92V8.5Z" /></svg>]]
+		end
+		if id == "linux" then
+			return [[<svg viewBox="0 0 16 16" class="download-v2__platform-icon" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" /><path d="m4.5 6 2 2-2 2M8.5 10h3" stroke-linecap="round" stroke-linejoin="round" /></svg>]]
+		end
+		return [[<svg viewBox="0 0 16 16" class="download-v2__platform-icon" fill="currentColor" aria-hidden="true"><path d="M11.6 8.3c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2.1-1.4-2.5-1.4-1.1-.1-2.1.6-2.6.6s-1.4-.6-2.2-.6c-1.2 0-2.2.7-2.8 1.7-1.2 2.1-.3 5.2.8 6.9.6.8 1.3 1.7 2.2 1.7.9 0 1.2-.6 2.3-.6 1.1 0 1.4.6 2.3.6 1 0 1.6-.8 2.1-1.7.7-1 .9-1.9.9-2-.1 0-2-.8-2-2.6ZM9.8 3.2c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 1-.4.5-.8 1.3-.7 2.1.8.1 1.5-.4 2-.9Z" /></svg>]]
+	end
+%>
+
+<div class="download-v2" data-download-page>
+	<section class="download-v2__hero">
+		<div class="download-v2__hero-inner">
+			<div class="download-v2__hero-text">
+				<h1 class="download-v2__title">Download <%= brand.name %></h1>
+				<p class="download-v2__subtitle">Follow the steps below to unpack and launch the game. No separate installer or extra libraries required.</p>
+
+				<div class="download-v2__os-switcher">
+					<div class="download-v2__os-label" id="download-os-label">Choose operating system</div>
+					<div class="download-v2__tabs" role="tablist" aria-labelledby="download-os-label" aria-label="Operating system builds">
+						<% for i, build in ipairs(builds) do %>
+							<button
+								type="button"
+								role="tab"
+								aria-selected="<%= i == 1 and "true" or "false" %>"
+								class="download-v2__tab<%= i == 1 and " is-active" or "" %>"
+								data-download-os-tab
+								data-os="<%= build.id %>"
+								data-url="<%= build.url %>"
+								data-archive="<%= build.archive %>"
+								data-button-label="<%= build.button_label %>"
+							>
+								<%- PlatformIcon(build.id) %>
+								<span><%= build.name %></span>
+							</button>
+						<% end %>
+					</div>
+				</div>
+
+				<div class="download-v2__cta-row">
+					<a
+						id="download-primary"
+						class="download-v2__btn-primary"
+						href="<%= builds[1].url %>"
+						target="_blank"
+						rel="noreferrer"
+					>
+						<%- Icon("download") %>
+						<span id="download-primary-label"><%= builds[1].button_label %></span>
+					</a>
+
+					<a class="download-v2__btn-secondary" href="/wiki/en-us/installation">
+						<%- Icon("book-text") %>
+						<span>Installation Guide</span>
+					</a>
+				</div>
+
+				<div class="download-v2__feedback" id="download-feedback" hidden>
+					<%- Icon("check") %>
+					<span id="download-feedback-text"></span>
+				</div>
+			</div>
+
+			<div class="download-v2__gallery">
+				<div class="download-v2__main-shot">
+					<img
+						id="download-main-image"
+						class="download-v2__main-image"
+						src="<%= shots[1].src %>"
+						alt="<%= shots[1].alt %>"
+						referrerpolicy="no-referrer"
+						onerror="this.hidden = true; document.getElementById('download-main-fallback').hidden = false;"
+					/>
+					<div class="download-v2__main-fallback" id="download-main-fallback" hidden>
+						<span id="download-main-fallback-label"><%= shots[1].label %></span>
+					</div>
+				</div>
+
+				<div class="download-v2__thumbs">
+					<% for i, shot in ipairs(shots) do %>
+						<button
+							type="button"
+							class="download-v2__thumb<%= i == 1 and " is-selected" or "" %>"
+							data-download-shot
+							data-src="<%= shot.src %>"
+							data-alt="<%= shot.alt %>"
+							data-label="<%= shot.label %>"
+						>
+							<img
+								class="download-v2__thumb-image"
+								src="<%= shot.src %>"
+								alt=""
+								referrerpolicy="no-referrer"
+								onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+							/>
+							<span class="download-v2__thumb-fallback" hidden></span>
+							<span class="download-v2__thumb-label"><%= shot.label %></span>
+						</button>
+					<% end %>
+				</div>
+			</div>
+		</div>
+
+		<div class="download-v2__marquee" aria-hidden="true">
+			<div class="download-v2__marquee-track">
+				<%
+					local marquee_items = {
+						"No installation process",
+						"Windows · Linux · macOS",
+						"Auto-updates built in",
+						"osu! · BMS · o2jam · StepMania support",
+					}
+				%>
+				<% for _ = 1, 4 do %>
+					<% for _, item in ipairs(marquee_items) do %>
+						<span class="download-v2__marquee-item"><span><%= item %></span></span>
+					<% end %>
+				<% end %>
+			</div>
+		</div>
+	</section>
+
+	<div class="download-v2__wrap">
+		<section>
+			<h2 class="download-v2__section-title">Installation Steps</h2>
+
+			<div class="download-v2__steps">
+				<%
+					local steps = {
+						{
+							eyebrow = "Step 01",
+							eyebrow_class = "download-v2__step-eyebrow--lime",
+							title = "Download the archive",
+							body = "Download the zip archive containing the game from the button above for Windows, Linux, or macOS.",
+						},
+						{
+							eyebrow = "Step 02",
+							eyebrow_class = "download-v2__step-eyebrow--sky",
+							title = "Unzip anywhere",
+							body = "This archive contains all game files, so there is no installation process. Unzip the files to a location with plenty of free space.",
+						},
+						{
+							eyebrow = "Step 03",
+							eyebrow_class = "download-v2__step-eyebrow--amber",
+							title = "Launch for your OS",
+							body = "Run the matching executable inside the extracted folder.",
+						},
+					}
+				%>
+				<% for _, step in ipairs(steps) do %>
+					<div>
+						<p class="download-v2__step-eyebrow <%= step.eyebrow_class %>"><%= step.eyebrow %></p>
+						<h3 class="download-v2__step-title"><%= step.title %></h3>
+						<p class="download-v2__step-body"><%= step.body %></p>
+					</div>
+				<% end %>
+			</div>
+
+			<div class="download-v2__rows">
+				<% for _, build in ipairs(builds) do %>
+					<div class="download-v2__row download-v2__row--<%= build.tint %>" data-download-row data-os="<%= build.id %>">
+						<div class="download-v2__row-main">
+							<span class="download-v2__row-icon"><%- PlatformIcon(build.id) %></span>
+							<div>
+								<div class="download-v2__row-name-line">
+									<span class="download-v2__row-name"><%= build.name %></span>
+									<span class="download-v2__row-selected" data-download-selected-marker<%= build.id ~= "windows" and " hidden" or "" %>>· Selected</span>
+								</div>
+								<p class="download-v2__row-desc">
+									<% if build.id == "windows" then %>
+										Run <code>game-win64</code> (or <code>game-win64.bat</code>)
+									<% elseif build.id == "linux" then %>
+										Run <code>game-appimage</code> or <code>game-linux</code> (requires love2d)
+									<% else %>
+										Open Terminal and run <code>xattr -cr <%= brand.macos_app %></code>, then open <code><%= brand.macos_app %></code>
+									<% end %>
+								</p>
+							</div>
+						</div>
+
+						<div class="download-v2__row-actions">
+							<% if build.id == "macos" then %>
+								<button
+									type="button"
+									class="download-v2__small-btn download-v2__small-btn--copy"
+									id="download-copy-mac"
+									data-copy-command="xattr -cr <%= brand.macos_app %>"
+								>
+									<span class="download-v2__small-btn-state" id="download-copy-default"><%- Icon("copy") %><span>Copy command</span></span>
+									<span class="download-v2__small-btn-state" id="download-copy-done" hidden><%- Icon("check") %><span>Copied command</span></span>
+								</button>
+							<% end %>
+							<a class="download-v2__small-btn" href="<%= build.url %>" target="_blank" rel="noreferrer">
+								<%- Icon("download") %>
+								<span><%= build.archive %></span>
+							</a>
+						</div>
+					</div>
+				<% end %>
+			</div>
+		</section>
+
+		<section class="download-v2__after">
+			<h2 class="download-v2__section-title">After downloading</h2>
+			<p class="download-v2__after-intro">You can find step-by-step instructions for importing songs, mounting osu! folders, and adding skins in our Wiki.</p>
+
+			<div class="download-v2__cards">
+				<%
+					local guides = {
+						{
+							href = "/wiki/en-us/adding_charts",
+							title = "Adding songs & charts",
+							desc = "Import .osz, BMS, o2jam, and StepMania packs.",
+						},
+						{
+							href = "/wiki/en-us/osu_connect",
+							title = "Connecting from osu!",
+							desc = "Mount your Songs directory with zero duplicate files.",
+						},
+						{
+							href = "/wiki/en-us/adding_skins",
+							title = "Adding skins",
+							desc = "Drop osu!mania skins directly into userdata/skins.",
+						},
+						{
+							href = "/wiki/en-us/help_center",
+							title = "Help center",
+							desc = "Audio offsets, troubleshooting, and Discord support.",
+						},
+					}
+				%>
+				<% for _, guide in ipairs(guides) do %>
+					<a class="download-v2__card" href="<%= guide.href %>">
+						<span class="download-v2__card-head">
+							<span class="download-v2__card-title"><%= guide.title %></span>
+							<span class="download-v2__card-arrow"><%- Icon("arrow-right") %></span>
+						</span>
+						<p class="download-v2__card-desc"><%= guide.desc %></p>
+					</a>
+				<% end %>
+			</div>
+		</section>
+	</div>
+
+	<script>
+		(function () {
+			var root = document.querySelector("[data-download-page]");
+			if (!root) return;
+
+			function detectPlatform() {
+				var ua = navigator.userAgent.toLowerCase();
+				if (ua.includes("mac os") || ua.includes("macos") || ua.includes("macintosh")) return "macos";
+				if (ua.includes("linux") || ua.includes("x11")) return "linux";
+				return "windows";
+			}
+
+			var primary = root.querySelector("#download-primary");
+			var primaryLabel = root.querySelector("#download-primary-label");
+			var feedback = root.querySelector("#download-feedback");
+			var feedbackText = root.querySelector("#download-feedback-text");
+			var currentArchive = primary.getAttribute("href");
+
+			function selectOs(os, tab) {
+				root.querySelectorAll("[data-download-os-tab]").forEach(function (button) {
+					var isActive = button.getAttribute("data-os") === os;
+					button.classList.toggle("is-active", isActive);
+					button.setAttribute("aria-selected", isActive ? "true" : "false");
+					if (isActive) {
+						currentArchive = button.getAttribute("data-archive");
+						if (tab === button || !tab) {
+							primary.setAttribute("href", button.getAttribute("data-url"));
+							primaryLabel.textContent = button.getAttribute("data-button-label");
+						}
+					}
+				});
+				root.querySelectorAll("[data-download-row]").forEach(function (row) {
+					var marker = row.querySelector("[data-download-selected-marker]");
+					if (marker) marker.hidden = row.getAttribute("data-os") !== os;
+				});
+				feedback.hidden = true;
+				feedbackText.textContent = "";
+			}
+
+			root.querySelectorAll("[data-download-os-tab]").forEach(function (button) {
+				button.addEventListener("click", function () {
+					selectOs(button.getAttribute("data-os"), button);
+				});
+			});
+
+			primary.addEventListener("click", function () {
+				var host = "";
+				try { host = " from " + new URL(primary.getAttribute("href")).hostname; } catch (e) {}
+				feedbackText.textContent = "Opening " + currentArchive + host + "…";
+				feedback.hidden = false;
+			});
+
+			var mainImage = root.querySelector("#download-main-image");
+			var mainFallback = root.querySelector("#download-main-fallback");
+			var mainFallbackLabel = root.querySelector("#download-main-fallback-label");
+			root.querySelectorAll("[data-download-shot]").forEach(function (thumb) {
+				thumb.addEventListener("click", function () {
+					root.querySelectorAll("[data-download-shot]").forEach(function (other) {
+						other.classList.toggle("is-selected", other === thumb);
+					});
+					mainFallback.hidden = true;
+					mainFallbackLabel.textContent = thumb.getAttribute("data-label");
+					mainImage.hidden = false;
+					mainImage.setAttribute("alt", thumb.getAttribute("data-alt"));
+					mainImage.setAttribute("src", thumb.getAttribute("data-src"));
+				});
+			});
+
+			var copyButton = root.querySelector("#download-copy-mac");
+			if (copyButton) {
+				copyButton.addEventListener("click", function () {
+					try {
+						var result = navigator.clipboard && navigator.clipboard.writeText(copyButton.getAttribute("data-copy-command"));
+						if (result && result.catch) result.catch(function () {});
+					} catch (e) {
+						// Clipboard may be restricted in sandboxed iframes
+					}
+					root.querySelector("#download-copy-default").hidden = true;
+					root.querySelector("#download-copy-done").hidden = false;
+					setTimeout(function () {
+						root.querySelector("#download-copy-default").hidden = false;
+						root.querySelector("#download-copy-done").hidden = true;
+					}, 1800);
+				});
+			}
+
+			var detected = detectPlatform();
+			var detectedTab = root.querySelector('[data-download-os-tab][data-os="' + detected + '"]');
+			if (detectedTab) selectOs(detected, detectedTab);
+		})();
+	</script>
+</div>

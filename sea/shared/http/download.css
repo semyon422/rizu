@@ -1,0 +1,901 @@
+/* Download V2 (website_design DownloadView) — scoped under .download-v2, no Bulma. */
+
+.download-v2 {
+	--d-page: #f3f4f7;
+	--d-text: #181622;
+	--d-muted: #5b566d;
+	--d-label: #6e6882;
+	--d-hero-border: #d5d9e2;
+	--d-frame-border: #d5d9e2;
+	--d-divider: #e2e5eb;
+	--d-panel: #ffffff;
+	--d-tablist-bg: #ffffff;
+	--d-tablist-border: #d5d9e2;
+	--d-tab-hover-bg: #eef0f5;
+	--d-tab-active-bg: #8ec91d;
+	--d-tab-active-text: #14121c;
+	--d-tab-active-ring: none;
+	--d-btn-border: #d5d9e2;
+	--d-btn-bg: #ffffff;
+	--d-btn-text: #181622;
+	--d-btn-hover-text: #0284c7;
+	--d-checker-a: rgba(24, 22, 34, 0.03);
+	--d-checker-b: transparent;
+	--d-lime: #78aa18;
+	--d-lime-bright: #96d323;
+	--d-sky: #0284c7;
+	--d-amber: #d97706;
+	--d-row-text: #4b465c;
+	--d-code-bg: rgba(255, 255, 255, 0.75);
+	--d-code-text: #d6336c;
+	--d-chip-bg: rgba(255, 255, 255, 0.8);
+	--d-chip-text: #181622;
+	--d-thumb-label-bg: #ffffff;
+	--d-thumb-label-text: #4b465c;
+	--d-card-bg: #ffffff;
+	--d-card-hover-bg: #eef1f6;
+	--d-small-btn-border: #d5d9e2;
+	--d-small-btn-bg: #ffffff;
+	--d-small-btn-text: #181622;
+	--d-wash-cyan: #ecf7fd;
+	--d-wash-lime: #f2fbe6;
+	--d-wash-gold: #fef8e6;
+	--d-shot-bg: #181622;
+	--d-shot-fallback-bg: #23202e;
+
+	padding-bottom: 64px;
+	background: var(--d-page);
+	color: var(--d-text);
+	font-family: "Rubik", sans-serif;
+	font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="dark"] .download-v2 {
+	--d-page: #181622;
+	--d-text: #ffffff;
+	--d-muted: #aba5bd;
+	--d-label: #9892ab;
+	--d-hero-border: #342f44;
+	--d-frame-border: #3a354b;
+	--d-divider: #342f44;
+	--d-panel: #23202e;
+	--d-tablist-bg: #23202e;
+	--d-tablist-border: #3a354b;
+	--d-tab-hover-bg: #2c2839;
+	--d-tab-active-bg: #324a21;
+	--d-tab-active-text: #d9f99d;
+	--d-tab-active-ring: inset 0 0 0 1px rgba(142, 201, 29, 0.6);
+	--d-btn-border: #3d3752;
+	--d-btn-bg: #23202e;
+	--d-btn-text: #ffffff;
+	--d-btn-hover-text: #38bdf8;
+	--d-checker-a: #1e1b29;
+	--d-checker-b: #191622;
+	--d-lime: #96d323;
+	--d-sky: #38bdf8;
+	--d-amber: #f5b82e;
+	--d-row-text: #d5d0e6;
+	--d-code-bg: rgba(24, 22, 34, 0.8);
+	--d-code-text: #fb7185;
+	--d-chip-bg: rgba(24, 22, 34, 0.55);
+	--d-chip-text: #ffffff;
+	--d-thumb-label-bg: #23202e;
+	--d-thumb-label-text: #c9c3d8;
+	--d-card-bg: #23202e;
+	--d-card-hover-bg: #2c2839;
+	--d-small-btn-border: #3d3752;
+	--d-small-btn-bg: #181622;
+	--d-small-btn-text: #e5e2f0;
+	--d-wash-cyan: #1f445c;
+	--d-wash-lime: #324a21;
+	--d-wash-gold: #47381a;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2,
+	html:not([data-theme]) .download-v2 {
+		--d-page: #181622;
+		--d-text: #ffffff;
+		--d-muted: #aba5bd;
+		--d-label: #9892ab;
+		--d-hero-border: #342f44;
+		--d-frame-border: #3a354b;
+		--d-divider: #342f44;
+		--d-panel: #23202e;
+		--d-tablist-bg: #23202e;
+		--d-tablist-border: #3a354b;
+		--d-tab-hover-bg: #2c2839;
+		--d-tab-active-bg: #324a21;
+		--d-tab-active-text: #d9f99d;
+		--d-tab-active-ring: inset 0 0 0 1px rgba(142, 201, 29, 0.6);
+		--d-btn-border: #3d3752;
+		--d-btn-bg: #23202e;
+		--d-btn-text: #ffffff;
+		--d-btn-hover-text: #38bdf8;
+		--d-checker-a: #1e1b29;
+		--d-checker-b: #191622;
+		--d-lime: #96d323;
+		--d-sky: #38bdf8;
+		--d-amber: #f5b82e;
+		--d-row-text: #d5d0e6;
+		--d-code-bg: rgba(24, 22, 34, 0.8);
+		--d-code-text: #fb7185;
+		--d-chip-bg: rgba(24, 22, 34, 0.55);
+		--d-chip-text: #ffffff;
+		--d-thumb-label-bg: #23202e;
+		--d-thumb-label-text: #c9c3d8;
+		--d-card-bg: #23202e;
+		--d-card-hover-bg: #2c2839;
+		--d-small-btn-border: #3d3752;
+		--d-small-btn-bg: #181622;
+		--d-small-btn-text: #e5e2f0;
+		--d-wash-cyan: #1f445c;
+		--d-wash-lime: #324a21;
+		--d-wash-gold: #47381a;
+	}
+}
+
+.download-v2 *,
+.download-v2 *::before,
+.download-v2 *::after {
+	box-sizing: border-box;
+}
+
+.download-v2 [hidden] {
+	display: none !important;
+}
+
+.download-v2 a:focus-visible,
+.download-v2 button:focus-visible {
+	outline: 2px solid var(--d-lime-bright);
+	outline-offset: 2px;
+}
+
+.download-v2 button {
+	font: inherit;
+	color: inherit;
+}
+
+/* ---------- Hero ---------- */
+
+.download-v2__hero {
+	background-color: var(--d-checker-b);
+	background-image:
+		linear-gradient(45deg, var(--d-checker-a) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--d-checker-a) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--d-checker-a) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--d-checker-a) 75%);
+	background-size: 64px 64px;
+	background-position: 0 0, 0 32px, 32px -32px, -32px 0;
+	border-bottom: 1px solid var(--d-hero-border);
+}
+
+.download-v2__hero-inner {
+	max-width: 1320px;
+	margin: 0 auto;
+	display: grid;
+	grid-template-columns: 1fr;
+	align-items: center;
+	gap: 40px;
+	padding: 40px 20px;
+}
+
+@media (min-width: 640px) {
+	.download-v2__hero-inner {
+		padding-left: 32px;
+		padding-right: 32px;
+	}
+}
+
+@media (min-width: 1024px) {
+	.download-v2__hero-inner {
+		grid-template-columns: repeat(12, 1fr);
+		padding-top: 48px;
+		padding-bottom: 48px;
+	}
+
+	.download-v2__hero-text {
+		grid-column: span 5;
+	}
+
+	.download-v2__gallery {
+		grid-column: span 7;
+	}
+}
+
+.download-v2__title {
+	margin: 0;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 36px;
+	font-weight: 900;
+	line-height: 1.11;
+	letter-spacing: -0.025em;
+	text-wrap: balance;
+	color: var(--d-text);
+}
+
+@media (min-width: 640px) {
+	.download-v2__title {
+		font-size: 48px;
+		line-height: 1;
+	}
+}
+
+.download-v2__subtitle {
+	margin: 10px 0 0;
+	max-width: 28rem;
+	font-size: 16px;
+	line-height: 1.625;
+	font-weight: 500;
+	color: var(--d-muted);
+}
+
+@media (min-width: 640px) {
+	.download-v2__subtitle {
+		font-size: 17px;
+	}
+}
+
+/* Platform switcher */
+
+.download-v2__os-switcher {
+	margin-top: 24px;
+}
+
+.download-v2__os-label {
+	margin-bottom: 8px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--d-label);
+}
+
+.download-v2__tabs {
+	display: inline-flex;
+	align-items: center;
+	width: 100%;
+	max-width: 28rem;
+	gap: 6px;
+	padding: 6px;
+	border: 1px solid var(--d-tablist-border);
+	border-radius: 12px;
+	background: var(--d-tablist-bg);
+}
+
+.download-v2__tab {
+	flex: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	font-size: 14px;
+	font-weight: 700;
+	white-space: nowrap;
+	color: var(--d-muted);
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.download-v2__tab:hover {
+	background: var(--d-tab-hover-bg);
+	color: var(--d-text);
+}
+
+.download-v2__tab.is-active {
+	background: var(--d-tab-active-bg);
+	color: var(--d-tab-active-text);
+	box-shadow: var(--d-tab-active-ring);
+}
+
+.download-v2__platform-icon {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+}
+
+/* Primary + secondary actions */
+
+.download-v2__cta-row {
+	margin-top: 20px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+.download-v2__btn-primary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	flex-shrink: 0;
+	padding: 14px 28px;
+	border-radius: 12px;
+	background-color: #8ec91d;
+	background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+	background-size: 14px 14px;
+	color: #14121c;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 18px;
+	font-weight: 900;
+	text-decoration: none;
+	white-space: nowrap;
+	transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.download-v2__btn-primary:hover {
+	background-color: #9cd827;
+	transform: scale(1.02);
+}
+
+.download-v2__btn-primary:active {
+	transform: scale(0.99);
+}
+
+.download-v2__btn-primary .lucide-icon {
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+}
+
+.download-v2__btn-secondary {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+	padding: 14px 20px;
+	border: 1px solid var(--d-btn-border);
+	border-radius: 12px;
+	background: var(--d-btn-bg);
+	color: var(--d-btn-text);
+	font-size: 14px;
+	font-weight: 700;
+	text-decoration: none;
+	white-space: nowrap;
+	transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.download-v2__btn-secondary:hover {
+	border-color: #38bdf8;
+	color: var(--d-btn-hover-text);
+}
+
+.download-v2__btn-secondary .lucide-icon {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+}
+
+.download-v2__feedback {
+	margin-top: 12px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+	font-weight: 700;
+	color: #047857;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="dark"] .download-v2__feedback,
+	html[data-theme="system"] .download-v2__feedback,
+	html:not([data-theme]) .download-v2__feedback {
+		color: #34d399;
+	}
+}
+
+html[data-theme="dark"] .download-v2__feedback {
+	color: #34d399;
+}
+
+.download-v2__feedback .lucide-icon {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+}
+
+/* Screenshot gallery */
+
+.download-v2__main-shot {
+	overflow: hidden;
+	border: 1px solid var(--d-frame-border);
+	border-radius: 12px;
+	background: var(--d-shot-bg);
+}
+
+.download-v2__main-image {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+}
+
+.download-v2__main-fallback {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	padding: 24px;
+	background: var(--d-shot-fallback-bg);
+	text-align: center;
+}
+
+.download-v2__main-fallback span {
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 18px;
+	font-weight: 900;
+	color: #ffffff;
+}
+
+.download-v2__thumbs {
+	margin-top: 12px;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 12px;
+}
+
+.download-v2__thumb {
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--d-frame-border);
+	border-radius: 8px;
+	background: transparent;
+	text-align: left;
+	opacity: 0.8;
+	cursor: pointer;
+	transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.download-v2__thumb:hover {
+	opacity: 1;
+}
+
+.download-v2__thumb.is-selected {
+	border-color: #8ec91d;
+	box-shadow: 0 0 0 2px rgba(142, 201, 29, 0.7);
+	opacity: 1;
+}
+
+.download-v2__thumb-image {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+}
+
+.download-v2__thumb-fallback {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	background: var(--d-shot-fallback-bg);
+}
+
+.download-v2__thumb-label {
+	display: block;
+	padding: 6px 10px;
+	font-size: 12px;
+	font-weight: 700;
+	background: var(--d-thumb-label-bg);
+	color: var(--d-thumb-label-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.download-v2__thumb.is-selected .download-v2__thumb-label {
+	background: #8ec91d;
+	color: #14121c;
+}
+
+html[data-theme="dark"] .download-v2__thumb.is-selected .download-v2__thumb-label {
+	background: #324a21;
+	color: #d9f99d;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__thumb.is-selected .download-v2__thumb-label,
+	html:not([data-theme]) .download-v2__thumb.is-selected .download-v2__thumb-label {
+		background: #324a21;
+		color: #d9f99d;
+	}
+}
+
+/* ---------- Lime marquee ribbon ---------- */
+
+@keyframes download-v2-marquee {
+	0% {
+		transform: translate3d(0, 0, 0);
+	}
+	100% {
+		transform: translate3d(-50%, 0, 0);
+	}
+}
+
+.download-v2__marquee {
+	overflow: hidden;
+	background: #8ec91d;
+	color: #14121c;
+	user-select: none;
+}
+
+.download-v2__marquee-track {
+	display: flex;
+	width: max-content;
+	padding: 6px 0;
+	animation: download-v2-marquee 40s linear infinite;
+	will-change: transform;
+}
+
+.download-v2__marquee-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 20px;
+	padding: 0 16px;
+	font-size: 12px;
+	font-weight: 800;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+	.download-v2__marquee-item {
+		font-size: 13px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.download-v2__marquee-track {
+		animation: none;
+	}
+}
+
+/* ---------- Content ---------- */
+
+.download-v2__wrap {
+	max-width: 1320px;
+	margin: 48px auto 0;
+	padding: 0 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 56px;
+}
+
+@media (min-width: 640px) {
+	.download-v2__wrap {
+		padding-left: 32px;
+		padding-right: 32px;
+	}
+}
+
+.download-v2__section-title {
+	margin: 0;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 24px;
+	font-weight: 900;
+	line-height: 1.33;
+	color: var(--d-text);
+}
+
+@media (min-width: 640px) {
+	.download-v2__section-title {
+		font-size: 30px;
+		line-height: 1.2;
+	}
+}
+
+/* Installation steps */
+
+.download-v2__steps {
+	margin-top: 24px;
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 32px;
+}
+
+@media (min-width: 768px) {
+	.download-v2__steps {
+		grid-template-columns: repeat(3, 1fr);
+	}
+}
+
+.download-v2__step-eyebrow {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 800;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.download-v2__step-eyebrow--lime {
+	color: var(--d-lime);
+}
+
+.download-v2__step-eyebrow--sky {
+	color: var(--d-sky);
+}
+
+.download-v2__step-eyebrow--amber {
+	color: var(--d-amber);
+}
+
+.download-v2__step-title {
+	margin: 4px 0 0;
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 20px;
+	font-weight: 900;
+	line-height: 1.4;
+	color: var(--d-text);
+}
+
+.download-v2__step-body {
+	margin: 8px 0 0;
+	font-size: 15px;
+	line-height: 1.625;
+	font-weight: 500;
+	color: var(--d-muted);
+}
+
+/* Per-OS executable rows */
+
+.download-v2__rows {
+	margin-top: 32px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.download-v2__row {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 16px;
+	border-radius: 8px;
+}
+
+.download-v2__row--cyan {
+	background: var(--d-wash-cyan);
+}
+
+.download-v2__row--lime {
+	background: var(--d-wash-lime);
+}
+
+.download-v2__row--gold {
+	background: var(--d-wash-gold);
+}
+
+@media (min-width: 640px) {
+	.download-v2__row {
+		flex-direction: row;
+		align-items: center;
+	}
+}
+
+.download-v2__row-main {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.download-v2__row-icon {
+	margin-top: 2px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	flex-shrink: 0;
+	border-radius: 8px;
+	background: var(--d-chip-bg);
+	color: var(--d-chip-text);
+}
+
+.download-v2__row-name-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.download-v2__row-name {
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 16px;
+	font-weight: 900;
+	color: var(--d-text);
+}
+
+.download-v2__row-selected {
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--d-lime);
+}
+
+html[data-theme="dark"] .download-v2__row-selected {
+	color: #d9f99d;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__row-selected,
+	html:not([data-theme]) .download-v2__row-selected {
+		color: #d9f99d;
+	}
+}
+
+.download-v2__row-desc {
+	margin: 2px 0 0;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.5;
+	color: var(--d-row-text);
+}
+
+.download-v2__row-desc code {
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: var(--d-code-bg);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--d-code-text);
+}
+
+.download-v2__row-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+	align-self: flex-end;
+}
+
+@media (min-width: 640px) {
+	.download-v2__row-actions {
+		align-self: center;
+	}
+}
+
+.download-v2__small-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border: 1px solid var(--d-small-btn-border);
+	border-radius: 8px;
+	background: var(--d-small-btn-bg);
+	color: var(--d-small-btn-text);
+	font-size: 12px;
+	font-weight: 700;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.download-v2__small-btn:hover {
+	border-color: #38bdf8;
+	color: var(--d-btn-hover-text);
+}
+
+.download-v2__small-btn--copy:hover {
+	border-color: #8ec91d;
+	color: var(--d-small-btn-text);
+}
+
+html[data-theme="dark"] .download-v2__small-btn--copy:hover {
+	border-color: #96d323;
+}
+
+@media (prefers-color-scheme: dark) {
+	html[data-theme="system"] .download-v2__small-btn--copy:hover,
+	html:not([data-theme]) .download-v2__small-btn--copy:hover {
+		border-color: #96d323;
+	}
+}
+
+.download-v2__small-btn .lucide-icon {
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+}
+
+.download-v2__small-btn-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.download-v2__small-btn-state .lucide-icon {
+	color: var(--d-lime);
+}
+
+/* After downloading */
+
+.download-v2__after {
+	border-top: 1px solid var(--d-divider);
+	padding-top: 40px;
+}
+
+.download-v2__after-intro {
+	margin: 4px 0 0;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--d-muted);
+}
+
+.download-v2__cards {
+	margin-top: 20px;
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 12px;
+}
+
+@media (min-width: 640px) {
+	.download-v2__cards {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
+@media (min-width: 1024px) {
+	.download-v2__cards {
+		grid-template-columns: repeat(4, 1fr);
+	}
+}
+
+.download-v2__card {
+	display: block;
+	padding: 16px;
+	border-radius: 12px;
+	background: var(--d-card-bg);
+	color: inherit;
+	text-align: left;
+	text-decoration: none;
+	transition: background-color 0.15s ease;
+}
+
+.download-v2__card:hover {
+	background: var(--d-card-hover-bg);
+}
+
+.download-v2__card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.download-v2__card-title {
+	font-family: "Zen Maru Gothic", sans-serif;
+	font-size: 16px;
+	font-weight: 900;
+	color: var(--d-text);
+}
+
+.download-v2__card-arrow {
+	display: inline-flex;
+	flex-shrink: 0;
+	color: var(--d-label);
+	transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.download-v2__card:hover .download-v2__card-arrow {
+	transform: translateX(2px);
+	color: var(--d-lime);
+}
+
+.download-v2__card-arrow .lucide-icon {
+	width: 16px;
+	height: 16px;
+}
+
+.download-v2__card-desc {
+	margin: 4px 0 0;
+	font-size: 12px;
+	line-height: 1.625;
+	font-weight: 500;
+	color: var(--d-muted);
+}
