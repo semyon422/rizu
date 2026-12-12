@@ -10,8 +10,6 @@
 						<div class="level-item buttons are-medium">
 							<a href="/download"><button class="button is-rounded is-link">Download <%= brand.name %></button></a>
 							<a href="/wiki/en-us/osu_connect"><button class="button is-rounded">Connect from osu!</button></a>
-							<button type="button" class="button is-rounded" onClick="showAppDialog({title: 'Server Error', html: '<div align=&quot;left&quot;>Simulated server error response.</div>', confirmText: 'Reload page', danger: true}).then((confirmed) => { if (confirmed) { window.location.reload(); } })">Test error dialog</button>
-							<button type="button" class="button is-rounded" onClick="showAppDialog({title: 'Test confirmation', text: 'Does this dialog work?', confirmText: 'Confirm', showCancel: true, danger: true}).then((confirmed) => { document.getElementById('dialog-test-result').textContent = confirmed ? 'Confirmed' : 'Cancelled'; })">Test confirm dialog</button>
 							<span id="dialog-test-result" class="has-text-grey"></span>
 						</div>
 					</div>
