@@ -198,6 +198,17 @@ function test.total_rating_and_top_play_reuse_best_chartplays(t)
 end
 
 ---@param t testing.T
+function test.total_rating_rizu_averages_skillset_totals(t)
+	local page, state = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
+	local lb = assert(page.leaderboards:getLeaderboard(1))
+	lb.rating_calc = "rizu"
+
+	local total_rating = page:getTotalRating(lb, 1)
+	t:eq(total_rating:get("rizu"), (20 + 10 + 5 + 2.5) / 4, "the displayed Rizu total is the skillset average, like the stored one")
+	t:eq(state.skillset_calls, 1, "the per-skillset pool is fetched once")
+end
+
+---@param t testing.T
 function test.skillsets_clamp_fractions_to_one(t)
 	local page = make_page({speed = 90, stamina = 10, jacks = 10, technical = 10})
 	local skillsets = assert(page:getSkillsets(1))

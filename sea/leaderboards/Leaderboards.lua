@@ -92,9 +92,10 @@ end
 ---@param lb sea.Leaderboard
 ---@param user_id integer
 ---@param limit integer plays per skillset
+---@param time integer?
 ---@return sea.Chartplayview[]
-function Leaderboards:getBestSkillsetChartplays(lb, user_id, limit)
-	return self.leaderboards_repo:getBestSkillsetChartplays(lb, user_id, limit)
+function Leaderboards:getBestSkillsetChartplays(lb, user_id, limit, time)
+	return self.leaderboards_repo:getBestSkillsetChartplays(lb, user_id, limit, time)
 end
 
 ---@param lb sea.Leaderboard
@@ -121,6 +122,11 @@ function Leaderboards:updateLeaderboardUser(lb, user_id, no_rank, time)
 
 	local chartplays = repo:getBestChartplays(lb, user_id, time)
 	total_rating:calc(chartplays)
+	if lb.rating_calc == "rizu" then
+		-- The Rizu total averages the skillset totals, each over its own best
+		-- plays; the overall top plays above would understate missing skillsets.
+		total_rating:calcSkillsets(repo:getBestSkillsetChartplays(lb, user_id, total_rating.avg_count, time))
+	end
 	local rating = total_rating:get(lb.rating_calc)
 
 	time = time or os.time()

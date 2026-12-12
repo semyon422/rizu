@@ -81,7 +81,6 @@ function TotalRating:calc(cpvs)
 	local accuracy = self.accuracy
 	local rating = self.rating
 	local rating_pp = self.rating_pp
-	local rating_rizu = self.rating_rizu
 	local chartmeta_level = self.chartmeta_level
 	local difftable_level = self.difftable_level
 
@@ -93,7 +92,6 @@ function TotalRating:calc(cpvs)
 			_avg_count = _avg_count + 1
 			accuracy = accuracy + cp.accuracy
 			rating = rating + cp.rating
-			rating_rizu = rating_rizu + cp.rating_rizu
 			chartmeta_level = chartmeta_level + (cp.chartmeta_level or 0)
 			difftable_level = difftable_level + (cp.difftable_level or 0)
 		end
@@ -108,7 +106,6 @@ function TotalRating:calc(cpvs)
 	self.accuracy = accuracy / avg_count
 	self.rating = rating / avg_count
 	self.rating_pp = rating_pp
-	self.rating_rizu = rating_rizu / avg_count
 	self.chartmeta_level = chartmeta_level / avg_count
 	self.difftable_level = difftable_level / avg_count
 
@@ -119,6 +116,9 @@ end
 -- and rank low overall, so the overall top plays understate it. Callers that
 -- need skillset plays outside the overall best must pass a wider pool, see
 -- LeaderboardsRepo:getBestSkillsetChartplays. The input order is kept.
+-- The Rizu total is the average of the four skillset totals, so a player
+-- cannot rate high on one skillset alone; it is only as good as the pool
+-- passed here, which for a Rizu total must be the per-skillset best plays.
 ---@param cpvs sea.Chartplayview[]
 function TotalRating:calcSkillsets(cpvs)
 	local avg_count = self.avg_count
@@ -127,6 +127,7 @@ function TotalRating:calcSkillsets(cpvs)
 	self.rating_stamina = avg_top(cpvs, "rating_stamina", avg_count)
 	self.rating_jacks = avg_top(cpvs, "rating_jacks", avg_count)
 	self.rating_technical = avg_top(cpvs, "rating_technical", avg_count)
+	self.rating_rizu = (self.rating_speed + self.rating_stamina + self.rating_jacks + self.rating_technical) / 4
 end
 
 ---@param rating_calc sea.RatingCalc

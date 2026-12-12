@@ -924,6 +924,32 @@ function test.total_rating(t)
 end
 
 ---@param t testing.T
+function test.rizu_total_rating_averages_skillsets(t)
+	local ctx = create_test_ctx()
+
+	ctx.leaderboard.rating_calc = "rizu"
+	lb_update_select(ctx)
+	ctx.leaderboards.total_rating.avg_count = 2
+
+	-- High per-play Rizu ratings, but speed lives on one chart and the other
+	-- skillsets on another: the total must not follow rating_rizu.
+	create_chartplay(ctx, {hash = "1", rating_rizu = 100, rating_speed = 40, submitted_at = 10})
+	create_chartplay(ctx, {hash = "2", rating_rizu = 90, rating_stamina = 20, rating_jacks = 20, rating_technical = 20, submitted_at = 100})
+
+	-- Before the second play: speed (40+0)/2, the rest 0, so (20+0+0+0)/4.
+	ctx.leaderboards:updateLeaderboardUser(ctx.leaderboard, ctx.user.id, true, 50)
+	local lb_user = assert(ctx.db.models.leaderboard_users:find({user_id = ctx.user.id}))
+	---@cast lb_user sea.LeaderboardUser
+	t:eq(lb_user.total_rating, 5, "at a past time only the plays then submitted count")
+
+	-- Now: speed 20, stamina/jacks/technical 10 each, so 50/4.
+	ctx.leaderboards:updateLeaderboardUser(ctx.leaderboard, ctx.user.id, true)
+	lb_user = assert(ctx.db.models.leaderboard_users:find({user_id = ctx.user.id}))
+	---@cast lb_user sea.LeaderboardUser
+	t:eq(lb_user.total_rating, 12.5, "rizu averages the four skillset totals, each over its own best plays")
+end
+
+---@param t testing.T
 function test.total_rating_same_hash_in_difftable(t)
 	local ctx = create_test_ctx()
 

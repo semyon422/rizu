@@ -21,8 +21,8 @@ function test.sums_each_rating_on_its_own(t)
 	tr.avg_count = 2
 	---@type table[]
 	local plays = {
-		{accuracy = 0.01, rating = 4, rating_pp = 100, rating_rizu = 50, chartmeta_level = 10, difftable_level = 5},
-		{accuracy = 0.01, rating = 2, rating_pp = 100, rating_rizu = 40, chartmeta_level = 6, difftable_level = 3},
+		{accuracy = 0.01, rating = 4, rating_pp = 100, rating_rizu = 50, chartmeta_level = 10, difftable_level = 5, rating_speed = 40, rating_stamina = 40, rating_jacks = 40, rating_technical = 40},
+		{accuracy = 0.01, rating = 2, rating_pp = 100, rating_rizu = 40, chartmeta_level = 6, difftable_level = 3, rating_speed = 20, rating_stamina = 20, rating_jacks = 20, rating_technical = 20},
 		{accuracy = 0.01, rating = 9, rating_pp = 100, rating_rizu = 60, chartmeta_level = 90, difftable_level = 90},
 	}
 	tr:calc(plays --[[@as sea.Chartplayview[] ]])
@@ -30,8 +30,10 @@ function test.sums_each_rating_on_its_own(t)
 	t:eq(tr.chartmeta_level, 8)
 	t:eq(tr.difftable_level, 4)
 	t:eq(tr.rating_pp, 100 + 95 + 100 * 0.95 ^ 2, "pp weighs every play, not only the averaged ones")
-	t:eq(tr.rating_rizu, (50 + 40) / 2, "rizu averages the top plays, missing ones count as zero")
-	t:eq(tr:get("rizu"), (50 + 40) / 2, "rizu is selectable as a rating calc")
+	-- Each skillset totals (40+20)/2 = 30; the Rizu total averages the four,
+	-- not the plays' own rating_rizu (which would be (50+40)/2).
+	t:eq(tr.rating_rizu, 30, "rizu averages the four skillset totals")
+	t:eq(tr:get("rizu"), 30, "rizu is selectable as a rating calc")
 	t:eq(RatingCalc:column("rizu"), "rating_rizu")
 	t:eq(RatingCalc:postfix("rizu"), "rizu")
 end
@@ -54,6 +56,7 @@ function test.skillsets_average_each_columns_own_top_plays(t)
 	t:eq(tr.rating_stamina, (12 + 4) / 2)
 	t:eq(tr.rating_jacks, (8 + 8) / 2)
 	t:eq(tr.rating_technical, (10 + 6) / 2)
+	t:eq(tr.rating_rizu, (9 + 8 + 8 + 8) / 4, "rizu is the average of the skillset totals")
 	-- The input order is the displayed score order: calc must not reorder it.
 	t:eq(plays[1].rating_speed, 10)
 	t:eq(plays[2].rating_stamina, 12)
@@ -66,6 +69,7 @@ function test.skillsets_average_each_columns_own_top_plays(t)
 	few:calcSkillsets(one_play --[[@as sea.Chartplayview[] ]])
 	t:eq(few.rating_speed, 5, "missing plays count as zero")
 	t:eq(few.rating_stamina, 0)
+	t:eq(few.rating_rizu, 5 / 4, "a missing skillset drags the Rizu total down")
 
 	-- A merged per-skillset pool can hold two plays of the same chart:
 	-- only the chart's best play counts for a skillset.

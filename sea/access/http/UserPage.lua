@@ -354,6 +354,10 @@ end
 function UserPage:getTotalRating(lb, user_id)
 	local total_rating = TotalRating()
 	total_rating:calc(self:getBestChartplays(lb, user_id))
+	if lb.rating_calc == "rizu" then
+		-- Same per-skillset pool as the stored total, see Leaderboards:updateLeaderboardUser.
+		total_rating:calcSkillsets(self:getSkillsetChartplays(lb, user_id))
+	end
 	return total_rating
 end
 

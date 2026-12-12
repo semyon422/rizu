@@ -241,8 +241,9 @@ end
 ---@param lb sea.Leaderboard
 ---@param user_id integer
 ---@param limit integer plays per skillset
+---@param time integer?
 ---@return sea.Chartplayview[]
-function LeaderboardsRepo:getBestSkillsetChartplays(lb, user_id, limit)
+function LeaderboardsRepo:getBestSkillsetChartplays(lb, user_id, limit, time)
 	local columns = {"rating_speed", "rating_stamina", "rating_jacks", "rating_technical"}
 	---@type {[integer]: boolean}
 	local seen = {}
@@ -252,6 +253,9 @@ function LeaderboardsRepo:getBestSkillsetChartplays(lb, user_id, limit)
 	for _, column in ipairs(columns) do
 		local conds, options = self:getFilterConds(lb, user_id)
 		conds.compute_state = "valid"
+		if time then
+			conds.submitted_at__lte = time
+		end
 		options.limit = limit
 		options.order = {column .. " DESC"}
 		options.columns = {"*", ("MAX(%s) AS _rating"):format(column)}

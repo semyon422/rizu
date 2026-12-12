@@ -164,14 +164,22 @@ function Worker:getChartplaysForChartmeta(chartmeta_key)
 	return repo:getChartplaysForChartmeta(chartmeta_key)
 end
 
----The local player's Rizu rating: the average of the best 20 plays, one per chart.
+---The local player's Rizu rating: the average of the four skillset ratings, each the average of
+---the best 20 plays in that skillset, one per chart, like a Rizu leaderboard total.
 ---shortcut: plays the last recompute could not play again (chart or replay gone) keep the ratings
 ---of their time, add a per-play compute version if they must be left out.
 ---@return {pp: number, rizu: number}
 function Worker:getTotalRatings()
 	local repo = ChartsRepo(self.db.models)
 	local rizu = TotalRating()
-	rizu:calc(repo:getBestChartplaysByRating(1, "rating_rizu", 100) --[[@as sea.Chartplayview[] ]])
+	---@type sea.Chartplay[]
+	local skillset_plays = {}
+	for _, column in ipairs({"rating_speed", "rating_stamina", "rating_jacks", "rating_technical"}) do
+		for _, cp in ipairs(repo:getBestChartplaysByRating(1, column, TotalRating.avg_count)) do
+			table.insert(skillset_plays, cp)
+		end
+	end
+	rizu:calcSkillsets(skillset_plays --[[@as sea.Chartplayview[] ]])
 	local pp = TotalRating()
 	pp:calc(repo:getBestChartplaysByRating(1, "rating_pp", 100) --[[@as sea.Chartplayview[] ]])
 	return {pp = pp.rating_pp, rizu = rizu.rating_rizu}
