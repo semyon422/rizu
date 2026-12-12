@@ -5,16 +5,9 @@ local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 local test = {}
 
 ---@param ratings {speed: number, stamina: number, jacks: number, technical: number}
----@param has_lb_user boolean?
 ---@param skillset_ratings {speed: number, stamina: number, jacks: number, technical: number}?
----@return sea.UserPage, {best_calls: integer, skillset_calls: integer}
-local function make_page(ratings, has_lb_user, skillset_ratings)
-	local lb = Leaderboard()
-	lb.id = 1
-
-	local lb_user = LeaderboardUser()
-	lb_user.total_accuracy = 0.01
-
+---@return any[], any[]
+local function make_views(ratings, skillset_ratings)
 	---@type any[]
 	local chartplayviews = {}
 	for i = 1, 20 do
@@ -50,24 +43,72 @@ local function make_page(ratings, has_lb_user, skillset_ratings)
 		}
 	end
 
-	local state = {best_calls = 0, skillset_calls = 0}
+	return chartplayviews, skillset_chartplayviews
+end
+
+---@param ratings {speed: number, stamina: number, jacks: number, technical: number}
+---@param has_lb_user boolean?
+---@param skillset_ratings {speed: number, stamina: number, jacks: number, technical: number}?
+---@param other {id: integer, ratings: {speed: number, stamina: number, jacks: number, technical: number}, skillset_ratings: {speed: number, stamina: number, jacks: number, technical: number}?, total_accuracy: number?, has_lb_user: boolean?}?
+---@return sea.UserPage, {best_calls: integer, skillset_calls: integer, best_lb_ids: integer[], skillset_lb_ids: integer[], lb_user_lb_ids: integer[]}, sea.Leaderboard, sea.Leaderboard?
+local function make_page(ratings, has_lb_user, skillset_ratings, other)
+	local lb = Leaderboard()
+	lb.id = 1
+
+	local lb_user = LeaderboardUser()
+	lb_user.total_accuracy = 0.01
+
+	local chartplayviews, skillset_chartplayviews = make_views(ratings, skillset_ratings)
+
+	---@type {[integer]: sea.Leaderboard}
+	local lbs = {[1] = lb}
+	---@type {[integer]: sea.LeaderboardUser}
+	local lb_users = {[1] = lb_user}
+	---@type {[integer]: any[]}
+	local best_by_lb = {[1] = chartplayviews}
+	---@type {[integer]: any[]}
+	local skillset_by_lb = {[1] = skillset_chartplayviews}
+
+	---@type sea.Leaderboard?
+	local other_lb
+
+	if other then
+		other_lb = Leaderboard()
+		other_lb.id = other.id
+		lbs[other.id] = other_lb
+
+		if other.has_lb_user ~= false then
+			local other_lb_user = LeaderboardUser()
+			other_lb_user.total_accuracy = other.total_accuracy or 0.01
+			lb_users[other.id] = other_lb_user
+		end
+
+		local other_best, other_skillset = make_views(other.ratings, other.skillset_ratings)
+		best_by_lb[other.id] = other_best
+		skillset_by_lb[other.id] = other_skillset
+	end
+
+	local state = {best_calls = 0, skillset_calls = 0, best_lb_ids = {}, skillset_lb_ids = {}, lb_user_lb_ids = {}}
 	local leaderboards = {
-		getLeaderboard = function(_, _)
-			return lb
+		getLeaderboard = function(_, id)
+			return lbs[id]
 		end,
-		getLeaderboardUser = function(_, _)
+		getLeaderboardUser = function(_, lb_id)
+			table.insert(state.lb_user_lb_ids, lb_id)
 			if has_lb_user == false then
 				return nil
 			end
-			return lb_user
+			return lb_users[lb_id]
 		end,
-		getBestChartplaysFull = function(_, _)
+		getBestChartplaysFull = function(_, lb_)
 			state.best_calls = state.best_calls + 1
-			return chartplayviews
+			table.insert(state.best_lb_ids, lb_.id)
+			return best_by_lb[lb_.id] or chartplayviews
 		end,
-		getBestSkillsetChartplays = function(_, _)
+		getBestSkillsetChartplays = function(_, lb_)
 			state.skillset_calls = state.skillset_calls + 1
-			return skillset_chartplayviews
+			table.insert(state.skillset_lb_ids, lb_.id)
+			return skillset_by_lb[lb_.id] or skillset_chartplayviews
 		end,
 	}
 
@@ -79,15 +120,15 @@ local function make_page(ratings, has_lb_user, skillset_ratings)
 		nil --[[@as any]]
 	)
 
-	return page, state
+	return page, state, lb, other_lb
 end
 
 ---@param t testing.T
 function test.skillsets_reuse_best_chartplays_fetch(t)
-	local page, state = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
+	local page, state, lb = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
 
-	page:getSkillsets(1)
-	page:getSkillsets(1)
+	page:getSkillsets(lb, 1)
+	page:getSkillsets(lb, 1)
 
 	-- The best plays are fetched from the DB once and reused, e.g. by getScores.
 	t:eq(state.best_calls, 1)
@@ -98,12 +139,12 @@ end
 function test.skillsets_come_from_per_skillset_best_plays(t)
 	-- The overall best plays have no speed, the per-skillset best plays do:
 	-- the radar must show the per-skillset plays.
-	local page = make_page(
+	local page, _, lb = make_page(
 		{speed = 0, stamina = 10, jacks = 10, technical = 10},
 		nil,
 		{speed = 22.5, stamina = 10, jacks = 10, technical = 10}
 	)
-	local skillsets = assert(page:getSkillsets(1))
+	local skillsets = assert(page:getSkillsets(lb, 1))
 
 	t:eq(skillsets.rows[2].value, "22.50")
 	t:eq(skillsets.rows[3].value, "10.00")
@@ -111,8 +152,8 @@ end
 
 ---@param t testing.T
 function test.skillsets_include_accuracy_and_all_skillsets(t)
-	local page = make_page({speed = 22.5, stamina = 36, jacks = 9, technical = 31.5})
-	local skillsets = assert(page:getSkillsets(1))
+	local page, _, lb = make_page({speed = 22.5, stamina = 36, jacks = 9, technical = 31.5})
+	local skillsets = assert(page:getSkillsets(lb, 1))
 
 	t:eq(#skillsets.rows, 5)
 	t:eq(skillsets.rows[1].label, "Accuracy")
@@ -158,14 +199,14 @@ function test.skillsets_shown_with_zero_skillsets(t)
 		{speed = 10, stamina = 10, jacks = 10, technical = 0},
 		{speed = 0, stamina = 0, jacks = 0, technical = 0},
 	}) do
-		local page = make_page(ratings)
-		local skillsets = assert(page:getSkillsets(1))
+		local page, _, lb = make_page(ratings)
+		local skillsets = assert(page:getSkillsets(lb, 1))
 
 		t:eq(#skillsets.rows, 5)
 	end
 
-	local page = make_page({speed = 0, stamina = 0, jacks = 0, technical = 0})
-	local skillsets = assert(page:getSkillsets(1))
+	local page, _, lb = make_page({speed = 0, stamina = 0, jacks = 0, technical = 0})
+	local skillsets = assert(page:getSkillsets(lb, 1))
 
 	t:eq(skillsets.rows[2].value, "0")
 	t:eq(skillsets.rows[2].fraction, 0)
@@ -173,8 +214,8 @@ end
 
 ---@param t testing.T
 function test.skillsets_shown_without_leaderboard_user(t)
-	local page = make_page({speed = 10, stamina = 10, jacks = 10, technical = 10}, false)
-	local skillsets = assert(page:getSkillsets(1))
+	local page, _, lb = make_page({speed = 10, stamina = 10, jacks = 10, technical = 10}, false)
+	local skillsets = assert(page:getSkillsets(lb, 1))
 
 	t:eq(#skillsets.rows, 5)
 	t:eq(skillsets.rows[1].value, "0.00%")
@@ -210,12 +251,71 @@ end
 
 ---@param t testing.T
 function test.skillsets_clamp_fractions_to_one(t)
-	local page = make_page({speed = 90, stamina = 10, jacks = 10, technical = 10})
-	local skillsets = assert(page:getSkillsets(1))
+	local page, _, lb = make_page({speed = 90, stamina = 10, jacks = 10, technical = 10})
+	local skillsets = assert(page:getSkillsets(lb, 1))
 
 	t:eq(skillsets.rows[2].value, "90.00")
 	-- 90 is above the 45 cap, so the bar/radar fraction saturates at 1.
 	t:eq(skillsets.rows[2].fraction, 1)
+end
+
+---@param t testing.T
+function test.skillsets_use_selected_leaderboard(t)
+	local page, state, lb, other_lb = make_page(
+		{speed = 10, stamina = 10, jacks = 10, technical = 10},
+		nil,
+		nil,
+		{
+			id = 2,
+			ratings = {speed = 0, stamina = 0, jacks = 0, technical = 0},
+			skillset_ratings = {speed = 22.5, stamina = 36, jacks = 9, technical = 31.5},
+			total_accuracy = 0.02,
+		}
+	)
+	other_lb = assert(other_lb)
+
+	local main_skillsets = assert(page:getSkillsets(lb, 1))
+	t:eq(main_skillsets.rows[2].value, "10.00")
+	t:eq(main_skillsets.rows[1].value, "99.86%")
+
+	-- The radar must follow the selected leaderboard, not the main one:
+	-- skillsets from its per-skillset pool, accuracy from its leaderboard user.
+	local skillsets = assert(page:getSkillsets(other_lb, 1))
+	t:tdeq(state.lb_user_lb_ids, {1, 2})
+	t:tdeq(state.best_lb_ids, {1, 2})
+	t:tdeq(state.skillset_lb_ids, {1, 2})
+	t:ne(skillsets.rows[1].value, "99.86%")
+	t:eq(skillsets.rows[2].value, "22.50")
+	t:eq(skillsets.rows[3].value, "36.00")
+	t:eq(skillsets.rows[4].value, "9.000")
+	t:eq(skillsets.rows[5].value, "31.50")
+
+	-- Re-selecting the same leaderboard reuses its cached plays.
+	page:getSkillsets(other_lb, 1)
+	t:eq(state.best_calls, 2)
+	t:eq(state.skillset_calls, 2)
+end
+
+---@param t testing.T
+function test.skillsets_zero_without_entry_on_selected_leaderboard(t)
+	local page, _, lb, other_lb = make_page(
+		{speed = 10, stamina = 10, jacks = 10, technical = 10},
+		nil,
+		nil,
+		{
+			id = 2,
+			ratings = {speed = 20, stamina = 20, jacks = 20, technical = 20},
+			has_lb_user = false,
+		}
+	)
+	other_lb = assert(other_lb)
+
+	t:eq(assert(page:getSkillsets(lb, 1)).rows[2].value, "10.00")
+
+	local skillsets = assert(page:getSkillsets(other_lb, 1))
+	t:eq(skillsets.rows[1].value, "0.00%")
+	t:eq(skillsets.rows[2].value, "0")
+	t:eq(skillsets.rows[2].fraction, 0)
 end
 
 return test

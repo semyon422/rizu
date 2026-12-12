@@ -50,7 +50,7 @@
 		local play_time = page:formatPlayTime()
 		local can_update = page:canUpdate()
 		local discord_json = json.encode(user.discord or "")
-		local skillsets = page:getSkillsets(user.id)
+		local skillsets = page:getSkillsets(leaderboard, user.id)
 
 		local rating_value = total_rating:get(leaderboard.rating_calc)
 		local rating_text = format.float4(rating_value)

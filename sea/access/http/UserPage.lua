@@ -184,15 +184,14 @@ function UserPage:getSkillsetChartplays(lb, user_id)
 	return chartplayviews
 end
 
+---@param lb sea.Leaderboard
 ---@param user_id integer
 ---@return sea.LeaderboardUser?
 ---@return sea.TotalRating?
-function UserPage:getMainTotalRating(user_id)
-	local lb_id = 1
-	local lb = self.leaderboards:getLeaderboard(lb_id)
-	local lb_user = self.leaderboards:getLeaderboardUser(lb_id, user_id)
+function UserPage:getLeaderboardTotalRating(lb, user_id)
+	local lb_user = self.leaderboards:getLeaderboardUser(lb.id, user_id)
 
-	if not lb_user or not lb then
+	if not lb_user then
 		return nil
 	end
 
@@ -208,12 +207,14 @@ end
 ---@alias sea.UserPage.SkillsetRow { label: string, value: string, fraction: number, color: string, x: number, y: number, vertex_x: number, vertex_y: number, label_x: number, label_y: number }
 ---@alias sea.UserPage.Skillsets { rows: sea.UserPage.SkillsetRow[], points: string, outer_points: string, mid_points: string }
 
--- Radar/bar data for accuracy + the 4 skillsets of the main leaderboard.
--- Always returned (zero-filled without a main-leaderboard entry) so the chart is shown on every profile.
+-- Radar/bar data for accuracy + the 4 skillsets of the given leaderboard,
+-- so switching leaderboards on the profile also switches the radar values.
+-- Always returned (zero-filled without an entry on that leaderboard) so the chart is shown on every profile.
+---@param lb sea.Leaderboard
 ---@param user_id integer
 ---@return sea.UserPage.Skillsets
-function UserPage:getSkillsets(user_id)
-	local lb_user, total_rating = self:getMainTotalRating(user_id)
+function UserPage:getSkillsets(lb, user_id)
+	local lb_user, total_rating = self:getLeaderboardTotalRating(lb, user_id)
 
 	local accuracy = lb_user and lb_user:getNormAccuracy() or 0
 	local speed = total_rating and total_rating.rating_speed or 0
