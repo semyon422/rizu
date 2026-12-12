@@ -92,10 +92,9 @@ html[data-theme="dark"] .download-v2 {
 
 .download-v2__title {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 30px;
-	font-weight: 400;
+	font-weight: 700;
 	line-height: 1.11;
 	letter-spacing: -0.025em;
 	text-wrap: balance;
@@ -261,10 +260,9 @@ html[data-theme="dark"] .download-v2__feedback {
 }
 
 .download-v2__main-fallback span {
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 18px;
-	font-weight: 400;
+	font-weight: 700;
 	color: #ffffff;
 }
 
@@ -351,10 +349,9 @@ html[data-theme="dark"] .download-v2__feedback {
 
 .download-v2__section-title {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 24px;
-	font-weight: 400;
+	font-weight: 700;
 	line-height: 1.33;
 	color: var(--ink-strong);
 }
@@ -416,10 +413,9 @@ html[data-theme="dark"] .download-v2__feedback {
 
 .download-v2__step-title {
 	margin: 4px 0 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 18px;
-	font-weight: 400;
+	font-weight: 700;
 	line-height: 1.4;
 	color: var(--ink-strong);
 }
@@ -495,10 +491,9 @@ html[data-theme="dark"] .download-v2__row {
 }
 
 .download-v2__row-name {
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 16px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -613,10 +608,9 @@ html[data-theme="dark"] .download-v2__after {
 
 .download-v2__guide-title {
 	display: block;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 16px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 	transition: color 0.15s ease;
 }

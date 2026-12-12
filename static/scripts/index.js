@@ -3,8 +3,9 @@ function createPreview() {
 		return new Date().getTime() / 1000
 	}
 
-	function draw(image, x = 0, y = 0, r = 0, sx = 1, sy = 1, ox = 0, oy = 0) {
+	function draw(image, x = 0, y = 0, r = 0, sx = 1, sy = 1, ox = 0, oy = 0, alpha = 1) {
 		ctx.save()
+		ctx.globalAlpha = alpha
 		ctx.translate(x, y)
 		ctx.scale(sx, sy)
 		ctx.translate(ox, oy)
@@ -89,6 +90,7 @@ function createPreview() {
 	const start_time = getTime()
 	const scroll_speed = 1200
 	const hit_position = 690
+	const note_fade_in = 0.2
 	const min_time = 1
 	const max_time = 0
 	let start_draw_index = 0
@@ -139,7 +141,10 @@ function createPreview() {
 			const y = scaled_delta_time + hit_position
 
 			const t = note_image_transform[note.column]
-			draw(arrow_image, t.x, y, t.r, 1, 1, t.ox, t.oy)
+			// Fade in over note_fade_in seconds from when the note enters the top of the canvas (y = 0).
+			const appear_time = note.time - hit_position / scroll_speed
+			const alpha = Math.min(1, Math.max(0, (current_time - appear_time) / note_fade_in))
+			draw(arrow_image, t.x, y, t.r, 1, 1, t.ox, t.oy, alpha)
 		}
 
 		for (i = 0; i < 4; i++) {

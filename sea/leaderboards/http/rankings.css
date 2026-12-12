@@ -77,10 +77,9 @@ html[data-theme="dark"] .rankings-v2 {
 
 .rankings-v2__title {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 30px;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: -0.025em;
 	color: var(--ink-strong);
 }
@@ -200,10 +199,9 @@ html[data-theme="dark"] .rankings-v2__section + .rankings-v2__section {
 
 .rankings-v2__sidebar-title {
 	margin: 0 4px 12px;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 16px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -262,10 +260,9 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 
 .rankings-v2__board-title {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 24px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -416,10 +413,9 @@ html[data-theme="dark"] .rankings-v2__podium-card {
 .rankings-v2__podium-name {
 	margin-top: 10px;
 	display: block;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 18px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -652,10 +648,9 @@ html[data-theme="dark"] .rankings-v2__table thead th {
 }
 
 .rankings-v2__player-name {
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 14px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -777,10 +772,9 @@ html[data-theme="dark"] .rankings-v2__page.is-current {
 
 .rankings-v2__empty h2 {
 	margin: 8px 0 4px;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 24px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 

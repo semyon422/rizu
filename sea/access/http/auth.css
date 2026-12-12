@@ -63,10 +63,9 @@ html[data-theme="dark"] .auth-v2__panel {
 
 .auth-v2__title {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 24px;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: -0.025em;
 	text-align: center;
 	color: var(--ink-strong);

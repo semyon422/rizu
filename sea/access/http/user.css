@@ -121,12 +121,6 @@ html[data-theme="dark"] .profile-v2__banner img {
 	overflow: hidden;
 }
 
-html[data-theme="dark"] .profile-v2__panel {
-	border-width: 0;
-}
-
-
-
 .profile-v2__section {
 	padding: 24px;
 }
@@ -186,10 +180,9 @@ html[data-theme="dark"] .profile-v2__pad {
 	align-items: center;
 	justify-content: center;
 	background: linear-gradient(135deg, #9ee024, #38bdf8);
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 72px;
-	font-weight: 400;
+	font-weight: 700;
 	color: #ffffff;
 }
 
@@ -213,10 +206,9 @@ html[data-theme="dark"] .profile-v2__pad {
 
 .profile-v2__name {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 24px;
-	font-weight: 400;
+	font-weight: 700;
 	line-height: 1.15;
 	color: var(--ink-strong);
 	overflow: hidden;
@@ -315,10 +307,9 @@ html[data-theme="dark"] .profile-v2__pad {
 
 .profile-v2__sidebar-head h2 {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 20px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -688,10 +679,9 @@ html[data-theme="dark"] .profile-v2__pad {
 }
 
 .profile-v2__activity-title {
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 16px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -774,10 +764,9 @@ html[data-theme="dark"] .profile-v2__pad {
 
 .profile-v2__section-title {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 24px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -792,11 +781,6 @@ html[data-theme="dark"] .profile-v2__pad {
 	align-items: center;
 	gap: 6px;
 }
-
-html[data-theme="dark"] .profile-v2__tabs {
-	border-width: 0;
-}
-
 
 .profile-v2__tab {
 	padding: 6px 14px;
@@ -830,12 +814,9 @@ html[data-theme="dark"] .profile-v2__tabs {
 	align-items: stretch;
 	gap: 0;
 	overflow: hidden;
-	border: 1px solid #ccd2de;
+	border: 1px solid var(--panel-border);
 	border-radius: 8px;
 	transition: transform 0.15s ease;
-}
-html[data-theme="dark"] .profile-v2__score {
-	border: 0;
 }
 
 
@@ -880,10 +861,9 @@ html[data-theme="dark"] .profile-v2__score {
 }
 
 .profile-v2__score-title {
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 17px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -898,10 +878,9 @@ html[data-theme="dark"] .profile-v2__score {
 }
 
 .profile-v2__score-artist {
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 15px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-muted);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1097,34 +1076,6 @@ html[data-theme="dark"] .profile-v2__score[data-grade="F"] .profile-v2__score-ac
 	color: #fb7185;
 }
 
-html[data-theme="dark"] .profile-v2__score[data-grade="X"],
-html[data-theme="dark"] .profile-v2__score[data-grade="SS"] {
-	background: linear-gradient(90deg, rgba(14, 165, 233, 0.28) 0%, rgba(14, 165, 233, 0.08) 38%, var(--panel-bg) 74%);
-}
-
-html[data-theme="dark"] .profile-v2__score[data-grade="S"] {
-	background: linear-gradient(90deg, rgba(217, 155, 16, 0.30) 0%, rgba(217, 155, 16, 0.08) 38%, var(--panel-bg) 74%);
-}
-
-html[data-theme="dark"] .profile-v2__score[data-grade="A"] {
-	background: linear-gradient(90deg, rgba(16, 185, 129, 0.26) 0%, rgba(16, 185, 129, 0.07) 38%, var(--panel-bg) 74%);
-}
-
-html[data-theme="dark"] .profile-v2__score[data-grade="B"] {
-	background: linear-gradient(90deg, rgba(37, 99, 235, 0.30) 0%, rgba(37, 99, 235, 0.09) 38%, var(--panel-bg) 74%);
-}
-
-html[data-theme="dark"] .profile-v2__score[data-grade="C"] {
-	background: linear-gradient(90deg, rgba(190, 24, 93, 0.32) 0%, rgba(190, 24, 93, 0.09) 38%, var(--panel-bg) 74%);
-}
-
-html[data-theme="dark"] .profile-v2__score[data-grade="D"],
-html[data-theme="dark"] .profile-v2__score[data-grade="E"],
-html[data-theme="dark"] .profile-v2__score[data-grade="F"] {
-	background: linear-gradient(90deg, rgba(220, 38, 38, 0.28) 0%, rgba(220, 38, 38, 0.07) 38%, var(--panel-bg) 74%);
-}
-
-
 .profile-v2__empty {
 	padding: 32px 0;
 	text-align: center;
@@ -1159,10 +1110,9 @@ html[data-theme="dark"] .profile-v2__score[data-grade="F"] {
 
 .profile-v2__history-title h2 {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 20px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -1258,10 +1208,9 @@ html[data-theme="dark"] .profile-v2__score[data-grade="F"] {
 }
 
 .profile-v2__dan-category {
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 18px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 

@@ -7,7 +7,7 @@
 			<div class="welcome-v2__hero-text">
 				<h1 class="welcome-v2__sr-only"><%= brand.name %> — Rhythm Game, Competitive Server, Modding Platform</h1>
 				<img class="welcome-v2__logo" src="/static/images/home/rizu.svg" alt="" />
-				<p class="welcome-v2__tagline">Any-Key Rhythm Game · Competitive Server · Lua Modding</p>
+				<p class="welcome-v2__tagline">Rhythm Game · Competitive Server · Lua Modding</p>
 				<div class="welcome-v2__hero-actions">
 					<a class="zzz-btn-primary welcome-v2__btn--primary" href="/download">
 						<%- Icon("download") %>
@@ -94,9 +94,7 @@
 				"Use any popular scoring system",
 				"No need to get used to a new scoring system, just use the one you are most comfortable with.",
 				"scoring.svg",
-				"scoring-dark.svg",
-				"View Rules & ENPS",
-				"/wiki")
+				"scoring-dark.svg")
 			%>
 
 			<% Feature(

@@ -257,10 +257,9 @@ html[data-theme="dark"] .welcome-v2 {
 
 .welcome-v2__section-title {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 24px;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: -0.025em;
 	text-wrap: balance;
 	color: var(--ink-strong);
@@ -425,10 +424,9 @@ html[data-theme="dark"] .welcome-v2__feature-list {
 	margin: 0;
 	padding-bottom: 10px;
 	border-bottom: 1px solid var(--w-border);
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 16px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -465,7 +463,7 @@ html[data-theme="dark"] .welcome-v2__feature-list {
 }
 
 .welcome-v2__group-item.is-highlight .lucide-icon {
-	color: var(--accent-text);
+	color: var(--w-check);
 	stroke-width: 2.6;
 }
 
@@ -492,10 +490,9 @@ html[data-theme="dark"] .welcome-v2__feature-list {
 
 .welcome-v2__highlight-title {
 	margin: 0;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 18px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 

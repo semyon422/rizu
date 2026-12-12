@@ -1,6 +1,6 @@
-/* Design tokens (website_design index.css): Russo One display + Rubik body, hard shadows, no blur. */
+/* Design tokens (website_design index.css): Rubik everywhere, hard shadows, no blur. */
 :root {
-	--font-display: "Russo One", "Rubik", sans-serif;
+	--font-display: "Rubik", sans-serif;
 	--font-meta: "Rubik", sans-serif;
 
 	--canvas-bg: #eceef3;
@@ -290,7 +290,7 @@ html[data-theme="dark"] .app-dialog {
 	padding: 1.25rem 1.5rem 0;
 	font-family: var(--font-display);
 	font-size: 1.25rem;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -316,7 +316,7 @@ html[data-theme="dark"] .app-dialog {
 	border-radius: 10px;
 	font-family: var(--font-display);
 	font-size: 14px;
-	font-weight: 400;
+	font-weight: 700;
 	cursor: pointer;
 	text-decoration: none;
 }
@@ -416,9 +416,8 @@ html[data-theme="dark"] .marquee {
 	gap: 16px;
 	padding: 0 12px;
 	font-family: var(--font-display);
-	font-synthesis-weight: none;
 	font-size: 12px;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
 	white-space: nowrap;
@@ -515,7 +514,7 @@ html[data-theme="dark"] .zzz-hazard {
 	background-color: var(--accent-fill);
 	color: var(--accent-ink);
 	font-family: var(--font-display);
-	font-weight: 400;
+	font-weight: 700;
 	padding: var(--btn-pad, 10px 22px);
 	transition: background-color 120ms ease;
 }
@@ -528,7 +527,7 @@ html[data-theme="dark"] .zzz-hazard {
 	background-color: var(--danger-bright);
 	color: #ffffff;
 	font-family: var(--font-display);
-	font-weight: 400;
+	font-weight: 700;
 	padding: 8px 20px;
 	transition: filter 120ms ease;
 }
@@ -571,7 +570,7 @@ html[data-theme="dark"] .zzz-btn-secondary {
 	margin: 0;
 	font-family: var(--font-display);
 	font-size: 28px;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: -0.01em;
 	color: var(--ink-strong);
 }
@@ -823,7 +822,7 @@ html[data-theme="dark"] .seg-tabs {
 .prose h3,
 .prose h4 {
 	font-family: var(--font-display);
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 	margin: 1.4em 0 0.6em;
 }
@@ -981,7 +980,7 @@ html[data-theme="dark"] .prose blockquote {
 	margin: 0 0 20px;
 	font-family: var(--font-display);
 	font-size: 24px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -1030,6 +1029,6 @@ html[data-theme="dark"] .prose blockquote {
 	margin: 28px 0 12px;
 	font-family: var(--font-display);
 	font-size: 20px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }

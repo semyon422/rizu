@@ -20,7 +20,7 @@ html[data-theme="dark"] .wiki-v2__headband {
 	margin: 0;
 	font-family: var(--font-display);
 	font-size: 30px;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: -0.025em;
 	color: var(--ink-strong);
 }
@@ -78,7 +78,7 @@ html[data-theme="dark"] .wiki-v2__headband {
 .wiki-v2__lang-label {
 	font-family: var(--font-display);
 	font-size: 12px;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: var(--ink-strong);
@@ -231,7 +231,7 @@ html[data-theme="dark"] .wiki-v2__headband {
 	margin: 0;
 	font-family: var(--font-display);
 	font-size: 20px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -259,7 +259,7 @@ html[data-theme="dark"] .wiki-v2__headband {
 	margin: 0;
 	font-family: var(--font-display);
 	font-size: 36px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 }
 
@@ -300,7 +300,7 @@ html[data-theme="dark"] .wiki-v2__headband {
 	margin: 0;
 	font-family: var(--font-display);
 	font-size: 28px;
-	font-weight: 400;
+	font-weight: 700;
 	color: var(--ink-strong);
 	overflow-wrap: anywhere;
 }

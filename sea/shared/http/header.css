@@ -66,10 +66,9 @@ html[data-theme="dark"] .site-header {
 }
 
 .site-header__wordmark {
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
+	font-family: "Rubik", sans-serif;
 	font-size: 18px;
-	font-weight: 400;
+	font-weight: 700;
 	letter-spacing: -0.01em;
 	color: var(--ink-strong);
 }
@@ -331,10 +330,9 @@ html[data-theme="dark"] .site-header__user-trigger {
 	padding: 10px 18px;
 	background: #9ee024;
 	color: #14121c;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
-	font-size: 12px;
-	font-weight: 400;
+	font-family: "Rubik", sans-serif;
+	font-size: 14px;
+	font-weight: 700;
 	transition: background-color 120ms ease;
 }
 
