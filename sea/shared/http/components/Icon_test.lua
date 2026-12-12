@@ -4,11 +4,13 @@ local test = {}
 
 ---@param t testing.T
 function test.renders_stroked_svg(t)
-	local html = Icon("search")
+	for _, name in ipairs({"search", "code-xml"}) do
+		local html = Icon(name)
 
-	t:ne(html:find([[<svg ]], 1, true), nil)
-	t:ne(html:find([[stroke="currentColor"]], 1, true), nil)
-	t:ne(html:find([[class="lucide-icon"]], 1, true), nil)
+		t:ne(html:find([[<svg ]], 1, true), nil, name)
+		t:ne(html:find([[stroke="currentColor"]], 1, true), nil, name)
+		t:ne(html:find([[class="lucide-icon"]], 1, true), nil, name)
+	end
 end
 
 ---@param t testing.T

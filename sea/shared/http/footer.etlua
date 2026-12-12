@@ -1,23 +1,36 @@
-<style>
-.footer__policies {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
+<% local Icon = require("sea.shared.http.components.Icon") %>
 
-.footer__link {
-	padding: 0.5em;
-}
-</style>
+<footer class="site-footer">
+	<div class="site-footer__checker" aria-hidden="true"></div>
 
-<footer class="footer">
-	<div class="footer__policies">
-		<a href="/policies?policy_key=terms" class="footer__link">Terms</a>
-		<p>•</p>
-		<a href="/policies?policy_key=privacy" class="footer__link">Privacy</a>
-		<p>•</p>
-		<a href="/policies?policy_key=dmca" class="footer__link">Copyright (DMCA)</a>
-		<p>•</p>
-		<a href="<%= brand.git_repo %>" class="footer__link">Source code</a>
+	<div class="site-footer__inner">
+		<div class="site-footer__main">
+			<div class="site-footer__brand-block">
+				<a class="site-footer__brand" href="/">
+					<img class="site-footer__logo" src="/static/images/header-logo.svg" alt="<%= brand.name %> logo" />
+					<span class="site-footer__wordmark"><%= brand.name:upper() %></span>
+				</a>
+				<p class="site-footer__tagline">The final rhythm game.</p>
+			</div>
+
+			<div class="site-footer__actions">
+				<a class="site-footer__btn site-footer__btn--discord" href="<%= brand.discord_url %>" target="_blank" rel="noopener noreferrer">
+					<%- Icon("discord") %>
+					<span>Discord Server</span>
+				</a>
+				<a class="site-footer__btn site-footer__btn--source" href="<%= brand.git_repo %>" target="_blank" rel="noopener noreferrer">
+					<%- Icon("code-xml") %>
+					<span>Source code</span>
+				</a>
+			</div>
+		</div>
+
+		<div class="site-footer__policies">
+			<a class="site-footer__policy-link" href="/policies?policy_key=terms">Terms</a>
+			<span class="site-footer__sep" aria-hidden="true">•</span>
+			<a class="site-footer__policy-link" href="/policies?policy_key=privacy">Privacy</a>
+			<span class="site-footer__sep" aria-hidden="true">•</span>
+			<a class="site-footer__policy-link" href="/policies?policy_key=dmca">Copyright (DMCA)</a>
+		</div>
 	</div>
 </footer>

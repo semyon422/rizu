@@ -13,6 +13,7 @@ StyleResource.routes = {
 local files = {
 	"sea/shared/http/style.css",
 	"sea/shared/http/header.css",
+	"sea/shared/http/footer.css",
 	"sea/shared/http/ranking_table.css",
 	"sea/leaderboards/http/rankings.css",
 	"sea/shared/http/index.css",
