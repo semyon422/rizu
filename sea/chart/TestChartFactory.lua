@@ -54,6 +54,7 @@ function TestChartFactory:createChartdiff(data)
 	chartdiff.enps_diff = data and data.enps_diff or 1
 	chartdiff.osu_diff = data and data.osu_diff or 1
 	chartdiff.rizu_diff = data and data.rizu_diff or 1
+	chartdiff.skillset = data and data.skillset or nil
 	chartdiff.mode = data and data.mode or "mania"
 	chartdiff.modifiers = data and data.modifiers or {}
 	chartdiff.rate = data and data.rate or 1000

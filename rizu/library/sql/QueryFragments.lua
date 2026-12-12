@@ -81,7 +81,8 @@ chartdiffs.density_data,
 chartdiffs.sv_data,
 chartdiffs.enps_diff,
 chartdiffs.osu_diff,
-chartdiffs.rizu_diff
+chartdiffs.rizu_diff,
+chartdiffs.skillset
 ]]
 
 QueryFragments.FIELDS_CHARTDIFF_PREVIEW = [[

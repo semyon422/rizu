@@ -57,6 +57,7 @@ Example: `dj sharpnel difficulty>10 difficulty<20` - the list of charts will out
 
 Filters:
 - Difficulty: `difficulty`, `diff`, `d`.  
+- Top skillset of the chartdiff: `skillset`, `skill` — values `speed` (`spd`), `stamina` (`sta`), `jacks` (`jack`), `technical` (`tech`, `tec`), e.g. `skillset=speed`, `skill=tech`.
 - Chart duration: `duration`, `dur`, `len`, `l`  
 - BPM: `bpm`, `b`, `tempo`, `t`.  
 - Number of notes: `notes_count`, `nc`, `obj`.  

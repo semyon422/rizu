@@ -33,8 +33,8 @@ local function setup()
 	db.models.chartmetas:create(factory:createChartmeta({ id = 4, hash = "h3", index = 1, inputmode = "4key" }))
 	
 	-- Meta 4: Two diffs
-	ChartsRepo(db.models):createChartdiff(factory:createChartdiff({ id = 1, hash = "h3", index = 1, rate = 1.0, enps_diff = 10 }))
-	ChartsRepo(db.models):createChartdiff(factory:createChartdiff({ id = 2, hash = "h3", index = 1, rate = 1.2, enps_diff = 12 }))
+	ChartsRepo(db.models):createChartdiff(factory:createChartdiff({ id = 1, hash = "h3", index = 1, rate = 1.0, enps_diff = 10, skillset = "speed" }))
+	ChartsRepo(db.models):createChartdiff(factory:createChartdiff({ id = 2, hash = "h3", index = 1, rate = 1.2, enps_diff = 12, skillset = "technical" }))
 	
 	-- Diff 1: Two plays
 	db.models.chartplays:create(factory:createChartplay({ id = 1, hash = "h3", index = 1, rate = 1.0, accuracy = 0.90, created_at = 100 }))
@@ -241,6 +241,44 @@ function test.lamp_filters_by_the_chosen_difficulty(t)
 	repo.params.lamp = search:transformSearchString("d>11", nil, true)
 	local lamps = {}
 	local items, count = repo:unpackResult(repo:query())
+	for i = 0, count - 1 do
+		lamps[items[i].chartplay_id] = items[i].lamp
+	end
+	t:eq(lamps[1], false)
+	t:eq(lamps[3], true)
+	db:unload()
+end
+
+---@param t testing.T
+function test.skillset_search_filter(t)
+	local db, repo = setup()
+	local SearchModel = require("rizu.select.SearchModel")
+	local Settings = require("rizu.config.Settings")
+	local FakeFilesystem = require("fs.FakeFilesystem")
+	local settings = Settings.createConfig(FakeFilesystem())
+	local search = SearchModel({configs = {select = {}, filters = {notechart = {}}}}, settings)
+	repo.params.primary_mode = "chartdiffs"
+	repo.params.secondary_mode = "chartdiffs"
+
+	repo.params.where = search:transformSearchString("skillset=speed")
+	local items, count = repo:unpackResult(repo:query())
+	t:eq(count, 1)
+	t:eq(items[0].chartdiff_id, 1)
+
+	repo.params.where = search:transformSearchString("skill=tech")
+	items, count = repo:unpackResult(repo:query())
+	t:eq(count, 1)
+	t:eq(items[0].chartdiff_id, 2)
+
+	repo.params.where = search:transformSearchString("skillset=stamina")
+	t:eq(repo:query().count, 0)
+
+	repo.params.primary_mode = "chartplays"
+	repo.params.secondary_mode = "chartplays"
+	repo.params.where = {}
+	repo.params.lamp = search:transformSearchString("skill=tech", nil, true)
+	local lamps = {}
+	items, count = repo:unpackResult(repo:query())
 	for i = 0, count - 1 do
 		lamps[items[i].chartplay_id] = items[i].lamp
 	end

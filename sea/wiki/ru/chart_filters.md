@@ -57,6 +57,7 @@
 
 Фильтры:
 - Сложность: `difficulty`, `diff`, `d`  
+- Основной скиллсет чарта: `skillset`, `skill` — значения `speed` (`spd`), `stamina` (`sta`), `jacks` (`jack`), `technical` (`tech`, `tec`), например `skillset=speed`, `skill=tech`.
 - Длительность карты: `duration`, `dur`, `len`, `l`  
 - BPM: `bpm`, `b`, `tempo`, `t`  
 - Количество нот: `notes_count`, `nc`, `obj`  

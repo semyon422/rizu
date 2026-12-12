@@ -2,6 +2,7 @@ local class = require("class")
 local Observable = require("Observable")
 local string_util = require("string_util")
 local erfunc = require("chart.scoring.erfunc")
+local Skillset = require("chart.scoring.Skillset")
 local Settings = require("rizu.config.Settings")
 local QueryFragments = require("rizu.library.sql.QueryFragments")
 
@@ -68,11 +69,28 @@ function SearchModel:setLampString(lamp_string)
 	self.observable:send({type = "lamp_string_changed", lamp_string = lamp_string})
 end
 
+---@type {[string]: string}
+local skillset_aliases = {
+	spd = "speed",
+	sta = "stamina",
+	jack = "jacks",
+	tec = "technical",
+	tech = "technical",
+}
+
 ---@type rizu.select.NumberFieldConfig[]
 local number_fields = {
 	{
 		keys = {"difficulty", "diff", "d"},
 		field = "difficulty",
+	},
+	{
+		keys = {"skillset", "skill"},
+		field = "skillset",
+		transform = function(self, v)
+			local name = v:lower()
+			return Skillset:encode_safe(skillset_aliases[name] or name)
+		end,
 	},
 	{
 		keys = {"duration", "dur", "len", "l"},
