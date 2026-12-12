@@ -38,7 +38,8 @@ html[data-theme="dark"] .site-header {
 .site-header__end {
 	margin-left: auto;
 	display: flex;
-	align-items: center;
+	align-items: stretch;
+	height: 100%;
 	gap: 8px;
 }
 
@@ -179,6 +180,7 @@ html[data-theme="dark"] .site-header__download-icon {
 .site-header__dropdown {
 	position: relative;
 	display: flex;
+	align-self: stretch;
 	align-items: stretch;
 }
 
@@ -212,14 +214,16 @@ html[data-theme="dark"] .site-header__menu {
 }
 
 
-/* Hover bridge across the 10px gap below the trigger. */
+/* Hover bridge across the 10px gap below the trigger. It overlaps the
+   trigger instead of abutting it, so the menu's translateY(4px) open
+   animation (and sub-pixel rounding) can't leave a dead strip. */
 .site-header__menu::before {
 	content: "";
 	position: absolute;
-	top: -10px;
+	top: -18px;
 	left: 0;
 	right: 0;
-	height: 10px;
+	height: 28px;
 }
 
 .site-header__menu--right {
@@ -275,27 +279,15 @@ html[data-theme="dark"] .site-header__menu-item--danger {
 
 .site-header__user-trigger {
 	gap: 10px;
-	align-self: center;
-	height: auto;
-	padding: 4px 12px;
-	border: 1px solid var(--panel-hard-shadow);
-	border-radius: 999px;
-	background: var(--hdr-hover);
 	color: var(--ink-strong);
 }
 
 html[data-theme="dark"] .site-header__user-trigger {
 	color: #e7e4f2;
-	border-color: transparent;
 }
-
 
 .site-header__user-trigger:hover {
 	color: var(--accent-text);
-}
-
-.site-header__user-trigger::after {
-	content: none;
 }
 
 .site-header__avatar {
@@ -309,6 +301,7 @@ html[data-theme="dark"] .site-header__user-trigger {
 .site-header__login,
 .site-header__signup {
 	display: inline-flex;
+	align-self: center;
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
