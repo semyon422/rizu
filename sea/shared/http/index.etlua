@@ -34,7 +34,7 @@
 
 			<div class="welcome-v2__marquee" aria-hidden="true">
 				<div class="welcome-v2__marquee-track">
-					<% local marquee_items = {"AnyK to AnyK modifiers", "osu! skins supported", "BMS tables & multi-ladder rankings", "Live Lua plugin system", "osu!mania · Etterna · Quaver · LR2 scoring"} %>
+					<% local marquee_items = {"AnyK to AnyK modifiers", "osu! skins supported", "Multi-leaderboard rankings", "Lua plugin system", "osu!mania · Etterna · Quaver · LR2 scoring"} %>
 					<% for _ = 1, 2 do %>
 						<% for _, item in ipairs(marquee_items) do %>
 							<span class="welcome-v2__marquee-item"><span><%= item %></span></span>
