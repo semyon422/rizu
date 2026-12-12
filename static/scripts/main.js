@@ -71,22 +71,43 @@ function showAppDialog(options) {
 	})
 }
 
+// reCAPTCHA callback (data-callback="onSubmit" on the auth pages' buttons):
+// submits the form containing the button that triggered it.
+function onSubmit(token) {
+	var button = document.querySelector(".g-recaptcha")
+	if (button && button.form) {
+		button.form.submit()
+	}
+}
+
+// The stored preference may be "system"; the data-theme attribute is always
+// resolved to a concrete "light"/"dark" so CSS needs no system variants.
+function resolveTheme(theme) {
+	if (theme === "system" && window.matchMedia) {
+		return window.matchMedia('(prefers-color-scheme: dark)').matches ? "dark" : "light"
+	}
+	return theme
+}
+
 function main() {
 	let theme = localStorage.getItem("theme")
 
 	if (!theme) {
-		if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-			theme = "dark"
-		}
-		else {
-			theme = "light"
-		}
+		theme = resolveTheme("system")
 
 		localStorage.setItem("theme", theme)
 	}
 
 	const html = document.querySelector("html")
-	html.setAttribute("data-theme", theme)
+	html.setAttribute("data-theme", resolveTheme(theme))
+
+	if (window.matchMedia) {
+		window.matchMedia('(prefers-color-scheme: dark)').addEventListener("change", () => {
+			if (localStorage.getItem("theme") === "system") {
+				html.setAttribute("data-theme", resolveTheme("system"))
+			}
+		})
+	}
 
 	document.addEventListener("htmx:responseError", (event) => {
 		showAppDialog({

@@ -1,58 +1,24 @@
 /* Site footer V2 (website_design SiteFooter palette/fonts). Custom classes. */
 
 .site-footer {
-	--ftr-bg: #ffffff;
 	--ftr-border: #ccd2de;
-	--ftr-divider: #e2e6ef;
-	--ftr-text: #181622;
-	--ftr-muted: #504b63;
 	--ftr-policy: #504b63;
-	--ftr-policy-hover: #659610;
 	--ftr-sep: #9ca3af;
-	--ftr-btn-border: #ccd2de;
-	--ftr-btn-bg: #ffffff;
 	--ftr-btn-text: #181622;
-	--ftr-btn-hover: #0284c7;
-	--ftr-accent-bright: #9ee024;
 
 	position: relative;
-	background: var(--ftr-bg);
+	background: var(--header-bg);
 	border-top: 1px solid var(--ftr-border);
 	font-family: "Rubik", sans-serif;
 }
 
 html[data-theme="dark"] .site-footer {
-	--ftr-bg: #15131e;
 	--ftr-border: #07060b;
-	--ftr-divider: #211e2f;
-	--ftr-text: #ffffff;
-	--ftr-muted: #aba5bd;
 	--ftr-policy: #9892ab;
-	--ftr-policy-hover: #9ee024;
 	--ftr-sep: #4b455e;
-	--ftr-btn-border: transparent;
-	--ftr-btn-bg: #232032;
 	--ftr-btn-text: #e5e2f0;
-	--ftr-btn-hover: #38bdf8;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .site-footer,
-	html:not([data-theme]) .site-footer {
-		--ftr-bg: #15131e;
-		--ftr-border: #07060b;
-		--ftr-divider: #211e2f;
-		--ftr-text: #ffffff;
-		--ftr-muted: #aba5bd;
-		--ftr-policy: #9892ab;
-		--ftr-policy-hover: #9ee024;
-		--ftr-sep: #4b455e;
-		--ftr-btn-border: transparent;
-		--ftr-btn-bg: #232032;
-		--ftr-btn-text: #e5e2f0;
-		--ftr-btn-hover: #38bdf8;
-	}
-}
 
 .site-footer *,
 .site-footer *::before,
@@ -60,35 +26,15 @@ html[data-theme="dark"] .site-footer {
 	box-sizing: border-box;
 }
 
-.site-footer a:focus-visible {
-	outline: 2px solid var(--ftr-accent-bright);
-	outline-offset: 2px;
-}
-
 .site-footer__hazard {
 	height: 12px;
-	border-bottom: 1px solid var(--ftr-divider);
+	border-bottom: 1px solid var(--divider);
 }
 
 html[data-theme="dark"] .site-footer {
 	border-top: 2px solid var(--ftr-border);
 }
 
-html[data-theme="dark"] .site-footer__hazard {
-	border-bottom: 0;
-}
-
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .site-footer,
-	html:not([data-theme]) .site-footer {
-		border-top: 2px solid var(--ftr-border);
-	}
-
-	html[data-theme="system"] .site-footer__hazard,
-	html:not([data-theme]) .site-footer__hazard {
-		border-bottom: 0;
-	}
-}
 
 .site-footer__inner {
 	max-width: 1320px;
@@ -143,14 +89,14 @@ html[data-theme="dark"] .site-footer__hazard {
 	font-size: 20px;
 	font-weight: 400;
 	letter-spacing: -0.01em;
-	color: var(--ftr-text);
+	color: var(--ink-strong);
 }
 
 .site-footer__tagline {
 	margin: 0;
 	font-size: 14px;
 	font-weight: 500;
-	color: var(--ftr-muted);
+	color: var(--ink-muted);
 }
 
 .site-footer__actions {
@@ -179,60 +125,23 @@ html[data-theme="dark"] .site-footer__hazard {
 
 .site-footer__btn--discord {
 	padding: 10px 18px;
-	background-color: #9ee024;
-	background-image: radial-gradient(rgba(20, 18, 28, 0.08) 1.2px, transparent 1.2px);
-	background-size: 12px 12px;
-	color: #14121c;
-	font-family: "Russo One", sans-serif;
-	font-synthesis-weight: none;
 	font-size: 12px;
-	font-weight: 400;
-	transition: background-color 120ms ease;
 }
 
-.site-footer__btn--discord:hover {
-	background-color: #b0ef35;
-}
-html[data-theme="dark"] .site-footer__btn--discord {
-	border-width: 0;
-}
-
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .site-footer__btn--discord,
-	html:not([data-theme]) .site-footer__btn--discord {
-		border-width: 0;
-	}
-}
 
 .site-footer__btn--source {
-	border: 1.5px solid var(--ftr-btn-border);
-	background: var(--ftr-btn-bg);
-	background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
-	background-size: 12px 12px;
 	color: var(--ftr-btn-text);
-	font-weight: 700;
-	transition: color 0.15s ease, border-color 0.15s ease;
-}
-html[data-theme="dark"] .site-footer__btn--source {
-	border-width: 0;
-}
-
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .site-footer__btn--source,
-	html:not([data-theme]) .site-footer__btn--source {
-		border-width: 0;
-	}
 }
 
 .site-footer__btn--source:hover {
 	border-color: #38bdf8;
-	color: var(--ftr-btn-hover);
+	color: var(--cyan);
 }
 
 .site-footer__policies {
 	margin-top: 28px;
 	padding-top: 20px;
-	border-top: 1px solid var(--ftr-divider);
+	border-top: 1px solid var(--divider);
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -249,7 +158,7 @@ html[data-theme="dark"] .site-footer__btn--source {
 }
 
 .site-footer__policy-link:hover {
-	color: var(--ftr-policy-hover);
+	color: var(--accent-text);
 }
 
 .site-footer__sep {

@@ -1,4 +1,5 @@
 <% local Icon = require("sea.shared.http.components.Icon") %>
+<% local Marquee = require("sea.shared.http.components.Marquee") %>
 <%
 	local builds = {
 		{
@@ -61,7 +62,7 @@
 %>
 
 <div class="download-v2" data-download-page>
-	<section class="download-v2__hero">
+	<section class="rizu-checker download-v2__hero">
 		<div class="download-v2__hero-inner">
 			<div class="download-v2__hero-text">
 				<h1 class="download-v2__title">Download <%= brand.name %></h1>
@@ -91,7 +92,7 @@
 				<div class="download-v2__cta-row">
 					<a
 						id="download-primary"
-						class="download-v2__btn-primary"
+						class="zzz-btn-primary download-v2__btn-primary"
 						href="<%= builds[1].url %>"
 						target="_blank"
 						rel="noreferrer"
@@ -100,7 +101,7 @@
 						<span id="download-primary-label"><%= builds[1].button_label %></span>
 					</a>
 
-					<a class="download-v2__btn-secondary" href="/wiki/en-us/installation">
+					<a class="zzz-btn-secondary download-v2__btn-secondary" href="/wiki/en-us/installation">
 						<%- Icon("book-text") %>
 						<span>Installation Guide</span>
 					</a>
@@ -152,23 +153,12 @@
 			</div>
 		</div>
 
-		<div class="download-v2__marquee" aria-hidden="true">
-			<div class="download-v2__marquee-track">
-				<%
-					local marquee_items = {
-						"No installation process",
-						"Windows · Linux · macOS",
-						"Auto-updates built in",
-						"osu! · BMS · o2jam · StepMania support",
-					}
-				%>
-				<% for _ = 1, 4 do %>
-					<% for _, item in ipairs(marquee_items) do %>
-						<span class="download-v2__marquee-item"><span><%= item %></span><span class="download-v2__marquee-sep" aria-hidden="true">◆</span></span>
-					<% end %>
-				<% end %>
-			</div>
-		</div>
+		<%- Marquee({
+			"No installation process",
+			"Windows · Linux · macOS",
+			"Auto-updates built in",
+			"osu! · BMS · o2jam · StepMania support",
+		}) %>
 	</section>
 
 	<div class="download-v2__wrap">

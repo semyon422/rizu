@@ -1,18 +1,19 @@
 <% local Icon = require("sea.shared.http.components.Icon") %>
+<% local Marquee = require("sea.shared.http.components.Marquee") %>
 
 <div class="welcome-v2">
-	<section class="welcome-v2__hero">
+	<section class="rizu-checker welcome-v2__hero">
 		<div class="welcome-v2__hero-inner">
 			<div class="welcome-v2__hero-text">
 				<h1 class="welcome-v2__sr-only"><%= brand.name %> — Rhythm Game, Competitive Server, Modding Platform</h1>
 				<img class="welcome-v2__logo" src="/static/images/home/rizu.svg" alt="" />
 				<p class="welcome-v2__tagline">Any-Key Rhythm Game · Competitive Server · Lua Modding</p>
 				<div class="welcome-v2__hero-actions">
-					<a class="welcome-v2__btn welcome-v2__btn--primary" href="/download">
+					<a class="zzz-btn-primary welcome-v2__btn--primary" href="/download">
 						<%- Icon("download") %>
 						<span>Download <%= brand.name %></span>
 					</a>
-					<a class="welcome-v2__btn welcome-v2__btn--secondary" href="/wiki/en-us/osu_connect">
+					<a class="zzz-btn-secondary welcome-v2__btn--secondary" href="/wiki/en-us/osu_connect">
 						<%- Icon("link-2") %>
 						<span>Connect from osu!</span>
 					</a>
@@ -32,16 +33,7 @@
 				</a>
 			</div>
 
-			<div class="welcome-v2__marquee" aria-hidden="true">
-				<div class="welcome-v2__marquee-track">
-					<% local marquee_items = {"AnyK to AnyK modifiers", "osu! skins supported", "BMS tables & multi-leaderboard rankings", "Lua plugin system", "osu!mania · Etterna · Quaver · LR2 scoring"} %>
-					<% for _ = 1, 4 do %>
-						<% for _, item in ipairs(marquee_items) do %>
-							<span class="welcome-v2__marquee-item"><span><%= item %></span><span class="welcome-v2__marquee-sep" aria-hidden="true">◆</span></span>
-						<% end %>
-					<% end %>
-				</div>
-			</div>
+			<%- Marquee({"AnyK to AnyK modifiers", "osu! skins supported", "BMS tables & multi-leaderboard rankings", "Lua plugin system", "osu!mania · Etterna · Quaver · LR2 scoring"}) %>
 		</div>
 	</section>
 
@@ -196,11 +188,11 @@
 			<div class="welcome-v2__cta-inner">
 			<h2 class="welcome-v2__section-title">What are you waiting for? Download the game now and join our Discord server!</h2>
 			<div class="welcome-v2__cta-actions">
-				<a class="welcome-v2__btn welcome-v2__btn--primary" href="/download">
+				<a class="zzz-btn-primary welcome-v2__btn--primary" href="/download">
 					<%- Icon("download") %>
 					<span>Download the game</span>
 				</a>
-				<a class="welcome-v2__btn welcome-v2__btn--secondary" href="/discord" hx-boost="false">
+				<a class="zzz-btn-secondary welcome-v2__btn--secondary" href="/discord" hx-boost="false">
 					<%- Icon("discord") %>
 					<span>Our Discord server</span>
 				</a>

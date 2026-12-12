@@ -1,31 +1,16 @@
-<% local Icon = require("sea.shared.http.components.Icon") %>
+<% local AuthField = require("sea.shared.http.components.AuthField") %>
+<% local AuthErrors = require("sea.shared.http.components.AuthErrors") %>
 
-<section class="auth-v2">
+<section class="rizu-checker auth-v2">
 	<div class="auth-v2__panel">
-		<div class="zzz-hazard auth-v2__hazard" aria-hidden="true"></div>
+		<div class="zzz-hazard zzz-hazard--sm" aria-hidden="true"></div>
 		<div class="auth-v2__body">
 			<h1 class="auth-v2__title">Change Email</h1>
 
 			<form class="auth-v2__form" action="/users/update_email" method="post" x-data="{showPassword: false}">
-				<div class="auth-v2__field">
-					<label class="auth-v2__label" for="auth-new-email">New Email</label>
-					<div class="auth-v2__control">
-						<span class="auth-v2__icon"><%- Icon("at-sign") %></span>
-						<input id="auth-new-email" class="auth-v2__input" type="email" name="new_email" autocomplete="email" placeholder="player@rizu.su" required>
-					</div>
-				</div>
+				<%- AuthField({id = "auth-new-email", label = "New Email", name = "new_email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", icon = "at-sign"}) %>
 
-				<div class="auth-v2__field">
-					<label class="auth-v2__label" for="auth-current-password">Current Password</label>
-					<div class="auth-v2__control">
-						<span class="auth-v2__icon"><%- Icon("key") %></span>
-						<input id="auth-current-password" class="auth-v2__input" type="password" name="current_password" autocomplete="current-password" placeholder="••••••" required :type="showPassword ? 'text' : 'password'">
-						<button type="button" class="auth-v2__eye-button" aria-label="Show password" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
-							<span x-show="!showPassword"><%- Icon("eye") %></span>
-							<span x-show="showPassword" x-cloak><%- Icon("eye-off") %></span>
-						</button>
-					</div>
-				</div>
+				<%- AuthField({id = "auth-current-password", label = "Current Password", name = "current_password", type = "password", autocomplete = "current-password", placeholder = "••••••", icon = "key", toggle = "showPassword"}) %>
 
 				<div class="auth-v2__helpers">
 					<div>
@@ -33,13 +18,9 @@
 					</div>
 				</div>
 
-				<button class="auth-v2__submit">Change</button>
+				<button class="zzz-btn-primary auth-v2__submit">Change</button>
 
-				<% if update_email_error then %>
-					<div class="auth-v2__errors" role="alert">
-						<p><%= update_email_error %></p>
-					</div>
-				<% end %>
+				<%- AuthErrors(update_email_error and {update_email_error} or nil) %>
 			</form>
 		</div>
 	</div>

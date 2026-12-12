@@ -22,11 +22,15 @@
 		<meta name="color-scheme" content="light dark" />
 		<script>
 			// Set the theme before first paint so a cold load never flashes white (mirrors main.js).
+			// A stored "system" preference is resolved here: CSS only ever sees light/dark.
 			try {
 				var theme = localStorage.getItem("theme")
 				if (!theme) {
 					theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 					localStorage.setItem("theme", theme)
+				}
+				if (theme === "system") {
+					theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 				}
 				document.documentElement.setAttribute("data-theme", theme)
 			} catch (e) {}

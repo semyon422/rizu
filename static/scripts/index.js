@@ -108,7 +108,7 @@ function createPreview() {
 
 		ctx.reset()
 
-		const theme = localStorage.getItem("theme")
+		const theme = document.documentElement.getAttribute("data-theme")
 
 		if (theme == "dark") {
 			ctx.filter = "opacity(0.8) invert(1)"

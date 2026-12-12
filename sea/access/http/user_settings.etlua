@@ -22,7 +22,7 @@
 
 <div class="page-container settings-wrap">
 	<div class="zzz-panel settings-panel">
-		<div class="zzz-hazard settings-hazard" aria-hidden="true"></div>
+		<div class="zzz-hazard" aria-hidden="true"></div>
 
 		<form action="/users/<%= user.id %>/settings" method="post" x-data="{ avatarUrl: <%- avatar_json %>, bannerUrl: <%- banner_json %> }">
 			<section class="settings-section">

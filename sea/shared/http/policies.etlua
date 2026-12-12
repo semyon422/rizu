@@ -4,7 +4,7 @@
 </div>
 
 <div class="zzz-panel policies-panel">
-	<div class="zzz-hazard policies-hazard" aria-hidden="true"></div>
+	<div class="zzz-hazard zzz-hazard--sm" aria-hidden="true"></div>
 	<div class="policies-body">
 		<nav class="seg-tabs" aria-label="Policies">
 			<% for _, v in ipairs(policies) do %>

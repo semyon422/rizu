@@ -14,11 +14,11 @@
 			</div>
 
 			<div class="site-footer__actions">
-				<a class="site-footer__btn site-footer__btn--discord" href="<%= brand.discord_url %>" target="_blank" rel="noopener noreferrer">
+				<a class="zzz-btn-primary site-footer__btn site-footer__btn--discord" href="<%= brand.discord_url %>" target="_blank" rel="noopener noreferrer">
 					<%- Icon("discord") %>
 					<span>Discord Server</span>
 				</a>
-				<a class="site-footer__btn site-footer__btn--source" href="<%= brand.git_repo %>" target="_blank" rel="noopener noreferrer">
+				<a class="zzz-btn-secondary site-footer__btn site-footer__btn--source" href="<%= brand.git_repo %>" target="_blank" rel="noopener noreferrer">
 					<%- Icon("code-xml") %>
 					<span>Source code</span>
 				</a>

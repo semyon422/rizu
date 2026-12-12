@@ -1,4 +1,5 @@
 <% local Icon = require("sea.shared.http.components.Icon") %>
+<% local Marquee = require("sea.shared.http.components.Marquee") %>
 
 <div class="wiki-v2">
 	<section class="rizu-checker wiki-v2__headband">
@@ -7,24 +8,13 @@
 			<p class="wiki-v2__subtitle">The most important information you need to know, all in one place.</p>
 		</div>
 
-		<div class="wiki-v2__marquee" aria-hidden="true">
-			<div class="wiki-v2__marquee-track">
-				<%
-					local marquee_items = {
-						"Getting started",
-						"osu! Connect",
-						"BMS · o2jam · osu! · Etterna",
-						"Skinning & filters",
-						"Scoring & leaderboards",
-					}
-				%>
-				<% for _ = 1, 4 do %>
-					<% for _, item in ipairs(marquee_items) do %>
-						<span class="wiki-v2__marquee-item"><span><%= item %></span><span class="wiki-v2__marquee-sep" aria-hidden="true">◆</span></span>
-					<% end %>
-				<% end %>
-			</div>
-		</div>
+		<%- Marquee({
+			"Getting started",
+			"osu! Connect",
+			"BMS · o2jam · osu! · Etterna",
+			"Skinning & filters",
+			"Scoring & leaderboards",
+		}, "marquee--gold") %>
 	</section>
 
 	<div class="page-container wiki-v2__layout">

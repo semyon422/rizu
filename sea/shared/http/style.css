@@ -21,6 +21,7 @@
 	--ink-muted: #504b63;
 	--ink-faint: #6e6882;
 	--ink-soft: #374151;
+	--ink-2: #4b465c;
 	--divider: #e2e6ef;
 	--accent-fill: #9ee024;
 	--accent-fill-hover: #b0ef35;
@@ -52,6 +53,7 @@ html[data-theme="dark"] {
 	--ink-muted: #aba5bd;
 	--ink-faint: #867f9c;
 	--ink-soft: #d6d2e4;
+	--ink-2: #c4bed6;
 	--divider: #211e2f;
 	--accent-text: #9ee024;
 	--cyan: #38bdf8;
@@ -113,15 +115,13 @@ samp {
 	font-variant-numeric: tabular-nums;
 }
 
-.font-display {
-	font-family: var(--font-display);
-	font-weight: 400;
-	font-synthesis-weight: none;
-}
-
-.font-meta {
-	font-family: var(--font-meta);
-	font-variant-numeric: tabular-nums;
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+	outline: 2px solid var(--accent-fill);
+	outline-offset: 2px;
 }
 
 .page-container {
@@ -280,12 +280,6 @@ html[data-theme="dark"] .app-dialog {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .app-dialog,
-	html:not([data-theme]) .app-dialog {
-		border-width: 0;
-	}
-}
 
 .app-dialog::backdrop {
 	background: rgba(0, 0, 0, 0.55);
@@ -351,12 +345,6 @@ html[data-theme="dark"] .app-dialog__confirm {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .app-dialog__confirm,
-	html:not([data-theme]) .app-dialog__confirm {
-		border-width: 0;
-	}
-}
 
 .app-dialog__cancel {
 	background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
@@ -370,12 +358,6 @@ html[data-theme="dark"] .app-dialog__cancel {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .app-dialog__cancel,
-	html:not([data-theme]) .app-dialog__cancel {
-		border-width: 0;
-	}
-}
 /* Inline SVG icons (sea.shared.http.components.Icon): sized by surrounding font-size. */
 .lucide-icon {
 	width: 1em;
@@ -402,6 +384,73 @@ html[data-theme="dark"] .app-dialog__cancel {
 	}
 }
 
+.marquee {
+	overflow: hidden;
+	background: var(--accent-fill);
+	color: #14121c;
+	border-top: 2px solid #14121c;
+	border-bottom: 2px solid #14121c;
+	user-select: none;
+}
+
+.marquee--gold {
+	background: #f5b82e;
+}
+
+html[data-theme="dark"] .marquee {
+	border-top-color: #07060b;
+	border-bottom-color: #07060b;
+}
+
+.marquee-track {
+	display: flex;
+	width: max-content;
+	padding: 6px 0;
+	animation: rizu-marquee 40s linear infinite;
+	will-change: transform;
+}
+
+.marquee-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 16px;
+	padding: 0 12px;
+	font-family: var(--font-display);
+	font-synthesis-weight: none;
+	font-size: 12px;
+	font-weight: 400;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.marquee-sep {
+	opacity: 0.45;
+	font-size: 10px;
+}
+
+.rizu-flag {
+	width: 28px;
+	height: 21px;
+	flex-shrink: 0;
+	background-size: contain;
+	background-repeat: no-repeat;
+	background-position: center;
+	border-radius: 4px;
+}
+
+@media (min-width: 640px) {
+	.marquee-item {
+		font-size: 13px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.marquee-track {
+		animation: none;
+	}
+}
+
 /* ---------- Shared components (website_design zzz system, used by admin/settings/wiki pages) ---------- */
 
 .zzz-panel {
@@ -414,25 +463,10 @@ html[data-theme="dark"] .zzz-panel {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .zzz-panel,
-	html:not([data-theme]) .zzz-panel {
-		border-width: 0;
-	}
-}
-
-.zzz-frame {
-	border-radius: 10px;
-	border: 2px solid var(--panel-strong-border);
-	background-color: var(--panel-bg);
-}
-
-.rizu-dots {
-	background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
-	background-size: 12px 12px;
-}
 
 .zzz-hazard {
+	height: 12px;
+	border-bottom: 1.5px solid var(--panel-border);
 	background-image: repeating-linear-gradient(
 		-45deg,
 		var(--stripe-a),
@@ -440,6 +474,14 @@ html[data-theme="dark"] .zzz-panel {
 		transparent 8px,
 		transparent 16px
 	);
+}
+
+.zzz-hazard--sm {
+	height: 10px;
+}
+
+html[data-theme="dark"] .zzz-hazard {
+	border-bottom: 0;
 }
 
 .rizu-checker {
@@ -461,22 +503,20 @@ html[data-theme="dark"] .zzz-panel {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 8px;
-	border-radius: 10px;
-	font-size: 14px;
+	gap: var(--btn-gap, 8px);
+	border-radius: var(--btn-radius, 10px);
+	font-size: var(--btn-font-size, 14px);
 	text-decoration: none;
 	white-space: nowrap;
 	cursor: pointer;
 }
 
 .zzz-btn-primary {
-	background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
-	background-size: 12px 12px;
 	background-color: var(--accent-fill);
 	color: var(--accent-ink);
 	font-family: var(--font-display);
 	font-weight: 400;
-	padding: 10px 22px;
+	padding: var(--btn-pad, 10px 22px);
 	transition: background-color 120ms ease;
 }
 
@@ -501,24 +541,14 @@ html[data-theme="dark"] .zzz-btn-danger {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .zzz-btn-primary,
-	html[data-theme="system"] .zzz-btn-danger,
-	html:not([data-theme]) .zzz-btn-primary,
-	html:not([data-theme]) .zzz-btn-danger {
-		border-width: 0;
-	}
-}
 
 .zzz-btn-secondary {
-	background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
-	background-size: 12px 12px;
 	border: 1.5px solid var(--panel-border);
 	background-color: var(--btn-secondary-bg);
 	color: var(--ink);
 	font-family: var(--font-meta);
 	font-weight: 700;
-	padding: 8px 20px;
+	padding: var(--btn-pad, 8px 20px);
 	transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
 }
 
@@ -530,12 +560,6 @@ html[data-theme="dark"] .zzz-btn-secondary {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .zzz-btn-secondary,
-	html:not([data-theme]) .zzz-btn-secondary {
-		border-width: 0;
-	}
-}
 
 /* Page head (admin/settings/wiki list pages) */
 .page-head {
@@ -615,16 +639,6 @@ html[data-theme="dark"] .zzz-textarea {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .zzz-input,
-	html[data-theme="system"] .zzz-select,
-	html[data-theme="system"] .zzz-textarea,
-	html:not([data-theme]) .zzz-input,
-	html:not([data-theme]) .zzz-select,
-	html:not([data-theme]) .zzz-textarea {
-		border-width: 0;
-	}
-}
 
 .zzz-input:focus,
 .zzz-select:focus,
@@ -641,17 +655,6 @@ html[data-theme="dark"] .zzz-textarea:focus {
 	box-shadow: 0 0 0 2px var(--accent-fill);
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .zzz-input:focus,
-	html[data-theme="system"] .zzz-select:focus,
-	html[data-theme="system"] .zzz-textarea:focus,
-	html:not([data-theme]) .zzz-input:focus,
-	html:not([data-theme]) .zzz-select:focus,
-	html:not([data-theme]) .zzz-textarea:focus {
-		background-color: #1e1b2c;
-		box-shadow: 0 0 0 2px var(--accent-fill);
-	}
-}
 
 .zzz-select select {
 	width: 100%;
@@ -670,12 +673,6 @@ html[data-theme="dark"] .zzz-select select {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .zzz-select select,
-	html:not([data-theme]) .zzz-select select {
-		border-width: 0;
-	}
-}
 
 .zzz-select select:focus {
 	outline: none;
@@ -688,13 +685,6 @@ html[data-theme="dark"] .zzz-select select:focus {
 	box-shadow: 0 0 0 2px var(--accent-fill);
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .zzz-select select:focus,
-	html:not([data-theme]) .zzz-select select:focus {
-		background-color: #1e1b2c;
-		box-shadow: 0 0 0 2px var(--accent-fill);
-	}
-}
 
 .zzz-input::placeholder,
 .zzz-textarea::placeholder {
@@ -725,10 +715,6 @@ html[data-theme="dark"] .zzz-select select:focus {
 
 .zzz-help--error {
 	color: var(--danger);
-}
-
-.zzz-help--success {
-	color: var(--accent-text);
 }
 
 .form-actions {
@@ -802,12 +788,6 @@ html[data-theme="dark"] .seg-tabs {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .seg-tabs,
-	html:not([data-theme]) .seg-tabs {
-		border-width: 0;
-	}
-}
 
 .seg-tab {
 	border-radius: 6px;
@@ -890,12 +870,6 @@ html[data-theme="dark"] .prose code {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .prose code,
-	html:not([data-theme]) .prose code {
-		border-width: 0;
-	}
-}
 
 .prose pre {
 	border: 1.5px solid var(--panel-border);
@@ -910,12 +884,6 @@ html[data-theme="dark"] .prose pre {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .prose pre,
-	html:not([data-theme]) .prose pre {
-		border-width: 0;
-	}
-}
 
 .prose pre code {
 	border: 0;
@@ -936,12 +904,6 @@ html[data-theme="dark"] .prose blockquote {
 	border-width: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .prose blockquote,
-	html:not([data-theme]) .prose blockquote {
-		border-width: 0;
-	}
-}
 
 .prose blockquote p:last-child {
 	margin-bottom: 0;

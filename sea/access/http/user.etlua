@@ -76,7 +76,7 @@
 	<div class="profile-v2__wrap">
 		<div class="profile-v2__grid">
 			<aside class="profile-v2__panel">
-				<div class="zzz-hazard profile-v2__hazard" aria-hidden="true"></div>
+				<div class="zzz-hazard" aria-hidden="true"></div>
 				<div class="profile-v2__sidebar-main">
 					<div class="profile-v2__avatar" x-data="{ avatar_failed: false }">
 						<img src="<%= avatar_url %>" alt="<%= user.name %>" referrerpolicy="no-referrer" x-show="!avatar_failed" @error="avatar_failed = true">
@@ -85,7 +85,7 @@
 
 					<div class="profile-v2__name-row">
 						<div class="profile-v2__name-left">
-							<div class="profile-v2__flag fi-<%= user.country_code or "xd" %>" aria-hidden="true"></div>
+							<div class="rizu-flag fi-<%= user.country_code or "xd" %>" aria-hidden="true"></div>
 							<h1 class="profile-v2__name"><%- Username(user) %></h1>
 						</div>
 						<% if role_text ~= "" then %>

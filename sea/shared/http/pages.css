@@ -10,12 +10,6 @@ html[data-theme="dark"] .wiki-v2__headband {
 	border-bottom-color: #07060b;
 }
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .wiki-v2__headband,
-	html:not([data-theme]) .wiki-v2__headband {
-		border-bottom-color: #07060b;
-	}
-}
 
 .wiki-v2__head {
 	padding-top: 28px;
@@ -44,65 +38,8 @@ html[data-theme="dark"] .wiki-v2__headband {
 	color: var(--ink-muted);
 }
 
-.wiki-v2__marquee {
-	overflow: hidden;
-	background: #f5b82e;
-	color: #14121c;
-	border-top: 2px solid #14121c;
-	border-bottom: 2px solid #14121c;
-	user-select: none;
-}
 
-html[data-theme="dark"] .wiki-v2__marquee {
-	border-top-color: #07060b;
-	border-bottom-color: #07060b;
-}
 
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .wiki-v2__marquee,
-	html:not([data-theme]) .wiki-v2__marquee {
-		border-top-color: #07060b;
-		border-bottom-color: #07060b;
-	}
-}
-
-.wiki-v2__marquee-track {
-	display: flex;
-	width: max-content;
-	padding: 6px 0;
-	animation: rizu-marquee 40s linear infinite;
-	will-change: transform;
-}
-
-.wiki-v2__marquee-item {
-	display: inline-flex;
-	align-items: center;
-	gap: 16px;
-	padding: 0 12px;
-	font-family: var(--font-display);
-	font-size: 12px;
-	font-weight: 400;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
-	white-space: nowrap;
-}
-
-@media (min-width: 640px) {
-	.wiki-v2__marquee-item {
-		font-size: 13px;
-	}
-}
-
-.wiki-v2__marquee-sep {
-	opacity: 0.45;
-	font-size: 10px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.wiki-v2__marquee-track {
-		animation: none;
-	}
-}
 
 .wiki-v2__layout {
 	padding-top: 32px;
@@ -136,13 +73,7 @@ html[data-theme="dark"] .wiki-v2__marquee {
 		border-right-color: #211e2f;
 	}
 
-	@media (prefers-color-scheme: dark) {
-		html[data-theme="system"] .wiki-v2__sidebar,
-		html:not([data-theme]) .wiki-v2__sidebar {
-			border-right-color: #211e2f;
-		}
 	}
-}
 
 .wiki-v2__lang-label {
 	font-family: var(--font-display);
@@ -243,21 +174,6 @@ html[data-theme="dark"] .wiki-v2__marquee {
 	margin-bottom: 40px;
 }
 
-.policies-hazard {
-	height: 10px;
-	border-bottom: 1.5px solid var(--panel-border);
-}
-
-html[data-theme="dark"] .policies-hazard {
-	border-bottom: 0;
-}
-
-@media (prefers-color-scheme: dark) {
-	html[data-theme="system"] .policies-hazard,
-	html:not([data-theme]) .policies-hazard {
-		border-bottom: 0;
-	}
-}
 
 .policies-body {
 	padding: 24px;

@@ -1,56 +1,20 @@
-<% local Icon = require("sea.shared.http.components.Icon") %>
-<script>
-function onSubmit(token) {
-	document.getElementById("register-form").submit();
-}
-</script>
+<% local AuthField = require("sea.shared.http.components.AuthField") %>
+<% local AuthErrors = require("sea.shared.http.components.AuthErrors") %>
 
-<section class="auth-v2">
+<section class="rizu-checker auth-v2">
 	<div class="auth-v2__panel">
-		<div class="zzz-hazard auth-v2__hazard" aria-hidden="true"></div>
+		<div class="zzz-hazard zzz-hazard--sm" aria-hidden="true"></div>
 		<div class="auth-v2__body">
 		<h1 class="auth-v2__title">Sign up</h1>
 
 		<form id="register-form" class="auth-v2__form" action="/register" method="post" x-data="{showPassword: false, showConfirm: false}">
-			<div class="auth-v2__field">
-				<label class="auth-v2__label" for="auth-email">E-mail</label>
-				<div class="auth-v2__control">
-					<span class="auth-v2__icon"><%- Icon("at-sign") %></span>
-					<input id="auth-email" class="auth-v2__input" type="email" name="email" autocomplete="email" placeholder="player@rizu.su" required value="<%= user and user.email or "" %>" />
-				</div>
-			</div>
+			<%- AuthField({id = "auth-email", label = "E-mail", name = "email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", value = user and user.email or "", icon = "at-sign"}) %>
 
-			<div class="auth-v2__field">
-				<label class="auth-v2__label" for="auth-nickname">Your nickname</label>
-				<div class="auth-v2__control">
-					<span class="auth-v2__icon"><%- Icon("user") %></span>
-					<input id="auth-nickname" class="auth-v2__input" type="text" name="name" autocomplete="username" placeholder="Nickname" required value="<%= user and user.name or "" %>" />
-				</div>
-			</div>
+			<%- AuthField({id = "auth-nickname", label = "Your nickname", name = "name", type = "text", autocomplete = "username", placeholder = "Nickname", value = user and user.name or "", icon = "user"}) %>
 
-			<div class="auth-v2__field">
-				<label class="auth-v2__label" for="auth-password">Password</label>
-				<div class="auth-v2__control">
-					<span class="auth-v2__icon"><%- Icon("key") %></span>
-					<input id="auth-password" class="auth-v2__input" type="password" name="password" autocomplete="new-password" placeholder="••••••" required value="<%= user and user.password or "" %>" :type="showPassword ? 'text' : 'password'" />
-					<button type="button" class="auth-v2__eye-button" aria-label="Show password" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
-						<span x-show="!showPassword"><%- Icon("eye") %></span>
-						<span x-show="showPassword" x-cloak><%- Icon("eye-off") %></span>
-					</button>
-				</div>
-			</div>
+			<%- AuthField({id = "auth-password", label = "Password", name = "password", type = "password", autocomplete = "new-password", placeholder = "••••••", value = user and user.password or "", icon = "key", toggle = "showPassword"}) %>
 
-			<div class="auth-v2__field">
-				<label class="auth-v2__label" for="auth-confirm-password">Confirm password</label>
-				<div class="auth-v2__control">
-					<span class="auth-v2__icon"><%- Icon("key") %></span>
-					<input id="auth-confirm-password" class="auth-v2__input" type="password" name="confirm_password" autocomplete="new-password" placeholder="••••••" required value="" :type="showConfirm ? 'text' : 'password'" />
-					<button type="button" class="auth-v2__eye-button" aria-label="Show confirm password" :aria-label="showConfirm ? 'Hide confirm password' : 'Show confirm password'" @click="showConfirm = !showConfirm">
-						<span x-show="!showConfirm"><%- Icon("eye") %></span>
-						<span x-show="showConfirm" x-cloak><%- Icon("eye-off") %></span>
-					</button>
-				</div>
-			</div>
+			<%- AuthField({id = "auth-confirm-password", label = "Confirm password", name = "confirm_password", type = "password", autocomplete = "new-password", placeholder = "••••••", value = "", icon = "key", toggle = "showConfirm", toggle_label = "confirm password"}) %>
 
 			<div>
 				<label class="auth-v2__terms">
@@ -69,19 +33,13 @@ function onSubmit(token) {
 				</div>
 			</div>
 
-			<button class="auth-v2__submit g-recaptcha"
+			<button class="zzz-btn-primary auth-v2__submit g-recaptcha"
 				data-sitekey="<%= recaptcha_site_key %>"
 				data-callback="onSubmit"
 				data-action="register"
 			>Sign up</button>
 
-			<% if errors and #errors > 0 then %>
-				<div class="auth-v2__errors" role="alert">
-					<% for _, err in ipairs(errors) do %>
-						<p><%= err %></p>
-					<% end %>
-				</div>
-			<% end %>
+			<%- AuthErrors(errors) %>
 		</form>
 		</div>
 	</div>

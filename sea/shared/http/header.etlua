@@ -9,7 +9,8 @@
 	mobileOpen: false,
 	setDataTheme(v) {
 		const html = document.querySelector('html')
-		html.setAttribute('data-theme', v)
+		const resolved = v === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : v
+		html.setAttribute('data-theme', resolved)
 		localStorage.setItem('theme', v)
 		document.dispatchEvent(new CustomEvent('themeChanged'))
 	},

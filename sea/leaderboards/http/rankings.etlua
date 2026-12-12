@@ -2,6 +2,7 @@
 <% local Icon = require("sea.shared.http.components.Icon") %>
 <% local util = require("web.http.util") %>
 <% local Username = require("sea.shared.http.components.Username") %>
+<% local Marquee = require("sea.shared.http.components.Marquee") %>
 <% local math_util = require("math_util") %>
 
 <%
@@ -106,7 +107,7 @@ end
 %>
 
 <main class="rankings-v2">
-	<section class="rankings-v2__checker">
+	<section class="rankings-v2__checker rizu-checker">
 		<div class="rankings-v2__head">
 			<div>
 				<h1 class="rankings-v2__title">Rankings</h1>
@@ -124,15 +125,7 @@ end
 			</nav>
 		</div>
 
-		<div class="rankings-v2__marquee" aria-hidden="true">
-			<div class="rankings-v2__marquee-track">
-				<% for _ = 1, 4 do %>
-					<% for _, item in ipairs(marquee_items) do %>
-						<span class="rankings-v2__marquee-item"><span><%= item %></span><span class="rankings-v2__marquee-sep" aria-hidden="true">◆</span></span>
-					<% end %>
-				<% end %>
-			</div>
-		</div>
+		<%- Marquee(marquee_items) %>
 	</section>
 
 	<div class="rankings-v2__wrap">
@@ -204,7 +197,7 @@ end
 									<a class="rankings-v2__podium-card rankings-v2__podium-card--<%= i %>" href="<%= entry.link %>">
 										<span class="rankings-v2__podium-top">
 											<span class="rankings-v2__podium-rank">#0<%= entry.rank %></span>
-											<span class="rankings-v2__flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>
+											<span class="rizu-flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>
 										</span>
 										<span class="rankings-v2__podium-name"><%- Username(entry.user) %></span>
 										<span class="rankings-v2__podium-metric">
@@ -261,7 +254,7 @@ end
 											<% end %>
 											<td>
 												<span class="rankings-v2__player">
-													<span class="rankings-v2__flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>
+													<span class="rizu-flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>
 													<span class="rankings-v2__player-name"><%- Username(entry.user, entry.link) %></span>
 													<% if is_rating and entry.rating_change ~= 0 then %>
 														<span class="rankings-v2__rating-change rankings-v2__rating-change--<%= entry.rating_change > 0 and "up" or "down" %>"><%= entry.rating_change > 0 and "+" or "-" %><%= format_rating(leaderboard, math.abs(entry.rating_change)) %></span>
