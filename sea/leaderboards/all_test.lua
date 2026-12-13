@@ -72,7 +72,7 @@ local function create_chartplay(ctx, values)
 	chartplay.submitted_at = values.submitted_at or 0
 	chartplay.computed_at = values.computed_at or 0
 	chartplay.created_at = values.created_at or 0
-	chartplay.compute_state = "valid"
+	chartplay.compute_state = values.compute_state or "valid"
 	chartplay.replay_hash = ("%032x"):format(ctx.db.models.chartplays:count() + 1)
 	chartplay.pause_count = chartplay.pause_count or 0
 	chartplay.nearest = not not chartplay.nearest
@@ -132,6 +132,21 @@ function test.best_score_filter(t)
 	if t:eq(#chartplays, 2) then
 		t:eq(chartplays[1].rating, 4)
 		t:eq(chartplays[2].rating, 2)
+	end
+end
+
+---@param t testing.T
+function test.recent_chartplays_only_valid(t)
+	local ctx = create_test_ctx()
+
+	create_chartplay(ctx, {hash = "1", submitted_at = 1})
+	-- Uncomputed charts have no chartmeta/chartdiff rows yet, so they must not leak into Recent as unknowns.
+	create_chartplay(ctx, {hash = "2", submitted_at = 2, compute_state = "new"})
+	create_chartplay(ctx, {hash = "3", submitted_at = 3, compute_state = "invalid"})
+
+	local chartplays = ctx.leaderboards_repo:getRecentChartplaysFull(ctx.leaderboard, ctx.user.id)
+	if t:eq(#chartplays, 1) then
+		t:eq(chartplays[1].hash, "1")
 	end
 end
 

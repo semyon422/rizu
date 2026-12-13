@@ -300,6 +300,7 @@ end
 ---@return sea.Chartplayview[]
 function LeaderboardsRepo:getRecentChartplaysFull(lb, user_id)
 	local conds, options = self:getFilterConds(lb, user_id)
+	conds.compute_state = "valid"
 	options.order = {"submitted_at DESC"}
 	options.group = {"id"}
 	local chartplayviews = self.models.chartplayviews:select(conds, options)
