@@ -30,6 +30,13 @@ function test.settings_defaults(t)
 end
 
 ---@param t testing.T
+function test.legacy_sleep_function_preserves_settings(t)
+	local config = Settings.createConfig(FakeFilesystem())
+	t:assert(config:deserialize([[{"graphics.sleep_function":"ffi","graphics.fps":120}]]))
+	t:eq(config:getNumber(Settings.keys.graphics.fps), 120)
+end
+
+---@param t testing.T
 function test.number_defaults_and_bounds(t)
 	local config = Config(FakeFilesystem(), "settings.json")
 	config:setDefaultNumber("bounded", 5, 0, 10, 0.5)

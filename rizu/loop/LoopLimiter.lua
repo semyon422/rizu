@@ -15,10 +15,8 @@ function LoopLimiter:new(loop)
 	self.vsync = 0
 	self.refresh_rate = 0
 	self.present_pacing = true
-	-- Sleep up to this far before the target, then spin the rest: a plain
-	-- sleep overshoots by more than this on Windows (SDL_Delay jitter), which
-	-- would land straight in the frame start otherwise.
-	self.spin_tail = 0.0005
+	-- Leave 100 µs for wake-up jitter before spinning to the deadline.
+	self.spin_tail = 0.0001
 	---@type rizu.ISleepFunction
 	self.sleep_function = LoveSleepFunction()
 end

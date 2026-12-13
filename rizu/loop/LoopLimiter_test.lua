@@ -26,7 +26,7 @@ function test.present_pacing_anchors_to_frame_start(t)
 
 	local target, to_sleep = limiter:limit(10, 10.002)
 	t:aeq(target, 10 + 1 / 144, 1e-9)
-	t:aeq(to_sleep, target - 10.002 - limiter.spin_tail, 1e-9)
+	t:aeq(to_sleep, target - 10.002 - 0.0001, 1e-9)
 
 	_G.love = old_love
 end
@@ -53,7 +53,7 @@ function test.no_pacing_without_vsync(t)
 	local target, to_sleep = limiter:limit(10, 10.001)
 	t:aeq(target, 10 + 1 / 240, 1e-9)
 	-- busy_loop_ratio is 0, so the spin tail alone is reserved.
-	t:aeq(to_sleep, target - 10.001 - limiter.spin_tail, 1e-9)
+	t:aeq(to_sleep, target - 10.001 - 0.0001, 1e-9)
 
 	_G.love = old_love
 end
