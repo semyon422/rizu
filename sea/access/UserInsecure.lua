@@ -1,4 +1,5 @@
 local User = require("sea.access.User")
+local types = require("sea.shared.types")
 
 ---@class sea.UserInsecure: sea.User
 ---@operator call: sea.UserInsecure
@@ -42,9 +43,9 @@ function UserInsecure:validateRegister()
 
 	errs = errs or {}
 
-	local name = self.name
-	if type(name) ~= "string" or #name == 0 then
-		table.insert(errs, "invalid name")
+	local name_ok, name_err = types.name(self.name)
+	if not name_ok then
+		table.insert(errs, "name is " .. name_err)
 	end
 
 	if #errs > 0 then
