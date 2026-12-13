@@ -449,7 +449,16 @@ end
 
 ---@param replay_base sea.ReplayBase Of the play.
 function GameplayInteractor:saveScore(replay_base)
-	self.score_saver:saveScore(self.gameplay_session, replay_base)
+	local err = self.score_saver:saveScore(self.gameplay_session, replay_base)
+	if err then
+		self.game.notifications:post({
+			kind = "error",
+			type = "score_save_failed",
+			title = "Score could not be saved",
+			text = err,
+		})
+		return
+	end
 	self.game.chartSelector:updateLamps()
 end
 

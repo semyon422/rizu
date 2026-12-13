@@ -106,14 +106,6 @@ function Processor:new(onChartsChanged, db, fs, workingDirectory, timer)
 	self.timer = timer
 end
 
-function Processor:begin()
-	self.db.orm:begin("immediate")
-end
-
-function Processor:commit()
-	self.db.orm:commit()
-end
-
 ----------------------------------------------------------------
 
 function Processor:resetProgress()

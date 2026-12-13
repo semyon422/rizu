@@ -59,12 +59,9 @@ function TaskContext:addError(err)
 	self.libraryProcessor:addError(err)
 end
 
-function TaskContext:dbBegin()
-	self.libraryProcessor:begin()
-end
-
-function TaskContext:dbCommit()
-	self.libraryProcessor:commit()
+---@param write fun()
+function TaskContext:dbTransaction(write)
+	self.libraryProcessor.db:transaction(write)
 end
 
 return TaskContext

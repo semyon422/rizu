@@ -69,11 +69,8 @@ function ITaskContext:addError(err)
 	error("not implemented")
 end
 
-function ITaskContext:dbBegin()
-	error("not implemented")
-end
-
-function ITaskContext:dbCommit()
+---@param write fun()
+function ITaskContext:dbTransaction(write)
 	error("not implemented")
 end
 

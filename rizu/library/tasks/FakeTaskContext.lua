@@ -48,12 +48,10 @@ function FakeTaskContext:addError(err)
 	table.insert(self.actions, {"addError", err})
 end
 
-function FakeTaskContext:dbBegin()
-	table.insert(self.actions, {"dbBegin"})
-end
-
-function FakeTaskContext:dbCommit()
-	table.insert(self.actions, {"dbCommit"})
+---@param write fun()
+function FakeTaskContext:dbTransaction(write)
+	table.insert(self.actions, {"dbTransaction"})
+	write()
 end
 
 return FakeTaskContext

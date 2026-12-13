@@ -53,6 +53,23 @@ function Database:load(path)
 	end
 end
 
+---@param write fun()
+function Database:transaction(write)
+	self.orm:begin("immediate")
+	local ok, err = xpcall(function()
+		write()
+		self.orm:commit()
+	end, debug.traceback)
+	if not ok then
+		-- SQLite may already have rolled back after an I/O error.
+		local rolled_back, rollback_err = pcall(self.db.exec, self.db, "ROLLBACK")
+		if not rolled_back then
+			print("Library rollback failed:", rollback_err)
+		end
+		error(err, 0)
+	end
+end
+
 function Database:unload()
 	self.db:close()
 end
