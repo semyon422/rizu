@@ -101,7 +101,6 @@ function UserResource:getUser(req, res, ctx)
 
 	local leaderboard_id = tonumber(ctx.query.lb) or 1
 	ctx.leaderboard = assert(self.leaderboards:getLeaderboard(leaderboard_id))
-	ctx.leaderboard_user = self.leaderboards:getLeaderboardUser(leaderboard_id, user.id)
 	ctx.leaderboard_user_history = self.leaderboards:getLeaderboardUserHistory(leaderboard_id, user.id)
 
 	local page = UserPage(self.users.users_access, ctx.session_user, user, self.leaderboards, self.dans)
@@ -128,7 +127,7 @@ function UserResource:getUser(req, res, ctx)
 	ctx.edit_description = page:canUpdate() and ctx.query.edit_description == "true"
 	ctx.leaderboards = self.leaderboards:getLeaderboards()
 	ctx.scores = page:getScores(ctx.leaderboard, user.id, ctx.query.scores)
-	ctx.total_rating = page:getTotalRating(ctx.leaderboard, user.id)
+	ctx.leaderboard_user, ctx.total_rating = page:getLeaderboardTotalRating(ctx.leaderboard, user.id)
 
 	ctx.meta_tags["title"] = ("%s's profile - %s"):format(ctx.user.name or "Unknown", brand.name)
 	ctx.meta_tags["og:type"] = "profile"

@@ -176,36 +176,27 @@ end
 
 ---@param lb sea.Leaderboard
 ---@param user_id integer
----@return sea.Chartplayview[]
-function UserPage:getSkillsetChartplays(lb, user_id)
-	local cached = self.bestSkillsetChartplays
-
-	if cached and cached.lb_id == lb.id and cached.user_id == user_id then
-		return cached.chartplayviews
-	end
-
-	local chartplayviews = self.leaderboards:getBestSkillsetChartplays(lb, user_id, TotalRating.avg_count)
-	self.bestSkillsetChartplays = {lb_id = lb.id, user_id = user_id, chartplayviews = chartplayviews}
-	return chartplayviews
-end
-
----@param lb sea.Leaderboard
----@param user_id integer
 ---@return sea.LeaderboardUser?
----@return sea.TotalRating?
+---@return sea.TotalRating
 function UserPage:getLeaderboardTotalRating(lb, user_id)
-	local lb_user = self.leaderboards:getLeaderboardUser(lb.id, user_id)
-
-	if not lb_user then
-		return nil
+	local cached = self.leaderboardRating
+	if cached and cached.lb_id == lb.id and cached.user_id == user_id then
+		return cached.entry, cached.rating
 	end
 
-	-- Skillsets are not stored on the leaderboard user: total them from the best plays in the DB.
-	-- Each skillset takes its own best plays, which may fall outside the overall top plays.
-	local total_rating = TotalRating()
-	total_rating:calc(self:getBestChartplays(lb, user_id), self:getSkillsetChartplays(lb, user_id))
+	local entry = self.leaderboards:getLeaderboardUser(lb.id, user_id)
+	local rating = TotalRating()
+	if not (lb.rating_calc == "rizu" and entry and rating:loadRizu(entry)) then
+		---@type sea.TotalRating.SkillValues[]?
+		local skills
+		if entry or lb.rating_calc == "rizu" then
+			skills = self.leaderboards:getBestSkillsetRatings(lb, user_id, rating.avg_count)
+		end
+		rating:calc(self:getBestChartplays(lb, user_id), skills)
+	end
 
-	return lb_user, total_rating
+	self.leaderboardRating = {lb_id = lb.id, user_id = user_id, entry = entry, rating = rating}
+	return entry, rating
 end
 
 ---@alias sea.UserPage.SkillsetRow { label: string, value: string, fraction: number, color: string, x: number, y: number, vertex_x: number, vertex_y: number, label_x: number, label_y: number }
@@ -221,20 +212,18 @@ function UserPage:getSkillsets(lb, user_id)
 	local lb_user, total_rating = self:getLeaderboardTotalRating(lb, user_id)
 
 	local accuracy = lb_user and lb_user:getNormAccuracy() or 0
-	local speed = total_rating and total_rating.rating_speed or 0
-	local stamina = total_rating and total_rating.rating_stamina or 0
-	local jacks = total_rating and total_rating.rating_jacks or 0
-	local technical = total_rating and total_rating.rating_technical or 0
-
-	-- Accuracy is 0-100 (already 0-1 normalized); skillsets are capped at 45.
 	---@type sea.UserPage.SkillsetRow[]
 	local rows = {
 		{label = "Accuracy", value = ("%0.2f%%"):format(accuracy * 100), fraction = accuracy, color = "#38bdf8", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
-		{label = "Speed", value = format.float4(speed), fraction = speed / 45, color = "#96d323", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
-		{label = "Stamina", value = format.float4(stamina), fraction = stamina / 45, color = "#f5b82e", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
-		{label = "Jacks", value = format.float4(jacks), fraction = jacks / 45, color = "#d97724", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
-		{label = "Technical", value = format.float4(technical), fraction = technical / 45, color = "#a78bfa", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
 	}
+	local colors = {speed = "#96d323", stamina = "#f5b82e", jacks = "#d97724", technical = "#a78bfa"}
+	for _, skill in ipairs(TotalRating.skills) do
+		local value = lb_user and total_rating[skill.column] or 0
+		table.insert(rows, {
+			label = skill.name, value = format.float4(value), fraction = value / 45, color = colors[skill.id],
+			x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0,
+		})
+	end
 
 	local cx, cy, radius = 120, 100, 62
 	local points = {}
@@ -248,7 +237,7 @@ function UserPage:getSkillsets(lb, user_id)
 	for i, row in ipairs(rows) do
 		row.fraction = math.max(0, math.min(1, row.fraction))
 
-		local angle = math.rad(-90 + (i - 1) * 72)
+		local angle = math.rad(-90 + (i - 1) * 360 / #rows)
 		local cos = math.cos(angle)
 		local sin = math.sin(angle)
 
@@ -279,7 +268,6 @@ end
 ---@param user_id integer
 ---@param _type "top"|"first"|"recent"
 ---@return table
----@return sea.TotalRating
 function UserPage:getScores(lb, user_id, _type)
 	---@type sea.Chartplayview[]
 	local chartplayviews = {}
@@ -291,9 +279,6 @@ function UserPage:getScores(lb, user_id, _type)
 	elseif _type == "recent" then
 		chartplayviews = self.leaderboards:getRecentChartplaysFull(lb, user_id)
 	end
-
-	local total_rating = TotalRating()
-	total_rating:calc(chartplayviews)
 
 	local scores = {}
 
@@ -350,17 +335,7 @@ function UserPage:getScores(lb, user_id, _type)
 		}
 	end
 
-	return scores, total_rating
-end
-
----@param lb sea.Leaderboard
----@param user_id integer
----@return sea.TotalRating
-function UserPage:getTotalRating(lb, user_id)
-	local total_rating = TotalRating()
-	local skillset_plays = lb.rating_calc == "rizu" and self:getSkillsetChartplays(lb, user_id) or nil
-	total_rating:calc(self:getBestChartplays(lb, user_id), skillset_plays)
-	return total_rating
+	return scores
 end
 
 ---@alias sea.UserPage.DanRow { category: string, name: string, rate: number, level: number, time: number }}

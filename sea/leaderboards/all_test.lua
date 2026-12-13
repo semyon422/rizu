@@ -151,7 +151,7 @@ function test.recent_chartplays_only_valid(t)
 end
 
 ---@param t testing.T
-function test.best_skillset_chartplays(t)
+function test.best_skillset_ratings(t)
 	local ctx = create_test_ctx()
 
 	-- The best overall play is stamina-heavy, the best speed play ranks last overall.
@@ -159,17 +159,21 @@ function test.best_skillset_chartplays(t)
 	create_chartplay(ctx, {rating = 1, hash = "2", rating_speed = 99})
 	create_chartplay(ctx, {rating = 50, hash = "3", rating_stamina = 99})
 
-	local chartplays = ctx.leaderboards_repo:getBestSkillsetChartplays(ctx.leaderboard, ctx.user.id, 1)
+	create_chartplay(ctx, {hash = "2", rating_jacks = 77})
+	create_chartplay(ctx, {hash = "2", rating_jacks = 100, compute_state = "invalid"})
+	create_chartplay(ctx, {hash = "4", rating_speed = 150, user_id = 2})
 
-	---@type {[string]: sea.Chartplayview}
+	local ratings = ctx.leaderboards_repo:getBestSkillsetRatings(ctx.leaderboard, ctx.user.id, 1)
+	---@type {[string]: sea.TotalRating.SkillValues}
 	local by_hash = {}
-	for _, cp in ipairs(chartplays) do
-		t:eq(by_hash[cp.hash], nil, "a play is not returned twice across skillsets")
+	for _, cp in ipairs(ratings) do
+		t:eq(by_hash[cp.hash], nil, "each chart is returned once across skillsets")
 		by_hash[cp.hash] = cp
 	end
 
 	if t:ne(by_hash["2"], nil) then
 		t:eq(by_hash["2"].rating_speed, 99)
+		t:eq(by_hash["2"].rating_jacks, 77)
 	end
 	if t:ne(by_hash["3"], nil) then
 		t:eq(by_hash["3"].rating_stamina, 99)
@@ -953,13 +957,54 @@ function test.rizu_total_rating_combines_overall_and_skillsets(t)
 	ctx.leaderboards:updateLeaderboardUser(ctx.leaderboard, ctx.user.id, true, 50)
 	local lb_user = assert(ctx.db.models.leaderboard_users:find({user_id = ctx.user.id}))
 	---@cast lb_user sea.LeaderboardUser
+	t:eq(lb_user.total_plays, 1)
+	t:eq(lb_user.ranked_plays, 1)
 	t:eq(lb_user.total_rating, (50 + 5) / 2, "at a past time only the plays then submitted count")
 
 	-- Now: speed 20, stamina/jacks/technical 10 each, so 50/4.
 	ctx.leaderboards:updateLeaderboardUser(ctx.leaderboard, ctx.user.id, true)
 	lb_user = assert(ctx.db.models.leaderboard_users:find({user_id = ctx.user.id}))
 	---@cast lb_user sea.LeaderboardUser
+	t:eq(lb_user.rating_speed, 20)
+	t:eq(lb_user.rating_stamina, 10)
+	t:eq(lb_user.rating_jacks, 10)
+	t:eq(lb_user.rating_technical, 10)
 	t:eq(lb_user.total_rating, (95 + 12.5) / 2, "overall and the four skillsets have equal weight as groups")
+end
+
+---@param t testing.T
+function test.historical_rizu_ratings_respect_board_end(t)
+	local ctx = create_test_ctx()
+	local lb = ctx.leaderboard
+	lb.rating_calc = "rizu"
+	lb.ends_at = 100
+	ctx.leaderboards.total_rating.avg_count = 1
+	create_chartplay(ctx, {hash = "1", submitted_at = 100, rating_rizu = 20, rating_speed = 16})
+	create_chartplay(ctx, {hash = "2", submitted_at = 101, rating_rizu = 100, rating_speed = 80})
+	ctx.leaderboards:updateLeaderboardUser(lb, 1, true, 200)
+	local entry = assert(ctx.leaderboards:getLeaderboardUser(lb.id, 1))
+	t:eq(entry.rating_speed, 16)
+	t:eq(entry.total_rating, 12)
+	t:eq(entry.total_plays, 1)
+	t:eq(entry.ranked_plays, 1)
+end
+
+---@param t testing.T
+function test.skill_rankings(t)
+	local ctx = create_test_ctx()
+	local lb = ctx.leaderboard
+	lb.rating_calc = "rizu"
+	for id, speed in ipairs({10, 30, 30, 0}) do
+		create_chartplay(ctx, {user_id = id, rating_rizu = 100 - id * 10, rating_speed = speed, rating_jacks = id})
+		ctx.leaderboards:updateLeaderboardUser(lb, id, true)
+	end
+
+	local repo = ctx.leaderboards_repo
+	t:eq(ctx.leaderboards:getLeaderboardUsersCount(lb.id, "rating_speed"), 3)
+	t:eq(repo:getLeaderboardUsers(lb.id, 1, 0, "rating_speed")[1].user_id, 2)
+	t:eq(repo:getLeaderboardUsers(lb.id, 1, 1, "rating_speed")[1].user_id, 3)
+	t:eq(repo:getLeaderboardUsers(lb.id, 1, 0, "rating_jacks")[1].user_id, 4)
+	t:eq(repo:getLeaderboardUsers(lb.id, 1, 0)[1].user_id, 1)
 end
 
 ---@param t testing.T

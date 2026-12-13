@@ -216,6 +216,10 @@ CREATE TABLE IF NOT EXISTS `leaderboard_users` (
 	`user_id` INTEGER NOT NULL,
 	`total_rating` REAL NOT NULL,
 	`total_accuracy` REAL NOT NULL,
+	`rating_speed` REAL,
+	`rating_stamina` REAL,
+	`rating_jacks` REAL,
+	`rating_technical` REAL,
 	`total_plays` INTEGER NOT NULL,
 	`ranked_plays` INTEGER NOT NULL,
 	`rank` INTEGER NOT NULL,
@@ -224,6 +228,10 @@ CREATE TABLE IF NOT EXISTS `leaderboard_users` (
 );
 
 CREATE INDEX IF NOT EXISTS leaderboard_users_total_rating_idx ON leaderboard_users (`total_rating`);
+CREATE INDEX IF NOT EXISTS leaderboard_users_speed_idx ON leaderboard_users (leaderboard_id, rating_speed DESC, user_id) WHERE rating_speed > 0;
+CREATE INDEX IF NOT EXISTS leaderboard_users_stamina_idx ON leaderboard_users (leaderboard_id, rating_stamina DESC, user_id) WHERE rating_stamina > 0;
+CREATE INDEX IF NOT EXISTS leaderboard_users_jacks_idx ON leaderboard_users (leaderboard_id, rating_jacks DESC, user_id) WHERE rating_jacks > 0;
+CREATE INDEX IF NOT EXISTS leaderboard_users_technical_idx ON leaderboard_users (leaderboard_id, rating_technical DESC, user_id) WHERE rating_technical > 0;
 
 CREATE TABLE IF NOT EXISTS `leaderboard_difftables` (
 	`id` INTEGER PRIMARY KEY,

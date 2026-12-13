@@ -12,9 +12,18 @@ local function create_db()
 	return server
 end
 
+local function downgrade_to_15(server)
+	for _, skill in ipairs({"speed", "stamina", "jacks", "technical"}) do
+		server.db:exec("DROP INDEX leaderboard_users_" .. skill .. "_idx")
+		server.db:exec("ALTER TABLE leaderboard_users DROP COLUMN rating_" .. skill)
+	end
+	server.db:user_version(15)
+end
+
 -- Puts the database back to what version 11 looked like, MinaCalc columns included.
 ---@param server sea.ServerSqliteDatabase
 local function downgrade_to_11(server)
+	downgrade_to_15(server)
 	for _, sql in ipairs({
 		"DROP INDEX IF EXISTS chartdiffs_rizu_idx",
 		"ALTER TABLE chartdiffs DROP COLUMN rizu_diff",
@@ -71,7 +80,7 @@ end
 ---@param t testing.T
 function test.enum_round_trip_and_conditions(t)
 	local server = create_db()
-	t:eq(server.db:user_version(), 15)
+	t:eq(server.db:user_version(), 16)
 	for id, state in ipairs(ComputeState:list()) do
 		create_rows(server, id, state)
 		check_rows(t, server, id, state)
@@ -97,7 +106,7 @@ function test.version_11_mixed_states_migrate_without_changing_scores(t)
 	end
 	downgrade_to_11(server)
 	server:migrate()
-	t:eq(server.db:user_version(), 15)
+	t:eq(server.db:user_version(), 16)
 	for id, state in ipairs(states) do
 		check_rows(t, server, id, state)
 		local play = assert(server.models.chartplays:find({id = id}))
@@ -126,9 +135,10 @@ function test.missing_chartdiff_columns_are_restored(t)
 	for _, column in ipairs({"skillset", "pattern_1", "pattern_2", "pattern_share_1", "pattern_share_2", "pattern_bpm_1", "pattern_bpm_2"}) do
 		server.db:exec("ALTER TABLE chartdiffs DROP COLUMN " .. column)
 	end
+	downgrade_to_15(server)
 	server.db:user_version(14)
 	server:migrate()
-	t:eq(server.db:user_version(), 15)
+	t:eq(server.db:user_version(), 16)
 	local columns = {}
 	for _, column in ipairs(server.db:columns("chartdiffs")) do
 		columns[column] = true
@@ -137,9 +147,10 @@ function test.missing_chartdiff_columns_are_restored(t)
 		t:assert(columns[column], column)
 	end
 	-- Databases that already have the columns migrate again without doing anything.
+	downgrade_to_15(server)
 	server.db:user_version(14)
 	server:migrate()
-	t:eq(server.db:user_version(), 15)
+	t:eq(server.db:user_version(), 16)
 	server:close()
 end
 

@@ -2,6 +2,14 @@ local class = require("class")
 local erfunc = require("chart.scoring.erfunc")
 local RatingCalc = require("sea.leaderboards.RatingCalc")
 
+---@class sea.TotalRating.SkillValues
+---@field hash string?
+---@field index integer?
+---@field rating_speed number?
+---@field rating_stamina number?
+---@field rating_jacks number?
+---@field rating_technical number?
+
 ---@class sea.TotalRating
 ---@operator call: sea.TotalRating
 ---@field accuracy number
@@ -18,7 +26,7 @@ local TotalRating = class()
 
 -- Average of the column's best values, one per chart: a merged per-skillset
 -- pool can hold different plays of the same chart, only its best counts here.
----@param cpvs sea.Chartplayview[]
+---@param cpvs sea.TotalRating.SkillValues[]|sea.Chartplayview[]
 ---@param column string
 ---@param avg_count integer
 ---@return number
@@ -56,6 +64,16 @@ local function avg_top(cpvs, column, avg_count)
 	return sum / avg_count
 end
 
+---@alias sea.TotalRating.SkillColumn "rating_speed"|"rating_stamina"|"rating_jacks"|"rating_technical"
+
+---@type {id: string, name: string, column: sea.TotalRating.SkillColumn}[]
+TotalRating.skills = {
+	{id = "speed", name = "Speed", column = "rating_speed"},
+	{id = "stamina", name = "Stamina", column = "rating_stamina"},
+	{id = "jacks", name = "Jacks", column = "rating_jacks"},
+	{id = "technical", name = "Technical", column = "rating_technical"},
+}
+
 TotalRating.avg_count = 20
 
 -- 50% = 0.047
@@ -66,17 +84,16 @@ function TotalRating:new()
 	self.rating = 0
 	self.rating_pp = 0
 	self.rating_rizu = 0
-	self.rating_speed = 0
-	self.rating_stamina = 0
-	self.rating_jacks = 0
-	self.rating_technical = 0
+	for _, skill in ipairs(self.skills) do
+		self[skill.column] = 0
+	end
 	self.chartmeta_level = 0
 	self.difftable_level = 0
 end
 
 ---@param cpvs sea.Chartplayview[]
----@param skillset_plays sea.Chartplayview[]? Each skillset's best plays when they differ from the overall best
-function TotalRating:calc(cpvs, skillset_plays)
+---@param skill_ratings sea.TotalRating.SkillValues[]? Per-chart best skill values when they differ from the overall best plays
+function TotalRating:calc(cpvs, skill_ratings)
 	self:new()
 
 	local accuracy = self.accuracy
@@ -110,21 +127,39 @@ function TotalRating:calc(cpvs, skillset_plays)
 	self.chartmeta_level = chartmeta_level / avg_count
 	self.difftable_level = difftable_level / avg_count
 
-	self:calcSkillsets(skillset_plays or cpvs, cpvs)
+	self:calcSkillsets(skill_ratings or cpvs, cpvs)
 end
 
----@param cpvs sea.Chartplayview[] Merged best plays per skillset
+---@param cpvs sea.TotalRating.SkillValues[] Merged best plays per skillset
 ---@param overall_plays sea.Chartplayview[] Best plays by overall Rizu rating
 function TotalRating:calcSkillsets(cpvs, overall_plays)
 	local avg_count = self.avg_count
 
-	self.rating_speed = avg_top(cpvs, "rating_speed", avg_count)
-	self.rating_stamina = avg_top(cpvs, "rating_stamina", avg_count)
-	self.rating_jacks = avg_top(cpvs, "rating_jacks", avg_count)
-	self.rating_technical = avg_top(cpvs, "rating_technical", avg_count)
+	local sum = 0
+	for _, skill in ipairs(self.skills) do
+		local value = avg_top(cpvs, skill.column, avg_count)
+		self[skill.column] = value
+		sum = sum + value
+	end
 	local overall = avg_top(overall_plays, "rating_rizu", avg_count)
-	local versatility = (self.rating_speed + self.rating_stamina + self.rating_jacks + self.rating_technical) / 4
+	local versatility = sum / #self.skills
 	self.rating_rizu = (overall + versatility) / 2
+end
+
+-- A pre-migration or partially populated row must fall back to the best plays.
+---@param entry sea.LeaderboardUser
+---@return boolean
+function TotalRating:loadRizu(entry)
+	for _, skill in ipairs(self.skills) do
+		local value = entry[skill.column]
+		if value == nil then
+			return false
+		end
+		self[skill.column] = value
+	end
+	self.rating_rizu = entry.total_rating
+	self.accuracy = entry.total_accuracy
+	return true
 end
 
 ---@param rating_calc sea.RatingCalc

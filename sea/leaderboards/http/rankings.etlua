@@ -16,7 +16,9 @@ local function comma_separated(value)
 end
 
 local is_rating = ranking_type == "rating"
-local board_name = is_rating and leaderboard and leaderboard.name or leaderboard_name or "Leaderboard"
+local column = is_rating and skill.column
+local is_overall = is_rating and not column
+local board_name = leaderboard_name or "Leaderboard"
 local board_title = board_name .. " Leaderboard"
 local description = is_rating and leaderboard and leaderboard.description or ""
 local board_sub = description ~= "" and description or "No description"
@@ -27,7 +29,7 @@ local highlight_note = ""
 
 if is_rating then
 	unit = RatingCalc:postfix(leaderboard.rating_calc):upper()
-	metric_label = unit
+	metric_label = column and skill.name or unit
 	highlight_note = #rules_disallowed == 0 and "Nothing is disallowed" or unit
 	if description ~= "" then
 		header_sub = description
@@ -50,7 +52,7 @@ end
 local entries = {}
 
 if is_rating then
-	for _, leaderboard_user in ipairs(leaderboard_users or {}) do
+	for i, leaderboard_user in ipairs(leaderboard_users or {}) do
 		local user = leaderboard_user.user
 		local plays_text = comma_separated(leaderboard_user.ranked_plays)
 
@@ -59,10 +61,10 @@ if is_rating then
 		end
 
 		table.insert(entries, {
-			rank = leaderboard_user.rank,
+			rank = column and (i + (page_num - 1) * users_per_page) or leaderboard_user.rank,
 			user = user,
 			link = ("/users/%i?lb=%i"):format(user.id, leaderboard.id),
-			metric = format_rating(leaderboard, leaderboard_user.total_rating),
+			metric = format_rating(leaderboard, leaderboard_user[column or "total_rating"]),
 			accuracy = ("%0.2f%%"):format(leaderboard_user:getNormAccuracy() * 100),
 			plays = plays_text,
 			rank_change = -leaderboard_user:getRankChange(),
@@ -161,6 +163,17 @@ end
 						<% end %>
 					</div>
 
+					<% if is_rating and skill_tabs then %>
+						<nav class="rankings-v2__tabs" aria-label="Rating category">
+							<% for _, tab in ipairs(skill_tabs) do %>
+								<% if tab.id == skill.id then %>
+									<a class="rankings-v2__tab is-active" aria-current="page"><%= tab.name %></a>
+								<% else %>
+									<a class="rankings-v2__tab" href="?<%= util.query(query, {skill = tab.id, page = 1}) %>"><%= tab.name %></a>
+								<% end %>
+							<% end %>
+						</nav>
+					<% end %>
 					<% if is_rating then %>
 						<ul class="rankings-v2__rules">
 							<% if #rules_allowed == 0 then %>
@@ -226,7 +239,7 @@ end
 								<thead>
 									<tr>
 										<th scope="col">Rank</th>
-										<% if is_rating then %>
+										<% if is_overall then %>
 											<th scope="col">Move</th>
 										<% end %>
 										<th scope="col">Player</th>
@@ -241,7 +254,7 @@ end
 									<% for _, entry in ipairs(entries) do %>
 										<tr class="rankings-v2__row" data-rankings-row data-link="<%= entry.link %>" data-search="<%= entry.user.name:lower() .. " " .. ((entry.user.country_code or "xd"):lower()) %>">
 											<td class="rankings-v2__rank rankings-v2__rank--<%= entry.rank <= 3 and entry.rank or 0 %>">#<%= entry.rank %></td>
-											<% if is_rating then %>
+											<% if is_overall then %>
 												<td>
 													<% if entry.rank_change > 0 then %>
 														<span class="rankings-v2__move rankings-v2__move--up"><%- Icon("arrow-up") %><%= entry.rank_change %></span>
@@ -256,7 +269,7 @@ end
 												<span class="rankings-v2__player">
 													<span class="rizu-flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>
 													<span class="rankings-v2__player-name"><%- Username(entry.user, entry.link) %></span>
-													<% if is_rating and entry.rating_change ~= 0 then %>
+													<% if is_overall and entry.rating_change ~= 0 then %>
 														<span class="rankings-v2__rating-change rankings-v2__rating-change--<%= entry.rating_change > 0 and "up" or "down" %>"><%= entry.rating_change > 0 and "+" or "-" %><%= format_rating(leaderboard, math.abs(entry.rating_change)) %></span>
 													<% end %>
 												</span>

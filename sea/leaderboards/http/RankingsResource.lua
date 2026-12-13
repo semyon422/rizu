@@ -1,3 +1,4 @@
+local TotalRating = require("sea.leaderboards.TotalRating")
 local brand = require("brand")
 local IResource = require("web.framework.IResource")
 
@@ -15,12 +16,19 @@ RankingsResource.users_per_page = 50
 
 RankingsResource.ranking_type_tabs = {
 	{name = "Rating", id = "rating"},
-	-- {name = "Accuracy", id = "accuracy"},
 	{name = "Charts", id = "charts"},
 	{name = "Play count", id = "play_count"},
 	{name = "Play time", id = "play_time"},
 	-- {name = "Social rating", id = "social_rating"},
 }
+
+---@type {name: string, id: string, column: sea.TotalRating.SkillColumn?}[]
+local skill_tabs = {
+	{name = "Overall", id = "overall"},
+}
+for _, skill in ipairs(TotalRating.skills) do
+	table.insert(skill_tabs, skill)
+end
 
 ---@param users sea.Users
 ---@param leaderboards sea.Leaderboards
@@ -91,18 +99,35 @@ function RankingsResource:getRankings(req, res, ctx)
 	if ranking_type == "rating" then
 		local lbs = self.leaderboards
 		local lb = lbs:getLeaderboard(leaderboard_id)
+		if not lb then
+			res.status = 404
+			self.views:render_send(res, "sea/shared/http/not_found.etlua", ctx, true)
+			return
+		end
+
+		local selected = skill_tabs[1]
+		if lb.rating_calc == "rizu" then
+			ctx.skill_tabs = skill_tabs
+			for _, tab in ipairs(skill_tabs) do
+				if tab.id == query.skill then
+					selected = tab
+					break
+				end
+			end
+		end
+		ctx.skill = selected
+		local column = selected.column
 		ctx.leaderboards = lbs:getLeaderboards()
 		ctx.leaderboard = lb
-		ctx.total_count = lbs:getLeaderboardUsersCount(leaderboard_id)
+		ctx.total_count = lbs:getLeaderboardUsersCount(leaderboard_id, column)
 		ctx.pages_count = math.ceil(ctx.total_count / per_page)
-		page = math.min(page, ctx.pages_count)
-		ctx.leaderboard_users = lbs:getLeaderboardUsersFull(leaderboard_id, per_page, (page - 1) * per_page)
-		lbs:loadLeaderboardUsersHistory(leaderboard_id, ctx.leaderboard_users)
-		leaderboard_name = ctx.leaderboard.name
-
-		if lb then
-			ctx.rules_allowed, ctx.rules_disallowed = self:getRules(lb)
+		page = math.max(1, math.min(page, ctx.pages_count))
+		ctx.leaderboard_users = lbs:getLeaderboardUsersFull(leaderboard_id, per_page, (page - 1) * per_page, column)
+		if not column then
+			lbs:loadLeaderboardUsersHistory(leaderboard_id, ctx.leaderboard_users)
 		end
+		leaderboard_name = column and (lb.name .. " " .. selected.name) or lb.name
+		ctx.rules_allowed, ctx.rules_disallowed = self:getRules(lb)
 
 		for _, lb_user in ipairs(ctx.leaderboard_users) do
 			lb_user.user.online = self.user_connections:isUserOnline(lb_user.user_id)

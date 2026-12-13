@@ -174,8 +174,8 @@ function Worker:getTotalRatings()
 	local rizu = TotalRating()
 	---@type sea.Chartplay[]
 	local skillset_plays = {}
-	for _, column in ipairs({"rating_speed", "rating_stamina", "rating_jacks", "rating_technical"}) do
-		for _, cp in ipairs(repo:getBestChartplaysByRating(1, column, TotalRating.avg_count)) do
+	for _, skill in ipairs(TotalRating.skills) do
+		for _, cp in ipairs(repo:getBestChartplaysByRating(1, skill.column, TotalRating.avg_count)) do
 			table.insert(skillset_plays, cp)
 		end
 	end

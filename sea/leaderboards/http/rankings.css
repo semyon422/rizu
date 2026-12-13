@@ -287,6 +287,10 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 	color: var(--accent-text);
 }
 
+.rankings-v2__board-head + .rankings-v2__tabs {
+	margin-top: 16px;
+}
+
 .rankings-v2__rules {
 	margin: 16px 0 0;
 	padding: 0;

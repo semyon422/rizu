@@ -2,6 +2,7 @@ local class = require("class")
 local sql_util = require("rdb.sql_util")
 local table_util = require("table_util")
 local RatingCalc = require("sea.leaderboards.RatingCalc")
+local TotalRating = require("sea.leaderboards.TotalRating")
 local Leaderboard = require("sea.leaderboards.Leaderboard")
 local LeaderboardUserHistory = require("sea.leaderboards.LeaderboardUserHistory")
 
@@ -74,9 +75,10 @@ local nearest_cond = {
 
 ---@param lb sea.Leaderboard
 ---@param user_id integer
+---@param time integer?
 ---@return rdb.Conditions
 ---@return rdb.Options
-function LeaderboardsRepo:getFilterConds(lb, user_id)
+function LeaderboardsRepo:getFilterConds(lb, user_id, time)
 	---@type rdb.Conditions
 	local conds = {
 		user_id = assert(user_id),
@@ -159,8 +161,8 @@ function LeaderboardsRepo:getFilterConds(lb, user_id)
 	if lb.starts_at then
 		conds.submitted_at__gte = lb.starts_at
 	end
-	if lb.ends_at then
-		conds.submitted_at__lte = lb.ends_at
+	if time or lb.ends_at then
+		conds.submitted_at__lte = math.min(time or math.huge, lb.ends_at or math.huge)
 	end
 
 	local chartmeta_inputmode = lb.chartmeta_inputmode
@@ -191,10 +193,6 @@ function LeaderboardsRepo:getFilterConds(lb, user_id)
 		columns = {"*", ("MAX(%s) AS _rating"):format(rating_column)},
 	}
 
-	if difftable_ids[1] then
-		-- options.columns[3] = "MAX(difftable_level) AS difftable_level"
-	end
-
 	return conds, options
 end
 
@@ -212,66 +210,51 @@ end
 ---@param time integer?
 ---@return sea.Chartplayview[]
 function LeaderboardsRepo:getBestChartplays(lb, user_id, time)
-	local conds, options = self:getFilterConds(lb, user_id)
+	local conds, options = self:getFilterConds(lb, user_id, time)
 	conds.compute_state = "valid"
-	if time then
-		conds.submitted_at__lte = time
-	end
 	return self.models.chartplayviews:select(conds, options)
 end
 
 ---@param lb sea.Leaderboard
 ---@param user_id integer
 ---@param total boolean?
+---@param time integer?
 ---@return integer
-function LeaderboardsRepo:getRankedChartplaysCount(lb, user_id, total)
-	local conds, options = self:getFilterConds(lb, user_id)
+function LeaderboardsRepo:getRankedChartplaysCount(lb, user_id, total, time)
+	local conds, options = self:getFilterConds(lb, user_id, time)
 	conds.compute_state = "valid"
 	options.limit = nil
+	options.order = nil
+	options.columns = {"1"}
 	if total then
 		options.group = nil
-		options.columns = {"*"}
 	end
 	return self.models.chartplayviews:count(conds, options)
 end
 
--- The best play of each chart by every skillset column, merged without
--- duplicates. A play that is best for speed may sit far below the overall
--- top plays, so the overall ordering above cannot be reused for skillsets.
+-- Group the filtered plays once. Different plays of the same chart can win different skills.
 ---@param lb sea.Leaderboard
 ---@param user_id integer
----@param limit integer plays per skillset
+---@param limit integer
 ---@param time integer?
----@return sea.Chartplayview[]
-function LeaderboardsRepo:getBestSkillsetChartplays(lb, user_id, limit, time)
-	local columns = {"rating_speed", "rating_stamina", "rating_jacks", "rating_technical"}
-	---@type {[integer]: boolean}
-	local seen = {}
-	---@type sea.Chartplayview[]
-	local chartplayviews = {}
-
-	for _, column in ipairs(columns) do
-		local conds, options = self:getFilterConds(lb, user_id)
-		conds.compute_state = "valid"
-		if time then
-			conds.submitted_at__lte = time
-		end
-		options.limit = limit
-		options.order = {column .. " DESC"}
-		options.columns = {"*", ("MAX(%s) AS _rating"):format(column)}
-
-		for _, cpv in ipairs(self.models.chartplayviews:select(conds, options)) do
-			local key = cpv.chartplay_id or cpv.id
-			if not key or not seen[key] then
-				if key then
-					seen[key] = true
-				end
-				table.insert(chartplayviews, cpv)
-			end
-		end
+---@return sea.TotalRating.SkillValues[]
+function LeaderboardsRepo:getBestSkillsetRatings(lb, user_id, limit, time)
+	local conds, options = self:getFilterConds(lb, user_id, time)
+	conds.compute_state = "valid"
+	options.limit = nil
+	options.order = nil
+	options.columns = {"hash", "`index`"}
+	local top = {}
+	for _, skill in ipairs(TotalRating.skills) do
+		local column = skill.column
+		table.insert(options.columns, ("MAX(%s) AS %s"):format(column, column))
+		table.insert(top, ("SELECT * FROM (SELECT * FROM best ORDER BY %s DESC LIMIT %d)"):format(column, limit))
 	end
 
-	return chartplayviews
+	local model = self.models.chartplayviews
+	local grouped, values = model.orm:buildSelect(model:getFrom(), sql_util.conditions_for_db(conds, model.types), options)
+	local query = "WITH best AS MATERIALIZED (" .. grouped .. ") " .. table.concat(top, " UNION ")
+	return model:rows_from_db(model.orm.db:query(query, values))
 end
 
 ---@param lb sea.Leaderboard
@@ -320,15 +303,22 @@ function LeaderboardsRepo:getLeaderboardUser(leaderboard_id, user_id)
 end
 
 ---@param leaderboard_id integer
+---@param column sea.TotalRating.SkillColumn?
+local function ranking_conditions(leaderboard_id, column)
+	return {
+		leaderboard_id = assert(leaderboard_id),
+		[(column or "total_rating") .. "__gt"] = 0,
+	}
+end
+
+---@param leaderboard_id integer
 ---@param limit integer?
 ---@param offset integer?
+---@param column sea.TotalRating.SkillColumn?
 ---@return sea.LeaderboardUser[]
-function LeaderboardsRepo:getLeaderboardUsers(leaderboard_id, limit, offset)
-	return self.models.leaderboard_users:select({
-		leaderboard_id = assert(leaderboard_id),
-		total_rating__gt = 0,
-	}, {
-		order = {"total_rating DESC"},
+function LeaderboardsRepo:getLeaderboardUsers(leaderboard_id, limit, offset, column)
+	return self.models.leaderboard_users:select(ranking_conditions(leaderboard_id, column), {
+		order = column and {column .. " DESC", "user_id ASC"} or {"total_rating DESC"},
 		limit = limit,
 		offset = offset,
 	})
@@ -349,21 +339,20 @@ function LeaderboardsRepo:getUserLeaderboardUsers(user_id)
 end
 
 ---@param leaderboard_id integer
+---@param column sea.TotalRating.SkillColumn?
 ---@return integer
-function LeaderboardsRepo:getLeaderboardUsersCount(leaderboard_id)
-	return self.models.leaderboard_users:count({
-		leaderboard_id = assert(leaderboard_id),
-		total_rating__gt = 0,
-	})
+function LeaderboardsRepo:getLeaderboardUsersCount(leaderboard_id, column)
+	return self.models.leaderboard_users:count(ranking_conditions(leaderboard_id, column))
 end
 
 ---@param leaderboard_id integer
 ---@param limit integer?
 ---@param offset integer?
+---@param column sea.TotalRating.SkillColumn?
 ---@return sea.LeaderboardUser[]
-function LeaderboardsRepo:getLeaderboardUsersFull(leaderboard_id, limit, offset)
+function LeaderboardsRepo:getLeaderboardUsersFull(leaderboard_id, limit, offset, column)
 	return self.models.leaderboard_users:preload(
-		self:getLeaderboardUsers(leaderboard_id, limit, offset),
+		self:getLeaderboardUsers(leaderboard_id, limit, offset, column),
 		"user"
 	)
 end

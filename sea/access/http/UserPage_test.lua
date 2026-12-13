@@ -106,7 +106,7 @@ local function make_page(ratings, has_lb_user, skillset_ratings, other)
 			table.insert(state.best_lb_ids, lb_.id)
 			return best_by_lb[lb_.id] or chartplayviews
 		end,
-		getBestSkillsetChartplays = function(_, lb_)
+		getBestSkillsetRatings = function(_, lb_)
 			state.skillset_calls = state.skillset_calls + 1
 			table.insert(state.skillset_lb_ids, lb_.id)
 			return skillset_by_lb[lb_.id] or skillset_chartplayviews
@@ -230,7 +230,7 @@ function test.total_rating_reuses_best_chartplays(t)
 	local page, state = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
 	local lb = assert(page.leaderboards:getLeaderboard(1))
 
-	local total_rating = page:getTotalRating(lb, 1)
+	local _, total_rating = page:getLeaderboardTotalRating(lb, 1)
 	-- 20 plays averaging rating 25 over avg_count 20.
 	t:aeq(total_rating.rating, 25, 0.000001)
 
@@ -261,10 +261,30 @@ function test.total_rating_rizu_combines_overall_and_skillsets(t)
 	local page, state = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
 	local lb = assert(page.leaderboards:getLeaderboard(1))
 	lb.rating_calc = "rizu"
+	local entry = assert(page.leaderboards:getLeaderboardUser(lb.id, 1))
+	entry.rating_speed = 99 -- An incomplete cache must be recomputed as a whole.
 
-	local total_rating = page:getTotalRating(lb, 1)
+	local _, total_rating = page:getLeaderboardTotalRating(lb, 1)
 	t:eq(total_rating:get("rizu"), (30 + (20 + 10 + 5 + 2.5) / 4) / 2)
 	t:eq(state.skillset_calls, 1, "the per-skillset pool is fetched once")
+end
+
+---@param t testing.T
+function test.rizu_profile_reuses_cached_skillsets(t)
+	local page, state, lb = make_page({speed = 10, stamina = 10, jacks = 10, technical = 10})
+	lb.rating_calc = "rizu"
+	local entry = assert(page.leaderboards:getLeaderboardUser(lb.id, 1))
+	entry.total_rating = 25
+	entry.rating_speed = 22
+	entry.rating_stamina = 12
+	entry.rating_jacks = 15
+	entry.rating_technical = 18
+	local _, total_rating = page:getLeaderboardTotalRating(lb, 1)
+	t:eq(total_rating:get("rizu"), 25)
+	t:eq(page:getSkillsets(lb, 1).rows[2].value, "22.00")
+	t:eq(#state.lb_user_lb_ids, 2, "one fixture lookup and one shared profile lookup")
+	t:eq(state.skillset_calls, 0)
+	t:eq(state.best_calls, 0)
 end
 
 ---@param t testing.T
