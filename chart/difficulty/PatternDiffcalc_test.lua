@@ -57,16 +57,32 @@ end
 
 ---@param t testing.T
 function test.skillset_difficulties(t)
-	local difficulties = PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}}), "4key")
+	local difficulties = PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}}), "4key", 30)
+	local peak = 0
 	for _, name in ipairs(pattern_classifier.SKILLSETS) do
-		t:assert(difficulties[name] and difficulties[name] >= 0, name)
+		t:assert(difficulties[name] >= 0 and difficulties[name] <= 30, name)
+		peak = math.max(peak, difficulties[name])
 	end
+	t:eq(peak, 30)
 	-- The shared model also covers key counts without pattern labels.
-	local borrowed = PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}, {5}}), "5key")
+	local borrowed = PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}, {5}}), "5key", 20)
 	for _, name in ipairs(pattern_classifier.SKILLSETS) do
 		t:assert(borrowed[name] and borrowed[name] >= 0, "5key " .. name)
 	end
-	t:tdeq(PatternDiffcalc.skillsetDifficulties({}, "3key"), {})
+	t:tdeq(PatternDiffcalc.skillsetDifficulties({}, "3key", 20), {})
+end
+
+---@param t testing.T
+function test.short_jack_burst_gets_less_credit_than_sustained_speed(t)
+	local notes = chart(240, {{1}, {3}, {2}, {4}})
+	for i = 1, 16 do
+		notes[i].column = 1
+	end
+	local skills = PatternDiffcalc.skillsetDifficulties(notes, "4key", 30)
+	t:eq(skills.speed, 30)
+	t:assert(skills.jacks > 0 and skills.jacks < skills.speed)
+	t:eq(skills.stamina, 0)
+	t:tdeq(PatternDiffcalc.skillsetDifficulties(notes, "4key", nil), {})
 end
 
 ---@param t testing.T

@@ -185,11 +185,14 @@ function test.scores_recompute_once_per_version_and_resume(t)
 		return completed
 	end
 
-	-- A stopped run goes on at the next start from when the first one began.
+	-- A checkpoint from the previous formula must not skip plays it already processed.
+	settings:setNumber(keys.recompute_version, ScoreTask.version - 1)
+	settings:setNumber(keys.recompute_since, 1)
 	ctx.lib:updateScores(settings)
 	ctx:process()
 	local since = settings:getNumber(keys.recompute_since)
-	t:assert(since > 0)
+	t:assert(since > 1)
+	t:eq(settings:getNumber(keys.recompute_version), ScoreTask.version)
 	t:tdeq(sinces, {since})
 	t:eq(settings:getNumber(keys.compute_version), 0)
 

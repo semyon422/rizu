@@ -16,7 +16,7 @@ local function make_views(ratings, skillset_ratings)
 			accuracy = 0.01,
 			rating = 25,
 			rating_pp = 0,
-			rating_rizu = 0,
+			rating_rizu = 30,
 			rating_speed = ratings.speed,
 			rating_stamina = ratings.stamina,
 			rating_jacks = ratings.jacks,
@@ -257,13 +257,13 @@ function test.play_time_hours_floor_to_whole_hours(t)
 end
 
 ---@param t testing.T
-function test.total_rating_rizu_averages_skillset_totals(t)
+function test.total_rating_rizu_combines_overall_and_skillsets(t)
 	local page, state = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
 	local lb = assert(page.leaderboards:getLeaderboard(1))
 	lb.rating_calc = "rizu"
 
 	local total_rating = page:getTotalRating(lb, 1)
-	t:eq(total_rating:get("rizu"), (20 + 10 + 5 + 2.5) / 4, "the displayed Rizu total is the skillset average, like the stored one")
+	t:eq(total_rating:get("rizu"), (30 + (20 + 10 + 5 + 2.5) / 4) / 2)
 	t:eq(state.skillset_calls, 1, "the per-skillset pool is fetched once")
 end
 

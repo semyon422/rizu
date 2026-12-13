@@ -140,9 +140,9 @@ function Scores:getGrade(score)
 end
 
 ---The player's totals over their local scores: osu! PP, the weighted sum of the best play of each
----chart, and the Rizu rating, the average of the four skillset ratings, each the average of the
----best 20 plays in that skillset. Worked out anew at each call, in the background: f gets nil
----before the library is loaded.
+---chart, and Rizu, split equally between the overall top 20 average and the mean of four
+---skillset top 20 averages. Each list counts one play per chart. Computed in the background
+---on each call. The callback receives nil before the library is loaded.
 ---@param f fun(totals: {pp: number, rizu: number}?)
 function Scores:getTotalRatings(f)
 	thread.coro(function()

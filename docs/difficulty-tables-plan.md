@@ -12,7 +12,11 @@ The calculators are fixed parts of the game, `chart.EnpsDiffcalc`, `chart.OsuDif
 
 ## Play ratings
 
-The Rizu play ratings live in `chartplays.rating_rizu`, `rating_speed`, `rating_stamina`, `rating_jacks` and `rating_technical`: a chart difficulty times the accuracy multiplier of `chart.scoring.rizu_play_rating`, using osu!mania V2 accuracy at OD8.5 rescored from the play's events. The overall rating uses `chartdiffs.rizu_diff`; the four others use `chart.PatternDiffcalc.skillsetDifficulties` on the score engine's loaded chart, which is present both when saving a play and when recomputing it from its replay. Only keymodes with a pattern model have those four (4K, 7K, 10K and 14K, and 5K-6K, 8K-9K and 11K-13K borrowing them); elsewhere they are 0. They are computed by `rizu.engine.ChartplayComputedFactory` alongside `rating` and `rating_pp`, so both saving and recomputing a score write them.
+When saving or replaying a score, `rizu.engine.ChartplayComputedFactory` rescores the events with osu!mania V2 at OD8.5. The multiplier in `chart.scoring.rizu_play_rating` reaches 1 at 96% and 1.10 at 100%. It applies to both the overall chart difficulty (`chartdiffs.rizu_diff`) and each skillset difficulty.
+
+`PatternDiffcalc.skillsetDifficulties` weights each skillset's mean section difficulty by `share / (share + 0.05)`. It scales the strongest result to the overall chart difficulty and the others proportionally. Absent skills score zero.
+
+The player's Rizu rating gives half its weight to the average of the best 20 `rating_rizu` scores. The other half comes from the mean of the independent top 20 averages for `rating_speed`, `rating_stamina`, `rating_jacks` and `rating_technical`. Each list counts one best play per chart and fills missing slots with zeros.
 
 `chartplay_ratings (chartplay_id, calculator, key, value)` stores what a calculator rates a play, one row per named value: `calculator` is its name, such as `"rizu"`, and `key` the value name, such as `"speed"`, `"stamina"`, `"chordjack"` or `"technical"`. It accepts any calculator and any number of values, unlike the fixed chart columns. The table has no writer yet; it is there for play rating systems with more than one value.
 

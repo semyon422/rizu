@@ -367,9 +367,10 @@ function Library:updateScores(settings)
 		return
 	end
 	local since = settings:getNumber(keys.recompute_since)
-	if since == 0 then
+	if since == 0 or settings:getNumber(keys.recompute_version) ~= version then
 		since = os.time()
 		settings:setNumber(keys.recompute_since, since)
+		settings:setNumber(keys.recompute_version, version)
 	end
 	self:addTask(function()
 		if self.worker:recomputeChartplays(since) then

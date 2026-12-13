@@ -134,6 +134,8 @@ local keys = {
 		hits_version = "scores.hits_version",
 		-- Internal: ScoreTask.version of the last finished recompute, see Library:updateScores().
 		compute_version = "scores.compute_version",
+		-- Only resume an unfinished run of the same ScoreTask version.
+		recompute_version = "scores.recompute_version",
 		-- Internal: when the unfinished recompute began, 0 for none.
 		recompute_since = "scores.recompute_since",
 	},
@@ -338,6 +340,7 @@ function Settings.createConfig(filesystem)
 	config:setDefaultNumber(keys.scores.difficulty_since, 0, 0, math.huge, 1)
 	config:setDefaultNumber(keys.scores.hits_version, 0, 0, math.huge, 1)
 	config:setDefaultNumber(keys.scores.compute_version, 0, 0, math.huge, 1)
+	config:setDefaultNumber(keys.scores.recompute_version, 0, 0, math.huge, 1)
 	config:setDefaultNumber(keys.scores.recompute_since, 0, 0, math.huge, 1)
 
 	config:setDefaultNumber(gr.fps, 240, 30, 1024, 2)

@@ -75,7 +75,8 @@ function TotalRating:new()
 end
 
 ---@param cpvs sea.Chartplayview[]
-function TotalRating:calc(cpvs)
+---@param skillset_plays sea.Chartplayview[]? Each skillset's best plays when they differ from the overall best
+function TotalRating:calc(cpvs, skillset_plays)
 	self:new()
 
 	local accuracy = self.accuracy
@@ -109,25 +110,21 @@ function TotalRating:calc(cpvs)
 	self.chartmeta_level = chartmeta_level / avg_count
 	self.difftable_level = difftable_level / avg_count
 
-	self:calcSkillsets(cpvs)
+	self:calcSkillsets(skillset_plays or cpvs, cpvs)
 end
 
--- Each skillset averages its own best plays: a chart can be hard for speed
--- and rank low overall, so the overall top plays understate it. Callers that
--- need skillset plays outside the overall best must pass a wider pool, see
--- LeaderboardsRepo:getBestSkillsetChartplays. The input order is kept.
--- The Rizu total is the average of the four skillset totals, so a player
--- cannot rate high on one skillset alone; it is only as good as the pool
--- passed here, which for a Rizu total must be the per-skillset best plays.
----@param cpvs sea.Chartplayview[]
-function TotalRating:calcSkillsets(cpvs)
+---@param cpvs sea.Chartplayview[] Merged best plays per skillset
+---@param overall_plays sea.Chartplayview[] Best plays by overall Rizu rating
+function TotalRating:calcSkillsets(cpvs, overall_plays)
 	local avg_count = self.avg_count
 
 	self.rating_speed = avg_top(cpvs, "rating_speed", avg_count)
 	self.rating_stamina = avg_top(cpvs, "rating_stamina", avg_count)
 	self.rating_jacks = avg_top(cpvs, "rating_jacks", avg_count)
 	self.rating_technical = avg_top(cpvs, "rating_technical", avg_count)
-	self.rating_rizu = (self.rating_speed + self.rating_stamina + self.rating_jacks + self.rating_technical) / 4
+	local overall = avg_top(overall_plays, "rating_rizu", avg_count)
+	local versatility = (self.rating_speed + self.rating_stamina + self.rating_jacks + self.rating_technical) / 4
+	self.rating_rizu = (overall + versatility) / 2
 end
 
 ---@param rating_calc sea.RatingCalc

@@ -121,12 +121,11 @@ function Leaderboards:updateLeaderboardUser(lb, user_id, no_rank, time)
 	local total_rating = self.total_rating
 
 	local chartplays = repo:getBestChartplays(lb, user_id, time)
-	total_rating:calc(chartplays)
+	local skillset_plays
 	if lb.rating_calc == "rizu" then
-		-- The Rizu total averages the skillset totals, each over its own best
-		-- plays; the overall top plays above would understate missing skillsets.
-		total_rating:calcSkillsets(repo:getBestSkillsetChartplays(lb, user_id, total_rating.avg_count, time))
+		skillset_plays = repo:getBestSkillsetChartplays(lb, user_id, total_rating.avg_count, time)
 	end
+	total_rating:calc(chartplays, skillset_plays)
 	local rating = total_rating:get(lb.rating_calc)
 
 	time = time or os.time()

@@ -2,8 +2,8 @@
 
 local rizu_play_rating = {}
 
-local xs = {0.8, 0.88, 0.93, 0.96, 0.99, 1}
-local ys = {0, 0.3, 0.75, 1, 1.1, 1.2}
+local xs = {0.8, 0.88, 0.93, 0.96, 0.98, 0.99, 0.995, 1}
+local ys = {0, 0.4, 0.8, 1, 1.04, 1.065, 1.08, 1.1}
 
 ---@param accuracy number 0..1, osu!mania V2 accuracy
 ---@return number

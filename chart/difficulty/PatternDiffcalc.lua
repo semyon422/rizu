@@ -114,16 +114,25 @@ end
 ---The chart's difficulty in each skillset, 0 for absent skillsets.
 ---@param notes {time: number, column: integer, end_time: number?}[]
 ---@param inputmode string
+---@param difficulty number? Overall Rizu difficulty
 ---@return {[string]: number}
-function PatternDiffcalc.skillsetDifficulties(notes, inputmode)
+function PatternDiffcalc.skillsetDifficulties(notes, inputmode, difficulty)
+	if not difficulty or difficulty <= 0 then
+		return {}
+	end
 	local sections, window = pattern_classifier.analyzeSkills(notes, inputmode)
 	if #sections == 0 then
 		return {}
 	end
 	local stats = skillset_stats(sections, section_difficulties(sections, RizuDifficulty.rateCurve(notes, inputmode), window))
+	-- Curve values are relative within a chart. Anchor the strongest skill to its overall difficulty.
+	local peak = 0
+	for _, stat in pairs(stats) do
+		peak = math.max(peak, stat.hardness)
+	end
 	local result = {} ---@type {[string]: number}
 	for _, label in ipairs(pattern_classifier.SKILLSETS) do
-		result[label] = stats[label] and stats[label].difficulty or 0
+		result[label] = peak > 0 and stats[label] and difficulty * (stats[label].hardness / peak) or 0
 	end
 	return result
 end

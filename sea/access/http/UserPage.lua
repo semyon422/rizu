@@ -203,8 +203,7 @@ function UserPage:getLeaderboardTotalRating(lb, user_id)
 	-- Skillsets are not stored on the leaderboard user: total them from the best plays in the DB.
 	-- Each skillset takes its own best plays, which may fall outside the overall top plays.
 	local total_rating = TotalRating()
-	total_rating:calc(self:getBestChartplays(lb, user_id))
-	total_rating:calcSkillsets(self:getSkillsetChartplays(lb, user_id))
+	total_rating:calc(self:getBestChartplays(lb, user_id), self:getSkillsetChartplays(lb, user_id))
 
 	return lb_user, total_rating
 end
@@ -359,11 +358,8 @@ end
 ---@return sea.TotalRating
 function UserPage:getTotalRating(lb, user_id)
 	local total_rating = TotalRating()
-	total_rating:calc(self:getBestChartplays(lb, user_id))
-	if lb.rating_calc == "rizu" then
-		-- Same per-skillset pool as the stored total, see Leaderboards:updateLeaderboardUser.
-		total_rating:calcSkillsets(self:getSkillsetChartplays(lb, user_id))
-	end
+	local skillset_plays = lb.rating_calc == "rizu" and self:getSkillsetChartplays(lb, user_id) or nil
+	total_rating:calc(self:getBestChartplays(lb, user_id), skillset_plays)
 	return total_rating
 end
 

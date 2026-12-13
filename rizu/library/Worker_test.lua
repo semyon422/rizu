@@ -55,7 +55,7 @@ function test.total_ratings_average_each_skillset_over_its_best_plays(t)
 		chartplay.pass = pass ~= false
 		plays:create(chartplay)
 	end
-	play(1, "a", 10, nil, nil, {speed = 10, stamina = 10, jacks = 10, technical = 10})
+	play(1, "a", 15, nil, nil, {speed = 10, stamina = 10, jacks = 10, technical = 10})
 	play(2, "a", 12, nil, nil, {speed = 20, stamina = 20, jacks = 20, technical = 20})
 	play(3, "b", 20, nil, nil, {speed = 40, stamina = 0, jacks = 0, technical = 0})
 	play(4, "c", 30, false, nil, {speed = 100, stamina = 100, jacks = 100, technical = 100})
@@ -64,9 +64,9 @@ function test.total_ratings_average_each_skillset_over_its_best_plays(t)
 	-- Skillset totals over the best play of each chart, missing ones zero:
 	-- speed (40+20+0)/20, stamina/jacks/technical (20+30+0)/20 each.
 	t:tdeq(worker:getTotalRatings(), {
-		pp = 300 + 200 * 0.95 + 120 * 0.95 ^ 2,
-		rizu = (60 / 20 + 50 / 20 + 50 / 20 + 50 / 20) / 4,
-	}, "rizu averages the four skillset totals; the failed play counts for neither")
+		pp = 300 + 200 * 0.95 + 150 * 0.95 ^ 2,
+		rizu = (36 / 20 + (60 / 20 + 50 / 20 + 50 / 20 + 50 / 20) / 4) / 2,
+	}, "overall and skillsets pick their own best passed play per chart")
 end
 
 return test
