@@ -58,6 +58,7 @@ Database schema 10 converts legacy text states to integers while preserving exis
 
 - Other modes are left out: the engine makes chartdiffs only for mania. They will be added when the engine learns to measure them.
 - The build is resumable. The library is kept in `catalog-work.sqlite` and a chart that is already known is not read again; assets are named after their content (`chart-files/v1/<md5>.<ext>`, `audio/v1/<sha256>-opus-96k-stereo-v1.webm`, `audio-previews/v1/<key>.webm`, `backgrounds/v2/<md5>.avif`), so existing files are reused and never rewritten. This is the naming of the web client's script, so files it made are found.
+- `scripts/catalog_web.lua` (`CatalogBuilder:runCompact`) exports the same mania charts and assets as the compact web catalog, schema 12: `catalog`, `locations`, `songs`, `charts` with one row per chart (`difficulty` is the osu! star rating, plus `enps_diff`, `rizu_diff`, the integer `skillset`/`pattern_1`/`pattern_2` codes of `chartdiffs` and their shares, the `.osu` CircleSize/ApproachRate/OverallDifficulty, bpm and the asset paths). The MSD skillset columns of schema 11 are gone; both catalogs share the work library and the asset files, so run either one.
 - A chart whose audio file is missing is left out. A missing or unreadable background only drops the background.
 
 ### Remote locations

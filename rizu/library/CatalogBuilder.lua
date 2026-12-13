@@ -4,6 +4,10 @@ local zlib = require("zlib")
 local path_util = require("path_util")
 local Database = require("rizu.library.Database")
 local Processor = require("rizu.library.Processor")
+local RawOsu = require("chart.format.osu.RawOsu")
+local InputMode = require("chart.core.InputMode")
+local ChartFormat = require("sea.chart.ChartFormat")
+local stbl = require("stbl")
 local LinuxFilesystem = require("fs.LinuxFilesystem")
 local FunctionTimer = require("time.FunctionTimer")
 
@@ -40,6 +44,8 @@ local CatalogBuilder = class()
 
 -- Checked by the client against `catalog.schema_version`.
 CatalogBuilder.schema_version = 13
+-- The compact web catalog: schema 11 minus the MSD columns, plus the Rizu and skillset values.
+CatalogBuilder.compact_schema_version = 12
 CatalogBuilder.audio_profile = "opus-96k-stereo-v1"
 CatalogBuilder.background_profile = "v2"
 CatalogBuilder.chart_directory = "chart-files/v1"
@@ -53,6 +59,73 @@ CREATE TABLE catalog (
 	`version` TEXT NOT NULL,
 	`generated_at` INTEGER NOT NULL
 );
+]]
+
+-- The web client's catalog: one flat `songs`/`charts` pair instead of the library tables. `skillset` and
+-- `pattern_1`/`pattern_2` hold the same integer codes as `chartdiffs` (`chart.scoring.Skillset`, `chart.scoring.Pattern`).
+CatalogBuilder.compact_sql = [[
+CREATE TABLE catalog (
+	schema_version INTEGER NOT NULL,
+	version TEXT NOT NULL,
+	generated_at INTEGER NOT NULL
+);
+CREATE TABLE locations (
+	id INTEGER PRIMARY KEY,
+	name TEXT NOT NULL,
+	path TEXT NOT NULL UNIQUE
+);
+CREATE TABLE songs (
+	id TEXT PRIMARY KEY,
+	title TEXT NOT NULL,
+	title_unicode TEXT NOT NULL,
+	artist TEXT NOT NULL,
+	artist_unicode TEXT NOT NULL,
+	source TEXT NOT NULL,
+	tags TEXT NOT NULL
+);
+CREATE TABLE charts (
+	id TEXT PRIMARY KEY,
+	song_id TEXT NOT NULL REFERENCES songs(id),
+	location_id INTEGER NOT NULL REFERENCES locations(id),
+	name TEXT NOT NULL,
+	creator TEXT NOT NULL,
+	mode INTEGER NOT NULL,
+	keys INTEGER,
+	beatmap_id INTEGER,
+	duration_seconds REAL NOT NULL,
+	note_count INTEGER NOT NULL,
+	long_note_ratio REAL NOT NULL,
+	bpm_min REAL NOT NULL,
+	bpm_max REAL NOT NULL,
+	bpm_avg REAL NOT NULL,
+	difficulty REAL,
+	circle_size REAL,
+	approach_rate REAL,
+	overall_difficulty REAL,
+	enps_diff REAL,
+	rizu_diff REAL,
+	skillset INTEGER,
+	pattern_1 INTEGER,
+	pattern_2 INTEGER,
+	pattern_share_1 REAL,
+	pattern_share_2 REAL,
+	pattern_bpm_1 REAL,
+	pattern_bpm_2 REAL,
+	format TEXT NOT NULL,
+	chart_path TEXT NOT NULL,
+	audio_path TEXT NOT NULL,
+	audio_preview_path TEXT NOT NULL,
+	preview_seconds REAL NOT NULL,
+	background_preview_path TEXT,
+	chart_md5 TEXT NOT NULL CHECK(length(chart_md5) = 32),
+	chart_index INTEGER NOT NULL CHECK(chart_index >= 1),
+	FOREIGN KEY (song_id) REFERENCES songs(id)
+);
+CREATE INDEX charts_chart_key_idx ON charts(chart_md5, chart_index);
+CREATE INDEX charts_location_id_idx ON charts(location_id);
+CREATE INDEX charts_song_id_idx ON charts(song_id);
+CREATE INDEX songs_artist_idx ON songs(artist COLLATE NOCASE);
+CREATE INDEX songs_title_idx ON songs(title COLLATE NOCASE);
 ]]
 
 ---@param options {charts_dir: string, out_dir: string, tools: rizu.library.CatalogTools, work_path: string?, fs: fs.IFilesystem?, log: (fun(message: string))?}
@@ -100,6 +173,54 @@ local function query(conn, sql, ...)
 	end
 	statement:close()
 	return rows
+end
+
+---@param fs fs.IFilesystem
+---@param path string
+local function gzip(fs, path)
+	local data = assert(fs:read(path))
+	assert(fs:write(path .. ".gz.tmp", zlib.gzip(data)))
+	assert(os.rename(path .. ".gz.tmp", path .. ".gz"))
+end
+
+-- Values with no column in the library database, read from an .osu file.
+---@param fs fs.IFilesystem
+---@param path string
+---@return {circle_size: number?, approach_rate: number?, overall_difficulty: number?, title_unicode: string?, artist_unicode: string?}
+local function parseOsuFields(fs, path)
+	if path:sub(-4):lower() ~= ".osu" then
+		return {}
+	end
+	local data = fs:read(path)
+	if not data then
+		return {}
+	end
+	local raw = RawOsu()
+	raw:decode(data)
+	local difficulty, metadata = raw.Difficulty, raw.Metadata
+	local overall = tonumber(difficulty.OverallDifficulty)
+	return {
+		circle_size = tonumber(difficulty.CircleSize),
+		-- Like the osu! decoder: without an explicit ApproachRate the OD is used, not the section default.
+		approach_rate = tonumber(rawget(difficulty, "ApproachRate")) or overall,
+		overall_difficulty = overall,
+		title_unicode = metadata.TitleUnicode ~= "" and metadata.TitleUnicode or nil,
+		artist_unicode = metadata.ArtistUnicode ~= "" and metadata.ArtistUnicode or nil,
+	}
+end
+
+---@param note_types_count string?
+---@return number
+local function longNoteRatio(note_types_count)
+	local ok, counts = pcall(stbl.decode, note_types_count)
+	if not ok or type(counts) ~= "table" then
+		return 0
+	end
+	local tap, hold = counts.tap or 0, counts.hold or 0
+	if tap + hold == 0 then
+		return 0
+	end
+	return hold / (tap + hold)
 end
 
 -- Library
@@ -347,9 +468,141 @@ function CatalogBuilder:export(entries, generated_at)
 	conn:close()
 
 	assert(os.rename(temporary_path, path))
-	local data = assert(self.fs:read(path))
-	assert(self.fs:write(path .. ".gz.tmp", zlib.gzip(data)))
-	assert(os.rename(path .. ".gz.tmp", path .. ".gz"))
+	gzip(self.fs, path)
+	return version
+end
+
+---Writes the compact catalog for the web client: the same charts and assets, flattened into `songs`/`charts`.
+---@param entries rizu.library.CatalogBuilder.Entry[]
+---@param generated_at integer?
+---@return string version
+function CatalogBuilder:exportCompact(entries, generated_at)
+	local temporary_path = path_util.join(self.out_dir, "catalog.sqlite.tmp")
+	local path = path_util.join(self.out_dir, "catalog.sqlite")
+	os.remove(temporary_path)
+
+	---@type {[string]: rizu.library.CatalogBuilder.Entry}
+	local by_key = {}
+	for _, entry in ipairs(entries) do
+		by_key[entry.hash .. "\0" .. entry.index] = entry
+	end
+
+	local conn = sqlite.open(self.work_path, "ro")
+	local rows = query(conn, [[
+		SELECT chartfiles.hash, chartmetas.`index`, locations.id, locations.name,
+			chartmetas.name, chartmetas.creator, chartmetas.inputmode, chartmetas.format,
+			chartmetas.title, chartmetas.title_unicode, chartmetas.artist, chartmetas.artist_unicode,
+			chartmetas.source, chartmetas.tags, chartmetas.preview_time,
+			chartmetas.osu_beatmap_id, chartmetas.osu_beatmapset_id,
+			chartmetas.tempo_min, chartmetas.tempo_max, chartmetas.tempo_avg,
+			chartdiffs.duration, chartdiffs.notes_count, chartdiffs.note_types_count,
+			chartdiffs.enps_diff, chartdiffs.osu_diff, chartdiffs.rizu_diff,
+			chartdiffs.skillset, chartdiffs.pattern_1, chartdiffs.pattern_2,
+			chartdiffs.pattern_share_1, chartdiffs.pattern_share_2, chartdiffs.pattern_bpm_1, chartdiffs.pattern_bpm_2
+		FROM chartfiles
+		JOIN chartfile_sets ON chartfile_sets.id = chartfiles.set_id
+		JOIN locations ON locations.id = chartfile_sets.location_id
+		JOIN chartmetas ON chartmetas.hash = chartfiles.hash AND chartmetas.`index` = chartmetas.`index`
+		JOIN chartdiffs ON chartdiffs.hash = chartmetas.hash AND chartdiffs.`index` = chartmetas.`index`
+			AND chartdiffs.mode = 0 AND chartdiffs.rate = 1000 AND chartdiffs.modifiers = ''
+		GROUP BY chartfiles.hash, chartmetas.`index`
+		ORDER BY chartfiles.hash, chartmetas.`index`
+	]])
+	conn:close()
+
+	---@type any
+	local out = sqlite.open(temporary_path)
+	out:exec("PRAGMA journal_mode = DELETE")
+	out:exec(self.compact_sql)
+	out:exec("BEGIN")
+	local insert_location = out:prepare("INSERT INTO locations VALUES (?, ?, ?)")
+	local insert_song = out:prepare("INSERT INTO songs VALUES (?, ?, ?, ?, ?, ?, ?)")
+	local insert_chart = out:prepare("INSERT INTO charts VALUES (" .. string.rep("?, ", 34) .. "?)")
+
+	---@type {[any]: boolean}
+	local seen_locations, seen_songs, seen_ids = {}, {}, {}
+	---@type string[]
+	local summary = {}
+	-- Every value that goes in, so the version changes whenever a chart does.
+	---@param ... any
+	local function summarize(...)
+		for i = 1, select("#", ...) do
+			summary[#summary + 1] = tostring(select(i, ...))
+		end
+	end
+
+	for _, row in ipairs(rows) do
+		local hash, index = row[1], tonumber(row[2])
+		local entry = hash and index and by_key[hash .. "\0" .. index] or nil
+		if entry then
+			local location_id, location_name = tonumber(row[3]), row[4] or ""
+			if location_id and not seen_locations[location_id] then
+				seen_locations[location_id] = true
+				insert_location:reset():bind(location_id, location_name, "charts/" .. location_name):step()
+			end
+
+			local title, artist = row[9] or "", row[11] or ""
+			local osu = parseOsuFields(self.fs, entry.chart_source)
+			local beatmapset_id = tonumber(row[17])
+			-- One song per beatmapset, like schema 11; a chart without one is its own song.
+			local song_id = beatmapset_id and beatmapset_id ~= 0 and tostring(beatmapset_id) or hash
+			if not seen_songs[song_id] then
+				seen_songs[song_id] = true
+				local title_unicode = row[10] or osu.title_unicode or title
+				local artist_unicode = row[12] or osu.artist_unicode or artist
+				insert_song:reset():bind(
+					song_id, title, title_unicode, artist, artist_unicode, row[13] or "", row[14] or ""
+				):step()
+				summarize(song_id, title, title_unicode, artist, artist_unicode)
+			end
+
+			local keys = tonumber(osu.circle_size)
+			local ok, inputmode = pcall(function(s) return InputMode(s) end, row[7])
+			if ok then
+				keys = inputmode:getColumns()
+			end
+			local beatmap_id = tonumber(row[16])
+			local id = beatmap_id and beatmap_id ~= 0 and tostring(beatmap_id) or (hash .. ":" .. index)
+			if seen_ids[id] then
+				id = hash .. ":" .. index
+			end
+			seen_ids[id] = true
+
+			local duration = tonumber(row[21]) or entry.duration
+			local preview = entry.preview_time and entry.preview_time > 0 and entry.preview_time or duration * 0.4
+			---@type any[]
+			local values = {
+				id, song_id, location_id, row[5] or "", row[6] or "", 3, keys, beatmap_id,
+				duration, tonumber(row[22]) or 0, longNoteRatio(row[23]),
+				tonumber(row[18]) or tonumber(row[20]) or 0,
+				tonumber(row[19]) or tonumber(row[20]) or 0,
+				tonumber(row[20]) or 0,
+				tonumber(row[25]), osu.circle_size, osu.approach_rate, osu.overall_difficulty,
+				tonumber(row[24]), tonumber(row[26]), tonumber(row[27]), tonumber(row[28]), tonumber(row[29]),
+				tonumber(row[30]), tonumber(row[31]), tonumber(row[32]), tonumber(row[33]),
+				ChartFormat:decode_safe(row[8]) or "osu",
+				entry.chart_path, entry.audio_path, entry.audio_preview_path, preview,
+				entry.background_path, hash, index,
+			}
+			-- 35 columns; the explicit range because some values are nil.
+			insert_chart:reset():bind(table.unpack(values, 1, 35)):step()
+			summarize(table.unpack(values, 1, 35))
+		end
+	end
+	insert_location:close()
+	insert_song:close()
+	insert_chart:close()
+
+	local version = self.tools:hashString("sha256", table.concat(summary, "\0"))
+	local insert_catalog = out:prepare("INSERT INTO catalog VALUES (?, ?, ?)")
+	insert_catalog:bind(self.compact_schema_version, version, generated_at or os.time()):step()
+	insert_catalog:close()
+
+	out:exec("COMMIT")
+	out:close()
+
+	assert(os.rename(temporary_path, path))
+	gzip(self.fs, path)
 	return version
 end
 
@@ -360,6 +613,16 @@ function CatalogBuilder:run()
 	local built = self:buildAllAssets(entries)
 	local version = self:export(built)
 	self.log(("catalog %s: %d charts, %d skipped"):format(version, #built, #entries - #built))
+end
+
+---The same run, exporting the compact web catalog instead of the library one.
+function CatalogBuilder:runCompact()
+	self:scan()
+	local entries = self:getEntries()
+	self.log(("%d mania charts"):format(#entries))
+	local built = self:buildAllAssets(entries)
+	local version = self:exportCompact(built)
+	self.log(("compact catalog %s: %d charts, %d skipped"):format(version, #built, #entries - #built))
 end
 
 return CatalogBuilder
