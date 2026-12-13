@@ -35,17 +35,17 @@
 }
 
 html[data-theme="dark"] {
-	--canvas-bg: #0f0e16;
-	--header-bg: #15131e;
-	--panel-bg: #181623;
-	--well-bg: #12101a;
+	--canvas-bg: #201e2e;
+	--header-bg: #242234;
+	--panel-bg: #2e2a42;
+	--well-bg: #191724;
 	--panel-border: transparent;
-	--panel-strong-border: #07060b;
-	--panel-hard-shadow: #07060b;
-	--btn-secondary-bg: #232032;
-	--checker-a: #15131e;
-	--checker-b: #0f0e16;
-	--stripe-a: rgba(255, 255, 255, 0.04);
+	--panel-strong-border: #161522;
+	--panel-hard-shadow: #161522;
+	--btn-secondary-bg: #3d3756;
+	--checker-a: rgba(255, 255, 255, 0.025);
+	--checker-b: #201e2e;
+	--stripe-a: rgba(255, 255, 255, 0.055);
 	--dot: rgba(255, 255, 255, 0.045);
 
 	--ink: #f3f2f7;
@@ -54,7 +54,7 @@ html[data-theme="dark"] {
 	--ink-faint: #867f9c;
 	--ink-soft: #d6d2e4;
 	--ink-2: #c4bed6;
-	--divider: #211e2f;
+	--divider: #38344f;
 	--accent-text: #9ee024;
 	--cyan: #38bdf8;
 	--amber: #f5b82e;
@@ -65,17 +65,17 @@ html[data-theme="dark"] {
 @media (prefers-color-scheme: dark) {
 	html[data-theme="system"],
 	html:not([data-theme]) {
-		--canvas-bg: #0f0e16;
-		--header-bg: #15131e;
-		--panel-bg: #181623;
-		--well-bg: #12101a;
+		--canvas-bg: #201e2e;
+		--header-bg: #242234;
+		--panel-bg: #2e2a42;
+		--well-bg: #191724;
 		--panel-border: transparent;
-		--panel-strong-border: #07060b;
-		--panel-hard-shadow: #07060b;
-		--btn-secondary-bg: #232032;
-		--checker-a: #15131e;
-		--checker-b: #0f0e16;
-		--stripe-a: rgba(255, 255, 255, 0.04);
+		--panel-strong-border: #161522;
+		--panel-hard-shadow: #161522;
+		--btn-secondary-bg: #3d3756;
+		--checker-a: rgba(255, 255, 255, 0.025);
+		--checker-b: #201e2e;
+		--stripe-a: rgba(255, 255, 255, 0.055);
 	--dot: rgba(255, 255, 255, 0.045);
 
 		--ink: #f3f2f7;
@@ -83,7 +83,7 @@ html[data-theme="dark"] {
 		--ink-muted: #aba5bd;
 		--ink-faint: #867f9c;
 		--ink-soft: #d6d2e4;
-		--divider: #211e2f;
+		--divider: #38344f;
 		--accent-text: #9ee024;
 		--cyan: #38bdf8;
 		--amber: #f5b82e;
@@ -400,8 +400,8 @@ html[data-theme="dark"] .app-dialog__cancel {
 }
 
 html[data-theme="dark"] .marquee {
-	border-top-color: #07060b;
-	border-bottom-color: #07060b;
+	border-top-color: #161522;
+	border-bottom-color: #161522;
 }
 
 .marquee-track {
@@ -560,6 +560,10 @@ html[data-theme="dark"] .zzz-btn-secondary {
 	border-width: 0;
 }
 
+html[data-theme="dark"] .zzz-btn-secondary:hover {
+	background-color: #4a4368;
+}
+
 
 /* Page head (admin/settings/wiki list pages) */
 .page-head {
@@ -651,7 +655,7 @@ html[data-theme="dark"] .zzz-textarea {
 html[data-theme="dark"] .zzz-input:focus,
 html[data-theme="dark"] .zzz-select:focus,
 html[data-theme="dark"] .zzz-textarea:focus {
-	background-color: #1e1b2c;
+	background-color: #312d45;
 	box-shadow: 0 0 0 2px var(--accent-fill);
 }
 
@@ -681,7 +685,7 @@ html[data-theme="dark"] .zzz-select select {
 }
 
 html[data-theme="dark"] .zzz-select select:focus {
-	background-color: #1e1b2c;
+	background-color: #312d45;
 	box-shadow: 0 0 0 2px var(--accent-fill);
 }
 
@@ -786,6 +790,7 @@ html[data-theme="dark"] .zzz-select select:focus {
 
 html[data-theme="dark"] .seg-tabs {
 	border-width: 0;
+	background-color: #312d47;
 }
 
 

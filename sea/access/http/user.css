@@ -31,14 +31,14 @@
 }
 
 html[data-theme="dark"] .profile-v2 {
-	--p-hover: #252233;
-	--p-chip: #252233;
-	--p-chip-bg: #12101a;
-	--p-track: #2c273b;
-	--p-gauge-track: #2c273b;
-	--p-radar-grid: #3d3752;
+	--p-hover: #3d3756;
+	--p-chip: #3d3756;
+	--p-chip-bg: #191724;
+	--p-track: #3d3756;
+	--p-gauge-track: #3a3550;
+	--p-radar-grid: #3a3550;
 	--p-radar-fill: rgba(150, 211, 35, 0.22);
-	--act-0: #252233;
+	--act-0: #3a3550;
 	--act-1: #496918;
 	--act-2: #6a9a1c;
 	--act-3: #84c020;
@@ -145,7 +145,7 @@ html[data-theme="dark"] .profile-v2__section--dots {
 }
 
 html[data-theme="dark"] .profile-v2__pad {
-	color: #4e4861;
+	color: #655e7d;
 }
 
 /* ---------- Sidebar ---------- */
@@ -163,7 +163,7 @@ html[data-theme="dark"] .profile-v2__pad {
 	overflow: hidden;
 	border-radius: 12px;
 	border: 1px solid var(--panel-border);
-	background: #15131e;
+	background: #242234;
 }
 
 .profile-v2__avatar img {
@@ -782,6 +782,10 @@ html[data-theme="dark"] .profile-v2__pad {
 	gap: 6px;
 }
 
+html[data-theme="dark"] .profile-v2__tabs {
+	background: #312d47;
+}
+
 .profile-v2__tab {
 	padding: 6px 14px;
 	border-radius: 6px;
@@ -976,29 +980,29 @@ html[data-theme="dark"] .profile-v2__pad {
 
 html[data-theme="dark"] .profile-v2__score[data-grade="X"],
 html[data-theme="dark"] .profile-v2__score[data-grade="SS"] {
-	background: #173041;
+	background: #1d3c52;
 }
 
 html[data-theme="dark"] .profile-v2__score[data-grade="S"] {
-	background: #322714;
+	background: #403119;
 }
 
 html[data-theme="dark"] .profile-v2__score[data-grade="A"] {
-	background: #163329;
+	background: #1c4034;
 }
 
 html[data-theme="dark"] .profile-v2__score[data-grade="B"] {
-	background: #1c2a49;
+	background: #24365c;
 }
 
 html[data-theme="dark"] .profile-v2__score[data-grade="C"] {
-	background: #351a30;
+	background: #45223e;
 }
 
 html[data-theme="dark"] .profile-v2__score[data-grade="D"],
 html[data-theme="dark"] .profile-v2__score[data-grade="E"],
 html[data-theme="dark"] .profile-v2__score[data-grade="F"] {
-	background: #381920;
+	background: #48202a;
 }
 
 

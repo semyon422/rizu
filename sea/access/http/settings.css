@@ -10,7 +10,7 @@
 }
 
 html[data-theme="dark"] .settings-head {
-	border-bottom-color: #07060b;
+	border-bottom-color: #161522;
 }
 
 
@@ -222,7 +222,7 @@ html[data-theme="dark"] .settings-preview {
 }
 
 .settings-preview--dark {
-	background: #12101a;
+	background: #191724;
 	color: #ffffff;
 }
 

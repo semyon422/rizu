@@ -13,9 +13,9 @@
 }
 
 html[data-theme="dark"] .site-footer {
-	--ftr-border: #07060b;
+	--ftr-border: #161522;
 	--ftr-policy: #9892ab;
-	--ftr-sep: #4b455e;
+	--ftr-sep: #655e7d;
 	--ftr-btn-text: #e5e2f0;
 }
 

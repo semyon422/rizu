@@ -24,13 +24,13 @@
 
 html[data-theme="dark"] .rankings-v2 {
 	--r-rule-text: #c7c2d6;
-	--r-row-hover: #221f30;
-	--r-chip: #252233;
-	--podium-1-bg: #322714;
+	--r-row-hover: #312d45;
+	--r-chip: #2e2a42;
+	--podium-1-bg: #403119;
 	--podium-1-text: #f5b82e;
-	--podium-2-bg: #163329;
+	--podium-2-bg: #1c4034;
 	--podium-2-text: #34d399;
-	--podium-3-bg: #1c2a49;
+	--podium-3-bg: #24365c;
 	--podium-3-text: #60a5fa;
 	--rank-1: #f5b82e;
 	--rank-2: #34d399;
@@ -108,6 +108,10 @@ html[data-theme="dark"] .rankings-v2 {
 	background: var(--panel-bg);
 }
 
+html[data-theme="dark"] .rankings-v2__tabs {
+	background: #312d47;
+}
+
 .rankings-v2__tab {
 	padding: 6px 14px;
 	border-radius: 6px;
@@ -173,7 +177,7 @@ html[data-theme="dark"] .rankings-v2 {
 }
 
 html[data-theme="dark"] .rankings-v2__section + .rankings-v2__section {
-	border-top-color: #211e2f;
+	border-top-color: #38344f;
 }
 
 
@@ -192,7 +196,7 @@ html[data-theme="dark"] .rankings-v2__section + .rankings-v2__section {
 	}
 
 	html[data-theme="dark"] .rankings-v2__sidebar {
-		border-right-color: #211e2f;
+		border-right-color: #38344f;
 	}
 
 	}
@@ -370,8 +374,25 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 	text-decoration: none;
 	transition: transform 0.15s ease;
 }
-html[data-theme="dark"] .rankings-v2__podium-card {
-	border-width: 0;
+html[data-theme="dark"] .rankings-v2__podium-card--1 {
+	border: 3px solid transparent;
+	background:
+		linear-gradient(var(--podium-1-bg), var(--podium-1-bg)) padding-box,
+		linear-gradient(135deg, #f5b82e, #fb923c, #fde047) border-box;
+}
+
+html[data-theme="dark"] .rankings-v2__podium-card--2 {
+	border: 3px solid transparent;
+	background:
+		linear-gradient(var(--podium-2-bg), var(--podium-2-bg)) padding-box,
+		linear-gradient(135deg, #34d399, #9ee024, #2dd4bf) border-box;
+}
+
+html[data-theme="dark"] .rankings-v2__podium-card--3 {
+	border: 3px solid transparent;
+	background:
+		linear-gradient(var(--podium-3-bg), var(--podium-3-bg)) padding-box,
+		linear-gradient(135deg, #38bdf8, #60a5fa, #818cf8) border-box;
 }
 
 
@@ -411,7 +432,7 @@ html[data-theme="dark"] .rankings-v2__podium-card {
 }
 
 .rankings-v2__podium-card--3 .rankings-v2__podium-rank {
-	background: #60a5fa;
+	background: #38bdf8;
 }
 
 .rankings-v2__podium-name {
@@ -568,7 +589,7 @@ html[data-theme="dark"] .rankings-v2__table-scroll {
 }
 
 html[data-theme="dark"] .rankings-v2__table thead th {
-	background: #12101a;
+	background: #191724;
 }
 
 

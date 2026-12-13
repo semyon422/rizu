@@ -13,7 +13,7 @@
 }
 
 html[data-theme="dark"] .site-header {
-	--hdr-hover: #252233;
+	--hdr-hover: #37334d;
 	border-bottom-width: 2px;
 }
 
@@ -378,7 +378,7 @@ html[data-theme="dark"] .site-header__burger {
 }
 
 html[data-theme="dark"] .site-header__mobile {
-	border-top-color: #211e2f;
+	border-top-color: #38344f;
 }
 
 @media (min-width: 640px) {

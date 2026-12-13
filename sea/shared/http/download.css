@@ -12,7 +12,7 @@
 	--d-wash-cyan: #e6f5fc;
 	--d-wash-lime: #eef9df;
 	--d-wash-gold: #fdf4da;
-	--d-shot-fallback-bg: #181623;
+	--d-shot-fallback-bg: #2e2a42;
 
 	padding-bottom: 64px;
 	background: var(--canvas-bg);
@@ -23,16 +23,16 @@
 
 html[data-theme="dark"] .download-v2 {
 	--d-label: #9892ab;
-	--d-hero-border: #211e2f;
+	--d-hero-border: #38344f;
 	--d-row-text: #d5d0e6;
-	--d-code-bg: #12101a;
-	--d-chip-bg: #12101a;
+	--d-code-bg: #191724;
+	--d-chip-bg: #191724;
 	--d-thumb-label-text: #c9c3d8;
-	--d-card-hover-bg: #211e2f;
+	--d-card-hover-bg: #38344f;
 	--d-small-btn-text: #e5e2f0;
-	--d-wash-cyan: #173041;
-	--d-wash-lime: #223416;
-	--d-wash-gold: #322714;
+	--d-wash-cyan: #1d3c52;
+	--d-wash-lime: #2c441c;
+	--d-wash-gold: #403119;
 }
 
 
@@ -139,6 +139,10 @@ html[data-theme="dark"] .download-v2 {
 	border: 1.5px solid var(--panel-border);
 	border-radius: 8px;
 	background: var(--panel-bg);
+}
+
+html[data-theme="dark"] .download-v2__tabs {
+	background: #312d47;
 }
 
 .download-v2__tab {
@@ -540,7 +544,7 @@ html[data-theme="dark"] .download-v2__row {
 }
 
 html[data-theme="dark"] .download-v2__after {
-	border-top-color: #211e2f;
+	border-top-color: #38344f;
 }
 
 

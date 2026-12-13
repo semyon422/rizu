@@ -7,7 +7,7 @@
 }
 
 html[data-theme="dark"] .wiki-v2__headband {
-	border-bottom-color: #07060b;
+	border-bottom-color: #161522;
 }
 
 
@@ -70,7 +70,7 @@ html[data-theme="dark"] .wiki-v2__headband {
 	}
 
 	html[data-theme="dark"] .wiki-v2__sidebar {
-		border-right-color: #211e2f;
+		border-right-color: #38344f;
 	}
 
 	}

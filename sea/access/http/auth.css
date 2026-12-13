@@ -24,8 +24,8 @@
 
 html[data-theme="dark"] .auth-v2 {
 	--a-label: #e5e2f0;
-	--a-input-border: #211e2f;
-	--a-input-bg: #12101a;
+	--a-input-border: #38344f;
+	--a-input-bg: #191724;
 	--a-placeholder: #6e6882;
 }
 
@@ -143,7 +143,7 @@ html[data-theme="dark"] .auth-v2__input {
 }
 
 html[data-theme="dark"] .auth-v2__input:focus {
-	background: #1e1b2c;
+	background: #312d45;
 	box-shadow: 0 0 0 2px var(--accent-fill);
 }
 

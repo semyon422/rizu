@@ -25,8 +25,8 @@
 
 html[data-theme="dark"] .welcome-v2 {
 	--w-cue: #9892ab;
-	--w-border: #211e2f;
-	--w-divider: #1e1b2a;
+	--w-border: #38344f;
+	--w-divider: #38344f;
 	--w-logo-filter: invert(1);
 	--w-img-light: none;
 	--w-img-dark: block;
@@ -337,7 +337,7 @@ html[data-theme="dark"] .welcome-v2__feature-action {
 
 html[data-theme="dark"] .welcome-v2__feature-media {
 	border: 0;
-	background: #181623;
+	background: #2e2a42;
 }
 
 
@@ -373,7 +373,7 @@ html[data-theme="dark"] .welcome-v2__feature-media {
 }
 
 html[data-theme="dark"] .welcome-v2__feature-list {
-	border-top-color: #211e2f;
+	border-top-color: #38344f;
 }
 
 
