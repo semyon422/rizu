@@ -34,6 +34,16 @@ The rankings response contains `leaderboard_id`, `skill`, `page`, `per_page` (50
 
 Errors contain `error.code` and `error.message`. Invalid parameters produce HTTP 400 with `invalid_leaderboard_id`, `invalid_page` or `invalid_skill`. An unknown leaderboard produces HTTP 404 with `leaderboard_not_found`.
 
+## Public user API
+
+These read-only endpoints accept anonymous requests. User IDs and leaderboard IDs are positive decimal integers. Profiles and scores default to leaderboard 1. Use `GET /api/v2/leaderboards` to discover other IDs.
+
+- `GET /api/v2/users/42?leaderboard_id=1` returns the public profile with `id`, `name`, `avatar`, `country_code`, `online`, `created_at` (Unix time), `play_time` (seconds across all leaderboards), `leaderboard_id` and `rating`. Players with a leaderboard entry also have `rank`, `accuracy` (a fraction from 0 to 1) and numeric `skills` for speed, stamina, jacks and technical.
+- `GET /api/v2/users/42/scores?leaderboard_id=1&category=recent` returns `user_id`, `leaderboard_id`, `category` and a `scores` array of up to 100 valid plays. Categories match the profile tabs. Use `top` (default) for best ratings, `first` for first places or `recent` for recent submissions. Each score has an `id`, numeric `rating`, `rating_calc`, raw `accuracy`, normalized `norm_accuracy` (0 to 1), `created_at` (Unix time), `grade` and `mods`. The `chartmeta` and `chartdiff` objects are included when available.
+- `GET /api/v2/users/42/activity` returns `user_id` and a chronological `days` array from the profile's one-year activity graph. Each recorded day has a local `date` in YYYY-MM-DD format and a `count`. Missing days count as zero.
+
+Errors contain `error.code` and `error.message`. Invalid inputs return HTTP 400 with `invalid_user_id`, `invalid_leaderboard_id` or `invalid_category`. Missing records return HTTP 404 with `user_not_found` or `leaderboard_not_found`.
+
 ## Resource Annotation Convention
 
 - Web resources should use EmmyLua class annotations in the form:

@@ -9,7 +9,6 @@ local valid = require("valid")
 local types = require("sea.shared.types")
 local Roles = require("sea.access.Roles")
 local Timezone = require("sea.activity.Timezone")
-local ActivityDate = require("sea.activity.ActivityDate")
 local brand = require("brand")
 
 ---@class sea.UserResource: web.IResource
@@ -77,12 +76,6 @@ function UserResource:new(users, user_roles, user_badges, leaderboards, dans, us
 	self.user_activity_graph = user_activity_graph
 	self.views = views
 	self.user_connections = user_connections
-
-	self.testActivity = {
-		["21-03-2025"] = 30,
-		["24-03-2025"] = 40,
-		["25-03-2025"] = 10,
-	}
 end
 
 ---@param req web.IRequest
@@ -105,15 +98,7 @@ function UserResource:getUser(req, res, ctx)
 
 	local page = UserPage(self.users.users_access, ctx.session_user, user, self.leaderboards, self.dans)
 
-	local date_t = os.date("*t", os.time() + 3600 * 24)
-	---@cast date_t -string
-
-	local user_activity_days = self.user_activity_graph:getUserActivityDays(
-		user.id,
-		user.activity_timezone,
-		ActivityDate(date_t.year - 1, date_t.month, date_t.day),
-		ActivityDate(date_t.year, date_t.month, date_t.day)
-	)
+	local user_activity_days = self.user_activity_graph:getYearActivity(user.id, user.activity_timezone)
 	page:setActivity(user_activity_days, user.activity_timezone)
 
 	ctx.page = page

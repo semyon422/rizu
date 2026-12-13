@@ -246,6 +246,33 @@ function test.play_time_hours_floor_to_whole_hours(t)
 end
 
 ---@param t testing.T
+function test.scores_keep_existing_html_formatting(t)
+	local page, _, lb = make_page({speed = 0, stamina = 0, jacks = 0, technical = 0})
+	page.userScores = {
+		getScores = function()
+			return {{
+				rating = 1.26,
+				rating_calc = "pp",
+				norm_accuracy = 0.99,
+				created_at = os.time(),
+				grade = "S",
+				mods = {const = true, tap_only = true, modifiers = {}},
+				chartmeta = {artist = "Artist", title = "Song", name = "Insane", creator = "Mapper"},
+				chartdiff = {inputmode = "4key", rate = 1.5},
+			}}
+		end,
+	} --[[@as any]]
+	lb.rating_calc = "pp"
+
+	local score = page:getScores(lb, 1, "top")[1]
+	t:eq(score.rating, 1)
+	t:eq(score.rating_postfix, "PP")
+	t:eq(score.song_name, "Artist - Song")
+	t:eq(score.chart_name, "[4K] Insane by Mapper")
+	t:eq(score.mods_line, "1.5X CONST TAP ")
+end
+
+---@param t testing.T
 function test.total_rating_rizu_combines_overall_and_skillsets(t)
 	local page, state = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
 	local lb = assert(page.leaderboards:getLeaderboard(1))

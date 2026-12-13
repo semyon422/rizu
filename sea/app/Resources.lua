@@ -11,6 +11,7 @@ local DiscordResource = require("sea.shared.http.DiscordResource")
 local AuthResource = require("sea.access.http.AuthResource")
 
 local UsersResource = require("sea.access.http.UsersResource")
+local UserApiResource = require("sea.access.http.UserApiResource")
 local UserResource = require("sea.access.http.UserResource")
 
 local RankingsResource = require("sea.leaderboards.http.RankingsResource")
@@ -61,6 +62,7 @@ function Resources:new(domain, server_remote, views, sessions, app_config, packa
 	self.auth = AuthResource(sessions, domain.users, views)
 
 	self.users = UsersResource(domain.users, views)
+	self.user_api = UserApiResource(domain.users, domain.leaderboards, domain.user_activity_graph, domain.user_connections)
 	self.user = UserResource(domain.users, domain.user_roles, domain.user_badges, domain.leaderboards, domain.dans, domain.user_activity_graph, views, domain.user_connections)
 
 	self.rankings = RankingsResource(domain.users, domain.leaderboards, views, domain.user_connections)
@@ -117,6 +119,7 @@ function Resources:getList()
 
 		self.users,
 		self.user,
+		self.user_api,
 
 		self.rankings,
 

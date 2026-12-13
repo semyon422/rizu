@@ -1,3 +1,4 @@
+local positive_integer = require("sea.shared.http.positive_integer")
 local Rankings = require("sea.leaderboards.Rankings")
 local JsonResponse = require("sea.shared.http.JsonResponse")
 local brand = require("brand")
@@ -143,15 +144,6 @@ function RankingsResource:getRankings(req, res, ctx)
 	ctx.meta_tags["title"] = ("%s Leaderboard - %s"):format(leaderboard_name, brand.name)
 
 	self.views:render_send(res, "sea/leaderboards/http/rankings.etlua", ctx, true)
-end
-
----@param value string
----@return integer?
-local function positive_integer(value)
-	local n = value:match("^%d+$") and tonumber(value)
-	if n and n > 0 and n <= 9007199254740991 then
-		return n
-	end
 end
 
 ---@param req web.IRequest

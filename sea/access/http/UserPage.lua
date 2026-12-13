@@ -7,9 +7,12 @@ local RatingCalc = require("sea.leaderboards.RatingCalc")
 local TotalRating = require("sea.leaderboards.TotalRating")
 local ModifierModel = require("sphere.models.ModifierModel")
 local Format = require("sphere.views.Format")
+local UserScores = require("sea.access.UserScores")
+local UserProfile = require("sea.access.UserProfile")
 
 ---@class sea.UserPage
 ---@operator call: sea.UserPage
+---@field userProfile sea.access.UserProfile
 local UserPage = class()
 
 UserPage.activityWeeks = 53
@@ -25,6 +28,8 @@ function UserPage:new(users_access, session_user, target_user, leaderboards, dan
 	self.targetUser = target_user
 	self.leaderboards = leaderboards
 	self.dans = dans
+	self.userScores = UserScores(leaderboards)
+	self.userProfile = UserProfile(leaderboards, self.userScores)
 end
 
 ---@return boolean
@@ -64,6 +69,7 @@ function UserPage:getActivityWeekLabels()
 	for week = 1, self.activityWeeks do
 		local delta = (((week - 1) * 7) + 1) - self.maxDays
 		local month = os.date("%b", self.currentDateStartTime + (delta * 60 * 60 * 24))
+		---@cast month string
 
 		if not current_month_name then
 			current_month_name = month
@@ -162,42 +168,10 @@ end
 
 ---@param lb sea.Leaderboard
 ---@param user_id integer
----@return sea.Chartplayview[]
-function UserPage:getBestChartplays(lb, user_id)
-	local cached = self.bestChartplays
-
-	if cached and cached.lb_id == lb.id and cached.user_id == user_id then
-		return cached.chartplayviews
-	end
-
-	local chartplayviews = self.leaderboards:getBestChartplaysFull(lb, user_id)
-	self.bestChartplays = {lb_id = lb.id, user_id = user_id, chartplayviews = chartplayviews}
-	return chartplayviews
-end
-
----@param lb sea.Leaderboard
----@param user_id integer
 ---@return sea.LeaderboardUser?
 ---@return sea.TotalRating
 function UserPage:getLeaderboardTotalRating(lb, user_id)
-	local cached = self.leaderboardRating
-	if cached and cached.lb_id == lb.id and cached.user_id == user_id then
-		return cached.entry, cached.rating
-	end
-
-	local entry = self.leaderboards:getLeaderboardUser(lb.id, user_id)
-	local rating = TotalRating()
-	if not (lb.rating_calc == "rizu" and entry and rating:loadRizu(entry)) then
-		---@type sea.TotalRating.SkillValues[]?
-		local skills
-		if entry or lb.rating_calc == "rizu" then
-			skills = self.leaderboards:getBestSkillsetRatings(lb, user_id, rating.avg_count)
-		end
-		rating:calc(self:getBestChartplays(lb, user_id), skills)
-	end
-
-	self.leaderboardRating = {lb_id = lb.id, user_id = user_id, entry = entry, rating = rating}
-	return entry, rating
+	return self.userProfile:getLeaderboardTotalRating(lb, user_id)
 end
 
 ---@alias sea.UserPage.SkillsetRow { label: string, value: string, fraction: number, color: string, x: number, y: number, vertex_x: number, vertex_y: number, label_x: number, label_y: number }
@@ -268,34 +242,22 @@ end
 ---@param lb sea.Leaderboard
 ---@param user_id integer
 ---@param _type "top"|"first"|"recent"
----@return table
+---@return table[]
 function UserPage:getScores(lb, user_id, _type)
-	---@type sea.Chartplayview[]
-	local chartplayviews = {}
-
-	if _type == "top" then
-		chartplayviews = self:getBestChartplays(lb, user_id)
-	elseif _type == "first" then
-		chartplayviews = self.leaderboards:getFirstPlaceChartplaysFull(lb, user_id)
-	elseif _type == "recent" then
-		chartplayviews = self.leaderboards:getRecentChartplaysFull(lb, user_id)
-	end
-
+	local user_scores = self.userScores:getScores(lb, user_id, _type)
+	---@type table[]
 	local scores = {}
 
-	for i, cpv in ipairs(chartplayviews) do
-		local chartmeta = cpv.chartmeta
-		local chartdiff = cpv.chartdiff
-
-		---@type number
-		local rating = cpv[RatingCalc:column(lb.rating_calc)]
+	for i, score in ipairs(user_scores) do
+		local chartmeta = score.chartmeta
+		local chartdiff = score.chartdiff
 		local artist = chartmeta and chartmeta.artist or "?"
 		local title = chartmeta and chartmeta.title or "?"
 		local name = chartmeta and chartmeta.name or "?"
 		local creator = chartmeta and chartmeta.creator
 		local rate = chartdiff and chartdiff.rate or "?"
 		local inputmode = chartdiff and Format.inputMode(chartdiff.inputmode) or "?"
-		local modifiers = ModifierModel:getString(cpv.modifiers)
+		local modifiers = ModifierModel:getString(score.mods.modifiers)
 		local rating_postfix = RatingCalc:postfix(lb.rating_calc):upper()
 
 		local chart_name = ""
@@ -311,10 +273,10 @@ function UserPage:getScores(lb, user_id, _type)
 		if rate ~= 1 then
 			table.insert(mods, ("%sX"):format(rate))
 		end
-		if cpv.const then
+		if score.mods.const then
 			table.insert(mods, "CONST")
 		end
-		if cpv.tap_only then
+		if score.mods.tap_only then
 			table.insert(mods, "TAP")
 		end
 		table.insert(mods, modifiers)
@@ -328,10 +290,10 @@ function UserPage:getScores(lb, user_id, _type)
 			difficulty = name,
 			creator = creator or "",
 			mods_line = table.concat(mods, " "),
-			norm_accuracy = cpv:getNormAccuracy(),
-			time_since = time_util.time_ago_in_words(cpv.created_at),
-			grade = cpv:getGrade(),
-			rating = lb.rating_calc == "pp" and math_util.round(rating, 1) or ("%0.2f"):format(rating),
+			norm_accuracy = score.norm_accuracy,
+			time_since = time_util.time_ago_in_words(score.created_at),
+			grade = score.grade,
+			rating = lb.rating_calc == "pp" and math_util.round(score.rating, 1) or ("%0.2f"):format(score.rating),
 			rating_postfix = rating_postfix,
 		}
 	end
@@ -371,7 +333,7 @@ function UserPage:getDanClears()
 		table.insert(t, v)
 	end
 
-	table.sort(t, function (a, b)
+	table.sort(t, function(a, b)
 		return a.level > b.level
 	end)
 
