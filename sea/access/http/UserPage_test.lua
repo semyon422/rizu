@@ -116,8 +116,7 @@ local function make_page(ratings, has_lb_user, skillset_ratings, other)
 		nil --[[@as any]],
 		nil --[[@as any]],
 		nil --[[@as any]],
-		leaderboards --[[@as any]],
-		nil --[[@as any]]
+		leaderboards --[[@as any]]
 	)
 
 	return page, state, lb, other_lb

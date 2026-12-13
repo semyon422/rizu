@@ -23,9 +23,15 @@ local LeaderboardUser = class()
 
 LeaderboardUser.change_days = 31
 
+---@param accuracy number
+---@return number
+function LeaderboardUser.normalizeAccuracy(accuracy)
+	return erfunc.erf(0.032 / (accuracy * math.sqrt(2)))
+end
+
 ---@return number
 function LeaderboardUser:getNormAccuracy()
-	return erfunc.erf(0.032 / (self.total_accuracy * math.sqrt(2)))
+	return LeaderboardUser.normalizeAccuracy(self.total_accuracy)
 end
 
 ---@param days integer?

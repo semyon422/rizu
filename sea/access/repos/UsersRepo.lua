@@ -30,9 +30,35 @@ function UsersRepo:getUsers(order, limit, offset)
 	return users
 end
 
+---@param search string?
+---@return rdb.Conditions?
+local function name_filter(search)
+	if search and search ~= "" then
+		return {[{"instr(lower(name), lower(?)) > 0"}] = search}
+	end
+end
+
+---@param search string?
 ---@return integer
-function UsersRepo:getUsersCount()
-	return self.models.users:count()
+function UsersRepo:getUsersCount(search)
+	return self.models.users:count(name_filter(search))
+end
+
+---@param search string?
+---@param metric sea.Users.Metric?
+---@param limit integer
+---@param offset integer
+---@return sea.User[]
+function UsersRepo:getPublicUsers(search, metric, limit, offset)
+	local columns = {"id", "name", "country_code", "avatar"}
+	local order = {"name COLLATE NOCASE", "id"}
+	if metric then
+		columns = {"id", "name", "country_code", "enable_gradient", "color_left", "color_right", sql_util.escape_identifier(metric)}
+		order = {sql_util.escape_identifier(metric) .. " DESC", "id"}
+	end
+	return self.models.users:select(name_filter(search), {
+		columns = columns, order = order, limit = limit, offset = offset,
+	})
 end
 
 ---@return sea.UserInsecure[]

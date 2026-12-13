@@ -62,7 +62,7 @@ function Resources:new(domain, server_remote, views, sessions, app_config, packa
 	self.auth = AuthResource(sessions, domain.users, views)
 
 	self.users = UsersResource(domain.users, views)
-	self.user_api = UserApiResource(domain.users, domain.leaderboards, domain.user_activity_graph, domain.user_connections)
+	self.user_api = UserApiResource(domain.users, domain.leaderboards, domain.user_activity_graph, domain.user_connections, domain.user_badges, domain.dans)
 	self.user = UserResource(domain.users, domain.user_roles, domain.user_badges, domain.leaderboards, domain.dans, domain.user_activity_graph, views, domain.user_connections)
 
 	self.rankings = RankingsResource(domain.users, domain.leaderboards, views, domain.user_connections)

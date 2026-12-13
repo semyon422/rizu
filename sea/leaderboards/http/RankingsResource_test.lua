@@ -46,7 +46,13 @@ function test.rankings(t)
 	local connections = {isUserOnline = function(_, id) return id == 42 end}
 	---@cast leaderboards sea.Leaderboards
 	---@cast connections sea.UserConnections
-	local resource = RankingsResource({} --[[@as sea.Users]], leaderboards, views, connections)
+	user.play_time, user.chartplays_count, user.chartmetas_count = 7200, 24, 15
+	local users = {getPublicPage = function(_, page, per_page)
+		t:eq(per_page, 50)
+		return {user}, 51, 2, page
+	end}
+	---@cast users sea.Users
+	local resource = RankingsResource(users, leaderboards, views, connections)
 	local router = Router()
 	router:route({resource})
 
@@ -70,6 +76,22 @@ function test.rankings(t)
 		t:eq(res.headers:get("Content-Type"), "application/json")
 		return json.decode(body)
 	end
+
+	local account_path = "/api/v2/rankings"
+	for kind, expected in pairs({charts = 15, play_count = 24, play_time = 7200}) do
+		local accounts = get(account_path, {type = kind, page = "2"}, 200)
+		t:eq(accounts.type, kind)
+		t:eq(accounts.entries[1].value, expected)
+		t:eq(accounts.entries[1].rank, 51)
+		t:eq(accounts.entries[1].user.id, 42)
+		t:eq(accounts.entries[1].user.activity_timezone, nil)
+	end
+	t:eq(get(account_path, {}, 200).type, "play_count")
+	t:eq(get(account_path, {type = "rating"}, 400).error.code, "invalid_type")
+	t:eq(get(account_path, {page = "-1"}, 400).error.code, "invalid_page")
+	local account_html = get("/rankings", {ranking_type = "play_time", page = "2"}, 200)
+	t:assert(account_html:find("#51", 1, true))
+	t:assert(account_html:find("2h", 1, true))
 
 	local path = "/api/v2/leaderboards/1/rankings"
 	local result = get(path, {page = "3", skill = "speed"}, 200)

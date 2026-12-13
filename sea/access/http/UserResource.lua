@@ -96,7 +96,7 @@ function UserResource:getUser(req, res, ctx)
 	ctx.leaderboard = assert(self.leaderboards:getLeaderboard(leaderboard_id))
 	ctx.leaderboard_user_history = self.leaderboards:getLeaderboardUserHistory(leaderboard_id, user.id)
 
-	local page = UserPage(self.users.users_access, ctx.session_user, user, self.leaderboards, self.dans)
+	local page = UserPage(self.users.users_access, ctx.session_user, user, self.leaderboards)
 
 	local user_activity_days = self.user_activity_graph:getYearActivity(user.id, user.activity_timezone)
 	page:setActivity(user_activity_days, user.activity_timezone)
@@ -106,7 +106,7 @@ function UserResource:getUser(req, res, ctx)
 
 	ctx.query.scores = ctx.query.scores or "top"
 
-	ctx.dan_clears = page:getDanClears()
+	ctx.dan_clears = self.dans:getBestUserDanClears(user)
 
 	ctx.main_container_type = "none"
 	ctx.edit_description = page:canUpdate() and ctx.query.edit_description == "true"

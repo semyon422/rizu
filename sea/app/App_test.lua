@@ -11,6 +11,9 @@ local UserApiResource = require("sea.access.http.UserApiResource")
 local User = require("sea.access.User")
 local UserActivityGraph = require("sea.activity.UserActivityGraph")
 local Leaderboard = require("sea.leaderboards.Leaderboard")
+local LeaderboardUserHistory = require("sea.leaderboards.LeaderboardUserHistory")
+local Dans = require("sea.dan.Dans")
+local Users = require("sea.access.Users")
 
 local test = {}
 
@@ -56,8 +59,15 @@ end
 ---@param t testing.T
 function test.api_responses(t)
 	local router = Router()
-	local board = {id = 7, name = "Test", mode = "mania", rating_calc = "rizu", internal = true}
-	local leaderboards = {getLeaderboards = function() return {board} end}
+	local board = {
+		id = 7, name = "Test", mode = "mania", rating_calc = "rizu",
+		allow_pause = false, rate = {min = 1, max = 2},
+		leaderboard_difftables = {{difftable_id = 4, id = 98}}, internal = "private details",
+	}
+	local leaderboards = {
+		getLeaderboards = function() return {board} end,
+		getLeaderboard = function(_, id) if id == board.id then return board end end,
+	}
 	---@cast leaderboards sea.Leaderboards
 	router:route({LeaderboardsResource(leaderboards, {} --[[@as web.Views]]), {
 		routes = {{"/api/v2/test", {GET = "fail"}}},
@@ -66,6 +76,12 @@ function test.api_responses(t)
 	local request = api_client(t, router)
 	local _, result = request("/api/v2/leaderboards", "GET", 200)
 	t:tdeq(result.leaderboards, {{id = 7, name = "Test", mode = "mania", rating_calc = "rizu"}})
+	local _, details = request("/api/v2/leaderboards/7", "GET", 200)
+	t:eq(details.allow_pause, false)
+	t:eq(details.rate.max, 2)
+	t:tdeq(details.difftable_ids, {4})
+	request("/api/v2/leaderboards/0", "GET", 400, "invalid_leaderboard_id")
+	request("/api/v2/leaderboards/8", "GET", 404, "leaderboard_not_found")
 	request("/api/v2/missing", "GET", 404, "not_found")
 	local res = request("/api/v2/test", "POST", 405, "method_not_allowed")
 	t:eq(res.headers:get("Allow"), "GET")
@@ -77,7 +93,31 @@ function test.user_api(t)
 	local user = User()
 	user.id, user.name, user.created_at = 42, "Player", 123
 	user.discord = "private details"
-	local users = {getUser = function(_, id) return id == user.id and user or User() end}
+	local repo = {
+		getUser = function(_, id) if id == user.id then return user end end,
+		getUsersCount = function(_, search) return search == "Play" and 51 or 0 end,
+		getPublicUsers = function(_, search, metric, limit, offset)
+			t:eq(limit, 50)
+			if search == "Play" then
+				t:eq(offset, 50)
+				return {user}
+			end
+			return {}
+		end,
+	}
+	local users = Users(repo --[[@as sea.UsersRepo]], nil --[[@as any]], nil --[[@as any]])
+	local history = LeaderboardUserHistory()
+	history.updated_at = 90 * 86400
+	history.total_accuracy, history.total_rating, history.rank = {}, {}, {}
+	for i = 1, history.size do
+		local slot = history:getIndex(i)
+		history.rank[slot], history.total_rating[slot], history.total_accuracy[slot] = i, 100 - i, 0.01
+	end
+	local badges = {getUserBadges = function() return {{badge = "summer_event_2025_winner", user_id = 42}} end}
+	local clears = {getUserDanClears = function()
+		return {{dan_id = 1, time = 10, rate = 1}, {dan_id = 2, time = 20, rate = 1.1}}
+	end}
+	local dans = Dans(nil --[[@as any]], clears --[[@as sea.DanClearsRepo]])
 	local board = Leaderboard()
 	board.id = 1
 	local play = Chartplayview()
@@ -87,6 +127,12 @@ function test.user_api(t)
 	local leaderboards = {
 		getLeaderboard = function(_, id) if id == board.id then return board end end,
 		getLeaderboardUser = function() end,
+		getLeaderboardUserHistory = function() return history end,
+		getPlayStats = function(_, lb, id)
+			t:eq(lb.id, 1)
+			t:eq(id, 42)
+			return {total_plays = 5, play_time = 600}
+		end,
 		getBestChartplaysFull = function() return {} end,
 		getRecentChartplaysFull = function() return {play} end,
 	}
@@ -94,14 +140,45 @@ function test.user_api(t)
 		return {{year = 2026, month = 1, day = 2, count = 3, timezone = 4}}
 	end}
 	local connections = {isUserOnline = function(_, id) return id == user.id end}
-	---@cast users sea.Users
+	---@cast badges sea.UserBadges
 	---@cast leaderboards sea.Leaderboards
 	---@cast activity_repo sea.ActivityRepo
 	---@cast connections sea.UserConnections
 	local router = Router()
-	router:route({UserApiResource(users, leaderboards, UserActivityGraph(activity_repo), connections)})
+	router:route({UserApiResource(users, leaderboards, UserActivityGraph(activity_repo), connections, badges, dans)})
 	local request = api_client(t, router)
+	local _, list = request("/api/v2/users?search=Play&page=5", "GET", 200)
+	t:eq(list.page, 2)
+	t:eq(list.total_count, 51)
+	t:tdeq(list.users, {{id = 42, name = "Player", country_code = "xd", avatar = ""}})
+	local _, empty = request("/api/v2/users?search=missing", "GET", 200)
+	t:assert(json.isArray(empty.users))
+	t:eq(empty.pages_count, 0)
+	request("/api/v2/users?page=0", "GET", 400, "invalid_page")
+	request("/api/v2/users?search=" .. string.rep("a", 33), "GET", 400, "invalid_search")
+	request("/api/v2/users?search=a%00b", "GET", 400, "invalid_search")
+	request("/api/v2/users?search=%FF", "GET", 400, "invalid_search")
 	local path = "/api/v2/users/42"
+	local _, timeline = request(path .. "/history", "GET", 200)
+	t:eq(#timeline.days, 90)
+	t:eq(timeline.days[1].date, "1970-01-02")
+	t:eq(timeline.days[1].rank, 90)
+	t:eq(timeline.days[90].date, "1970-04-01")
+	t:eq(timeline.days[90].rating, 99)
+	t:aeq(timeline.days[90].accuracy, 0.9986, 0.001)
+	leaderboards.getLeaderboardUserHistory = function() end
+	local _, missing = request(path .. "/history", "GET", 200)
+	t:assert(json.isArray(missing.days))
+	t:eq(#missing.days, 0)
+	local _, stats = request(path .. "/stats", "GET", 200)
+	t:eq(stats.total_plays, 5)
+	t:eq(stats.play_time, 600)
+	local _, awards = request(path .. "/badges", "GET", 200)
+	t:tdeq(awards.badges, {"summer_event_2025_winner"})
+	local _, peaks = request(path .. "/dans", "GET", 200)
+	t:eq(#peaks.dans, 1)
+	t:eq(peaks.dans[1].dan_id, 2)
+	t:eq(peaks.dans[1].rate, 1.1)
 	local _, profile = request(path, "GET", 200)
 	t:eq(profile.name, "Player")
 	t:eq(profile.online, true)

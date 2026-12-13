@@ -1,3 +1,4 @@
+local find_leaderboard = require("sea.leaderboards.http.find_leaderboard")
 local positive_integer = require("sea.shared.http.positive_integer")
 local Rankings = require("sea.leaderboards.Rankings")
 local JsonResponse = require("sea.shared.http.JsonResponse")
@@ -9,6 +10,7 @@ local IResource = require("web.framework.IResource")
 local RankingsResource = IResource + {}
 
 RankingsResource.routes = {
+	{"/api/v2/rankings", {GET = "getAccountRankingsJson"}},
 	{"/rankings", {
 		GET = "getRankings",
 	}},
@@ -34,7 +36,6 @@ function RankingsResource:new(users, leaderboards, views, user_connections)
 	self.users = users
 	self.leaderboards = leaderboards
 	self.views = views
-	self.user_connections = user_connections
 end
 
 ---@param leaderboard sea.Leaderboard
@@ -114,24 +115,14 @@ function RankingsResource:getRankings(req, res, ctx)
 		leaderboard_name = selected.column and (lb.name .. " " .. selected.name) or lb.name
 		ctx.rules_allowed, ctx.rules_disallowed = self:getRules(lb)
 	else
-		local order = "chartplays_count"
-		leaderboard_name = "Play Count"
-		if ranking_type == "charts" then
-			order = "chartmetas_count"
-			leaderboard_name = "Charts"
-		elseif ranking_type == "play_time" then
-			order = "play_time"
-			leaderboard_name = "Play Time"
-		end
-		ctx.total_count = self.users:getUsersCount()
-		ctx.pages_count = math.ceil(ctx.total_count / per_page)
-		page = math.max(1, math.min(page, ctx.pages_count))
-		local users = self.users:getUsers(order, per_page, (page - 1) * per_page)
-		ctx.users = users
-
-		for _, user in ipairs(users) do
-			user.online = self.user_connections:isUserOnline(user.id)
-		end
+		local kind = Rankings.metrics[ranking_type] and ranking_type or "play_count"
+		local result = self.rankings:getAccountPage(self.users, kind, page)
+		---@cast result -?
+		ctx.total_count = result.total_count
+		ctx.pages_count = result.pages_count
+		ctx.account_entries = result.entries
+		page = result.page
+		leaderboard_name = ({charts = "Charts", play_time = "Play Time", play_count = "Play Count"})[kind]
 	end
 
 	ctx.page_num = page
@@ -150,24 +141,33 @@ end
 ---@param res web.IResponse
 ---@param ctx sea.RequestContext
 function RankingsResource:getRankingsJson(req, res, ctx)
-	local id = positive_integer(ctx.path_params.leaderboard_id)
-	if not id then
-		return JsonResponse.error(res, 400, "invalid_leaderboard_id", "Leaderboard ID must be a positive integer")
-	end
 	local page = positive_integer(ctx.query.page or "1")
 	if not page then
 		return JsonResponse.error(res, 400, "invalid_page", "Page must be a positive integer")
 	end
-	local lb = self.leaderboards:getLeaderboard(id)
-	if not lb then
-		return JsonResponse.error(res, 404, "leaderboard_not_found", "Leaderboard does not exist")
-	end
+	local lb = find_leaderboard(res, self.leaderboards, ctx.path_params.leaderboard_id)
+	if not lb then return end
 	local skill = self.rankings:getSkill(lb, ctx.query.skill)
 	if not skill then
 		return JsonResponse.error(res, 400, "invalid_skill", "Skill is unavailable for this leaderboard")
 	end
 
 	JsonResponse.send(res, self.rankings:getPage(lb, skill, page))
+end
+
+---@param req web.IRequest
+---@param res web.IResponse
+---@param ctx sea.RequestContext
+function RankingsResource:getAccountRankingsJson(req, res, ctx)
+	local page = positive_integer(ctx.query.page or "1")
+	if not page then
+		return JsonResponse.error(res, 400, "invalid_page", "Page must be a positive integer")
+	end
+	local result = self.rankings:getAccountPage(self.users, ctx.query.type or "play_count", page)
+	if not result then
+		return JsonResponse.error(res, 400, "invalid_type", "Type must be charts, play_count or play_time")
+	end
+	JsonResponse.send(res, result)
 end
 
 return RankingsResource

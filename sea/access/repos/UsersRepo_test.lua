@@ -34,6 +34,28 @@ local function create_ctx()
 end
 
 ---@param t testing.T
+function test.public_users_search_and_sort(t)
+	local ctx = create_ctx()
+	local repo = ctx.repo
+	local a = create_user(repo, "A_b%")
+	local b = create_user(repo, "axb")
+	t:eq(repo:getUsersCount("A"), 3)
+	t:eq(repo:getUsersCount("_"), 1)
+	t:eq(repo:getUsersCount("%"), 1)
+	t:eq(repo:getUsersCount("'"), 0)
+	local rows = repo:getPublicUsers("a_b", nil, 1, 0)
+	t:eq(#rows, 1)
+	t:eq(rows[1].id, a.id)
+	t:eq(rows[1].discord, nil)
+	t:eq(repo:getPublicUsers("", nil, 1, 1)[1].id, b.id)
+	t:eq(repo:getPublicUsers(nil, "play_time", 1, 1)[1].id, a.id)
+	b.play_time = 1001
+	repo:updateUser(b)
+	t:eq(repo:getPublicUsers(nil, "play_time", 1, 0)[1].id, b.id)
+	ctx.db:close()
+end
+
+---@param t testing.T
 function test.submission_aggregates_count_only_valid_plays(t)
 	local ctx = create_ctx()
 	local other = create_user(ctx.repo, "other")

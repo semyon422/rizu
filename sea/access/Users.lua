@@ -41,6 +41,24 @@ function Users:getUsersCount()
 	return self.users_repo:getUsersCount()
 end
 
+---@alias sea.Users.Metric "chartmetas_count"|"chartplays_count"|"play_time"
+
+---@param page integer
+---@param per_page integer
+---@param search string?
+---@param metric sea.Users.Metric?
+---@return sea.User[]
+---@return integer total
+---@return integer pages
+---@return integer page
+function Users:getPublicPage(page, per_page, search, metric)
+	local total = self.users_repo:getUsersCount(search)
+	local pages = math.ceil(total / per_page)
+	page = math.max(1, math.min(page, pages))
+	local users = self.users_repo:getPublicUsers(search, metric, per_page, (page - 1) * per_page)
+	return users, total, pages, page
+end
+
 ---@param id integer?
 ---@return sea.User
 function Users:getUser(id)

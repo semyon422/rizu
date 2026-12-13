@@ -72,19 +72,12 @@ if is_rating then
 		})
 	end
 else
-	for i, user in ipairs(users or {}) do
-		local metric = ""
-
-		if ranking_type == "charts" then
-			metric = comma_separated(user.chartmetas_count)
-		elseif ranking_type == "play_time" then
-			metric = ("%dh"):format(math.floor(user.play_time / 3600))
-		else
-			metric = comma_separated(user.chartplays_count)
-		end
+	for _, entry in ipairs(account_entries) do
+		local user = entry.user
+		local metric = ranking_type == "play_time" and ("%dh"):format(math.floor(entry.value / 3600)) or comma_separated(entry.value)
 
 		table.insert(entries, {
-			rank = i + (page_num - 1) * users_per_page,
+			rank = entry.rank,
 			user = user,
 			link = ("/users/%i"):format(user.id),
 			metric = metric,

@@ -1,3 +1,4 @@
+local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 local class = require("class")
 local time_util = require("time_util")
 
@@ -57,6 +58,24 @@ function LeaderboardUserHistory:getRatings()
 		ratings[i] = self:getRating(i)
 	end
 	return ratings
+end
+
+---@alias sea.leaderboards.LeaderboardUserHistory.Day {date: string, rank: integer, rating: number, accuracy: number}
+
+---@return sea.leaderboards.LeaderboardUserHistory.Day[]
+function LeaderboardUserHistory:getDays()
+	---@type sea.leaderboards.LeaderboardUserHistory.Day[]
+	local days = {}
+	for i = self.size, 1, -1 do
+		local accuracy = self:getAccuracy(i)
+		table.insert(days, {
+			date = os.date("!%Y-%m-%d", self.updated_at - (i - 1) * 86400),
+			rank = self:getRank(i),
+			rating = self:getRating(i),
+			accuracy = accuracy > 0 and LeaderboardUser.normalizeAccuracy(accuracy) or 0,
+		})
+	end
+	return days
 end
 
 return LeaderboardUserHistory
