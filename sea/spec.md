@@ -16,6 +16,24 @@ The `sea/` tree contains the website, server-side logic, and shared online infra
 - Wiki pages in `sea/wiki/` use markdown processed through `etlua`, so embedded Lua is allowed where established by the codebase.
 - For links that must do a full navigation rather than HTMX interception, set `hx-boost="false"`.
 
+## Public leaderboard API
+
+Both endpoints return JSON and accept anonymous requests.
+
+- `GET /api/v2/leaderboards` returns a `leaderboards` array. Each object contains `id`, `name`, `mode` and `rating_calc`.
+- `GET /api/v2/leaderboards/{leaderboard_id}/rankings?skill=speed&page=2` returns one page of ranked players.
+
+The leaderboard ID and page are positive decimal integers. The page defaults to 1 and is capped at the last page. An empty leaderboard returns page 1, zero pages and an empty entries array. The default skill is `overall`. Leaderboards with `rating_calc` set to `rizu` also support `speed`, `stamina`, `jacks` and `technical`.
+
+The rankings response contains `leaderboard_id`, `skill`, `page`, `per_page` (50), `total_count`, `pages_count` and `entries`. Each entry includes
+
+- `rank` and `rating` for the selected skill
+- `accuracy` as a normalized fraction, `ranked_plays` and `total_plays`
+- `user` with `id`, `name`, `country_code`, `online`, `enable_gradient`, `color_left` and `color_right`
+- For overall rankings only, `rank_change` and `rating_change` over 31 days. Positive numbers indicate improvement. Missing history produces zero changes.
+
+Errors contain `error.code` and `error.message`. Invalid parameters produce HTTP 400 with `invalid_leaderboard_id`, `invalid_page` or `invalid_skill`. An unknown leaderboard produces HTTP 404 with `leaderboard_not_found`.
+
 ## Resource Annotation Convention
 
 - Web resources should use EmmyLua class annotations in the form:

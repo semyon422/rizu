@@ -52,7 +52,7 @@ end
 local entries = {}
 
 if is_rating then
-	for i, leaderboard_user in ipairs(leaderboard_users or {}) do
+	for _, leaderboard_user in ipairs(leaderboard_users) do
 		local user = leaderboard_user.user
 		local plays_text = comma_separated(leaderboard_user.ranked_plays)
 
@@ -61,14 +61,14 @@ if is_rating then
 		end
 
 		table.insert(entries, {
-			rank = column and (i + (page_num - 1) * users_per_page) or leaderboard_user.rank,
+			rank = leaderboard_user.rank,
 			user = user,
 			link = ("/users/%i?lb=%i"):format(user.id, leaderboard.id),
-			metric = format_rating(leaderboard, leaderboard_user[column or "total_rating"]),
-			accuracy = ("%0.2f%%"):format(leaderboard_user:getNormAccuracy() * 100),
+			metric = format_rating(leaderboard, leaderboard_user.rating),
+			accuracy = ("%0.2f%%"):format(leaderboard_user.accuracy * 100),
 			plays = plays_text,
-			rank_change = -leaderboard_user:getRankChange(),
-			rating_change = leaderboard_user:getRatingChange(),
+			rank_change = leaderboard_user.rank_change,
+			rating_change = leaderboard_user.rating_change,
 		})
 	end
 else

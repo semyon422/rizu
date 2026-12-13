@@ -1,4 +1,5 @@
 local IResource = require("web.framework.IResource")
+local JsonResponse = require("sea.shared.http.JsonResponse")
 local http_util = require("web.http.util")
 local json = require("web.json")
 local Leaderboard = require("sea.leaderboards.Leaderboard")
@@ -11,6 +12,9 @@ local LeaderboardsResource = IResource + {}
 LeaderboardsResource.routes = {
 	{"/leaderboards", {
 		GET = "getLeaderboards",
+	}},
+	{"/api/v2/leaderboards", {
+		GET = "getLeaderboardsJson",
 	}},
 	{"/leaderboards/create", {
 		GET = "getCreateLeaderboard",
@@ -31,6 +35,17 @@ end
 function LeaderboardsResource:getLeaderboards(req, res, ctx)
 	ctx.leaderboards = self.leaderboards:getLeaderboards()
 	self.views:render_send(res, "sea/leaderboards/http/leaderboards.etlua", ctx, true)
+end
+
+---@param req web.IRequest
+---@param res web.IResponse
+function LeaderboardsResource:getLeaderboardsJson(req, res)
+	---@type {id: integer, name: string, mode: sea.Gamemode, rating_calc: sea.RatingCalc}[]
+	local boards = {}
+	for i, lb in ipairs(self.leaderboards:getLeaderboards()) do
+		boards[i] = {id = lb.id, name = lb.name, mode = lb.mode, rating_calc = lb.rating_calc}
+	end
+	JsonResponse.send(res, {leaderboards = boards})
 end
 
 ---@param req web.IRequest

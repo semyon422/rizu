@@ -1,4 +1,5 @@
-local TotalRating = require("sea.leaderboards.TotalRating")
+local Rankings = require("sea.leaderboards.Rankings")
+local JsonResponse = require("sea.shared.http.JsonResponse")
 local brand = require("brand")
 local IResource = require("web.framework.IResource")
 
@@ -10,9 +11,10 @@ RankingsResource.routes = {
 	{"/rankings", {
 		GET = "getRankings",
 	}},
+	{"/api/v2/leaderboards/:leaderboard_id/rankings", {
+		GET = "getRankingsJson",
+	}},
 }
-
-RankingsResource.users_per_page = 50
 
 RankingsResource.ranking_type_tabs = {
 	{name = "Rating", id = "rating"},
@@ -22,19 +24,12 @@ RankingsResource.ranking_type_tabs = {
 	-- {name = "Social rating", id = "social_rating"},
 }
 
----@type {name: string, id: string, column: sea.TotalRating.SkillColumn?}[]
-local skill_tabs = {
-	{name = "Overall", id = "overall"},
-}
-for _, skill in ipairs(TotalRating.skills) do
-	table.insert(skill_tabs, skill)
-end
-
 ---@param users sea.Users
 ---@param leaderboards sea.Leaderboards
 ---@param views web.Views
 ---@param user_connections sea.UserConnections
 function RankingsResource:new(users, leaderboards, views, user_connections)
+	self.rankings = Rankings(leaderboards, user_connections)
 	self.users = users
 	self.leaderboards = leaderboards
 	self.views = views
@@ -94,7 +89,7 @@ function RankingsResource:getRankings(req, res, ctx)
 	local ranking_type = query.ranking_type or "rating"
 	local leaderboard_name = ""
 
-	local per_page = self.users_per_page
+	local per_page = Rankings.per_page
 	ctx.users_per_page = per_page
 	if ranking_type == "rating" then
 		local lbs = self.leaderboards
@@ -105,33 +100,18 @@ function RankingsResource:getRankings(req, res, ctx)
 			return
 		end
 
-		local selected = skill_tabs[1]
-		if lb.rating_calc == "rizu" then
-			ctx.skill_tabs = skill_tabs
-			for _, tab in ipairs(skill_tabs) do
-				if tab.id == query.skill then
-					selected = tab
-					break
-				end
-			end
-		end
+		local selected = self.rankings:getSkill(lb, query.skill) or Rankings.skills[1]
+		local result = self.rankings:getPage(lb, selected, page)
+		ctx.skill_tabs = lb.rating_calc == "rizu" and Rankings.skills or nil
 		ctx.skill = selected
-		local column = selected.column
 		ctx.leaderboards = lbs:getLeaderboards()
 		ctx.leaderboard = lb
-		ctx.total_count = lbs:getLeaderboardUsersCount(leaderboard_id, column)
-		ctx.pages_count = math.ceil(ctx.total_count / per_page)
-		page = math.max(1, math.min(page, ctx.pages_count))
-		ctx.leaderboard_users = lbs:getLeaderboardUsersFull(leaderboard_id, per_page, (page - 1) * per_page, column)
-		if not column then
-			lbs:loadLeaderboardUsersHistory(leaderboard_id, ctx.leaderboard_users)
-		end
-		leaderboard_name = column and (lb.name .. " " .. selected.name) or lb.name
+		ctx.total_count = result.total_count
+		ctx.pages_count = result.pages_count
+		page = result.page
+		ctx.leaderboard_users = result.entries
+		leaderboard_name = selected.column and (lb.name .. " " .. selected.name) or lb.name
 		ctx.rules_allowed, ctx.rules_disallowed = self:getRules(lb)
-
-		for _, lb_user in ipairs(ctx.leaderboard_users) do
-			lb_user.user.online = self.user_connections:isUserOnline(lb_user.user_id)
-		end
 	else
 		local order = "chartplays_count"
 		leaderboard_name = "Play Count"
@@ -144,10 +124,11 @@ function RankingsResource:getRankings(req, res, ctx)
 		end
 		ctx.total_count = self.users:getUsersCount()
 		ctx.pages_count = math.ceil(ctx.total_count / per_page)
-		page = math.min(page, ctx.pages_count)
-		ctx.users = self.users:getUsers(order, per_page, (page - 1) * per_page)
+		page = math.max(1, math.min(page, ctx.pages_count))
+		local users = self.users:getUsers(order, per_page, (page - 1) * per_page)
+		ctx.users = users
 
-		for _, user in ipairs(ctx.users) do
+		for _, user in ipairs(users) do
 			user.online = self.user_connections:isUserOnline(user.id)
 		end
 	end
@@ -162,6 +143,39 @@ function RankingsResource:getRankings(req, res, ctx)
 	ctx.meta_tags["title"] = ("%s Leaderboard - %s"):format(leaderboard_name, brand.name)
 
 	self.views:render_send(res, "sea/leaderboards/http/rankings.etlua", ctx, true)
+end
+
+---@param value string
+---@return integer?
+local function positive_integer(value)
+	local n = value:match("^%d+$") and tonumber(value)
+	if n and n > 0 and n <= 9007199254740991 then
+		return n
+	end
+end
+
+---@param req web.IRequest
+---@param res web.IResponse
+---@param ctx sea.RequestContext
+function RankingsResource:getRankingsJson(req, res, ctx)
+	local id = positive_integer(ctx.path_params.leaderboard_id)
+	if not id then
+		return JsonResponse.error(res, 400, "invalid_leaderboard_id", "Leaderboard ID must be a positive integer")
+	end
+	local page = positive_integer(ctx.query.page or "1")
+	if not page then
+		return JsonResponse.error(res, 400, "invalid_page", "Page must be a positive integer")
+	end
+	local lb = self.leaderboards:getLeaderboard(id)
+	if not lb then
+		return JsonResponse.error(res, 404, "leaderboard_not_found", "Leaderboard does not exist")
+	end
+	local skill = self.rankings:getSkill(lb, ctx.query.skill)
+	if not skill then
+		return JsonResponse.error(res, 400, "invalid_skill", "Skill is unavailable for this leaderboard")
+	end
+
+	JsonResponse.send(res, self.rankings:getPage(lb, skill, page))
 end
 
 return RankingsResource

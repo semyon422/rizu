@@ -6,6 +6,7 @@ local erfunc = require("chart.scoring.erfunc")
 ---@field id integer
 ---@field leaderboard_id integer
 ---@field user_id integer
+---@field user sea.User? Preloaded by getLeaderboardUsersFull
 ---@field total_rating number
 ---@field total_accuracy number
 ---@field rating_speed number?
