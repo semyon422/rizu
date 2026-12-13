@@ -217,19 +217,33 @@ end
 
 ---@param lb sea.Leaderboard
 ---@param user_id integer
----@param total boolean?
 ---@param time integer?
 ---@return integer
-function LeaderboardsRepo:getRankedChartplaysCount(lb, user_id, total, time)
+function LeaderboardsRepo:getRankedChartplaysCount(lb, user_id, time)
 	local conds, options = self:getFilterConds(lb, user_id, time)
 	conds.compute_state = "valid"
 	options.limit = nil
 	options.order = nil
 	options.columns = {"1"}
-	if total then
-		options.group = nil
-	end
 	return self.models.chartplayviews:count(conds, options)
+end
+
+---@param lb sea.Leaderboard
+---@param user_id integer
+---@param time integer?
+---@return {total_plays: integer, play_time: number}
+function LeaderboardsRepo:getPlayStats(lb, user_id, time)
+	local conds = self:getFilterConds(lb, user_id, time)
+	conds.compute_state = "valid"
+	local model = self.models.chartplayviews
+	local plays, values = model.orm:buildSelect(model:getFrom(), sql_util.conditions_for_db(conds, model.types), {
+		columns = {"chartdiff_duration", "rate"},
+		group = {"chartplay_id"}, -- A chart can appear in multiple difficulty tables.
+	})
+	local query = [[
+		SELECT COUNT(*) AS total_plays, COALESCE(SUM(1000.0 * chartdiff_duration / rate), 0) AS play_time
+		FROM (]] .. plays .. ")"
+	return sql_util.from_db(model.orm.db:query(query, values)[1])
 end
 
 -- Group the filtered plays once. Different plays of the same chart can win different skills.

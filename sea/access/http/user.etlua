@@ -48,7 +48,7 @@
 		local last_seen = page:formatLastSeen()
 		local last_seen_html = os.date("%d.%m.%Y", user.latest_activity)
 		local play_time = page:formatPlayTime()
-		local play_time_hours = page:formatPlayTimeHours()
+		local play_time_hours = page:formatPlayTimeHours(play_stats.play_time)
 		local can_update = page:canUpdate()
 		local discord_json = json.encode(user.discord or "")
 		local skillsets = page:getSkillsets(leaderboard, user.id)
@@ -180,7 +180,7 @@
 							</div>
 							<div>
 								<div class="profile-v2__stat-label">Play Count</div>
-								<div class="profile-v2__big-value"><%- zero_padded(user.chartplays_count, 5) %></div>
+								<div class="profile-v2__big-value"><%- zero_padded(play_stats.total_plays, 5) %></div>
 							</div>
 						</div>
 					</div>

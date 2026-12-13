@@ -136,6 +136,40 @@ function test.best_score_filter(t)
 end
 
 ---@param t testing.T
+function test.play_stats(t)
+	local ctx = create_test_ctx()
+	local lb = ctx.leaderboard
+	create_chartdiff(ctx, {hash = "1", duration = 180, rate = 1.5})
+	create_chartplay(ctx, {hash = "1", rate = 1.5})
+	create_chartplay(ctx, {hash = "1", rate = 1.5, submitted_at = 10})
+	create_chartplay(ctx, {hash = "1", rate = 1.5, compute_state = "invalid"})
+	create_chartplay(ctx, {hash = "1", rate = 1.5, user_id = 2})
+	create_chartplay(ctx, {hash = "2"})
+
+	lb.rate = 1.5
+	local stats = ctx.leaderboards:getPlayStats(lb, ctx.user.id)
+	t:eq(tostring(stats.total_plays), "2")
+	t:eq(stats.total_plays, 2)
+	t:eq(stats.play_time, 240)
+
+	ctx.leaderboards:updateLeaderboardUser(lb, ctx.user.id, true, 5)
+	local entry = assert(ctx.leaderboards:getLeaderboardUser(lb.id, ctx.user.id))
+	stats = ctx.leaderboards:getPlayStats(lb, ctx.user.id, entry)
+	t:eq(stats.total_plays, 1)
+	t:eq(stats.play_time, 120)
+
+	entry.play_time = nil
+	stats = ctx.leaderboards:getPlayStats(lb, ctx.user.id, entry)
+	t:eq(stats.total_plays, 2)
+	t:eq(stats.play_time, 240)
+
+	lb.rate = 2
+	stats = ctx.leaderboards:getPlayStats(lb, ctx.user.id)
+	t:eq(stats.total_plays, 0)
+	t:eq(stats.play_time, 0)
+end
+
+---@param t testing.T
 function test.recent_chartplays_only_valid(t)
 	local ctx = create_test_ctx()
 
@@ -829,6 +863,8 @@ function test.difftable_filter_multiple(t)
 		is_deleted = false,
 		change_index = 1,
 	})
+
+	t:eq(ctx.leaderboards:getPlayStats(ctx.leaderboard, ctx.user.id).total_plays, 1)
 
 	ctx.leaderboard.leaderboard_difftables = {{id = 1, leaderboard_id = 1, difftable_id = difftable_1.id}}
 	lb_update_select(ctx)

@@ -12,7 +12,7 @@ local ServerSqliteDatabase = class()
 
 ServerSqliteDatabase.path = "server-state/server.db"
 
-local user_version = 16
+local user_version = 17
 
 ---@param db rdb.SqliteDatabase
 function ServerSqliteDatabase:new(db)

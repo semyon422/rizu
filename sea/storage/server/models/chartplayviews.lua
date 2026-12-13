@@ -21,6 +21,7 @@ chartmetas.healths AS chartmeta_healths,
 chartmetas.inputmode AS chartmeta_inputmode,
 chartdiffs.inputmode AS chartdiff_inputmode,
 chartdiffs.notes_count,
+chartdiffs.duration AS chartdiff_duration,
 chartplays.*
 FROM chartplays
 LEFT JOIN chartmetas ON

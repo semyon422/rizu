@@ -221,6 +221,7 @@ CREATE TABLE IF NOT EXISTS `leaderboard_users` (
 	`rating_jacks` REAL,
 	`rating_technical` REAL,
 	`total_plays` INTEGER NOT NULL,
+	`play_time` REAL,
 	`ranked_plays` INTEGER NOT NULL,
 	`rank` INTEGER NOT NULL,
 	`updated_at` INTEGER NOT NULL,

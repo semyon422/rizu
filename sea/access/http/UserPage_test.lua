@@ -1,5 +1,4 @@
 local UserPage = require("sea.access.http.UserPage")
-local User = require("sea.access.User")
 local Leaderboard = require("sea.leaderboards.Leaderboard")
 local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 
@@ -240,20 +239,10 @@ end
 ---@param t testing.T
 function test.play_time_hours_floor_to_whole_hours(t)
 	local page = make_page({speed = 0, stamina = 0, jacks = 0, technical = 0})
-	local user = User()
-	user.play_time = 0
-	page.targetUser = user
-
-	t:eq(page:formatPlayTimeHours(), "0h")
-
-	user.play_time = 3599
-	t:eq(page:formatPlayTimeHours(), "0h")
-
-	user.play_time = 3600
-	t:eq(page:formatPlayTimeHours(), "1h")
-
-	user.play_time = 90061
-	t:eq(page:formatPlayTimeHours(), "25h")
+	t:eq(page:formatPlayTimeHours(0), "0h")
+	t:eq(page:formatPlayTimeHours(3599), "0h")
+	t:eq(page:formatPlayTimeHours(3600), "1h")
+	t:eq(page:formatPlayTimeHours(90061), "25h")
 end
 
 ---@param t testing.T

@@ -13,6 +13,7 @@ local erfunc = require("chart.scoring.erfunc")
 ---@field rating_jacks number?
 ---@field rating_technical number?
 ---@field total_plays integer
+---@field play_time number?
 ---@field ranked_plays integer
 ---@field rank integer
 ---@field updated_at integer

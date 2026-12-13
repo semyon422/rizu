@@ -92,6 +92,17 @@ end
 
 ---@param lb sea.Leaderboard
 ---@param user_id integer
+---@param entry sea.LeaderboardUser?
+---@return {total_plays: integer, play_time: number}
+function Leaderboards:getPlayStats(lb, user_id, entry)
+	if entry and entry.play_time then
+		return {total_plays = entry.total_plays, play_time = entry.play_time}
+	end
+	return self.leaderboards_repo:getPlayStats(lb, user_id)
+end
+
+---@param lb sea.Leaderboard
+---@param user_id integer
 ---@param limit integer plays per skillset
 ---@param time integer?
 ---@return sea.TotalRating.SkillValues[]
@@ -146,8 +157,10 @@ function Leaderboards:updateLeaderboardUser(lb, user_id, no_rank, time)
 			lb_user[skill.column] = total_rating[skill.column]
 		end
 	end
-	lb_user.total_plays = repo:getRankedChartplaysCount(lb, user_id, true, time)
-	lb_user.ranked_plays = repo:getRankedChartplaysCount(lb, user_id, false, time)
+	local stats = repo:getPlayStats(lb, user_id, time)
+	lb_user.total_plays = stats.total_plays
+	lb_user.play_time = stats.play_time
+	lb_user.ranked_plays = repo:getRankedChartplaysCount(lb, user_id, time)
 	lb_user.updated_at = time or os.time()
 
 	if not found then

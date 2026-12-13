@@ -137,9 +137,10 @@ function UserPage:formatPlayTime()
 	return ("%i hours"):format(hours)
 end
 
+---@param play_time number
 ---@return string
-function UserPage:formatPlayTimeHours()
-	return ("%dh"):format(math.floor(self.targetUser.play_time / 3600))
+function UserPage:formatPlayTimeHours(play_time)
+	return ("%dh"):format(math.floor(play_time / 3600))
 end
 
 ---@return string

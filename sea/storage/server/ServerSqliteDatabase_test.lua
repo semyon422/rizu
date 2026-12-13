@@ -13,6 +13,7 @@ local function create_db()
 end
 
 local function downgrade_to_15(server)
+	server.db:exec("ALTER TABLE leaderboard_users DROP COLUMN play_time")
 	for _, skill in ipairs({"speed", "stamina", "jacks", "technical"}) do
 		server.db:exec("DROP INDEX leaderboard_users_" .. skill .. "_idx")
 		server.db:exec("ALTER TABLE leaderboard_users DROP COLUMN rating_" .. skill)
@@ -80,7 +81,7 @@ end
 ---@param t testing.T
 function test.enum_round_trip_and_conditions(t)
 	local server = create_db()
-	t:eq(server.db:user_version(), 16)
+	t:eq(server.db:user_version(), 17)
 	for id, state in ipairs(ComputeState:list()) do
 		create_rows(server, id, state)
 		check_rows(t, server, id, state)
@@ -106,7 +107,7 @@ function test.version_11_mixed_states_migrate_without_changing_scores(t)
 	end
 	downgrade_to_11(server)
 	server:migrate()
-	t:eq(server.db:user_version(), 16)
+	t:eq(server.db:user_version(), 17)
 	for id, state in ipairs(states) do
 		check_rows(t, server, id, state)
 		local play = assert(server.models.chartplays:find({id = id}))
@@ -138,7 +139,7 @@ function test.missing_chartdiff_columns_are_restored(t)
 	downgrade_to_15(server)
 	server.db:user_version(14)
 	server:migrate()
-	t:eq(server.db:user_version(), 16)
+	t:eq(server.db:user_version(), 17)
 	local columns = {}
 	for _, column in ipairs(server.db:columns("chartdiffs")) do
 		columns[column] = true
@@ -150,7 +151,7 @@ function test.missing_chartdiff_columns_are_restored(t)
 	downgrade_to_15(server)
 	server.db:user_version(14)
 	server:migrate()
-	t:eq(server.db:user_version(), 16)
+	t:eq(server.db:user_version(), 17)
 	server:close()
 end
 
