@@ -138,6 +138,11 @@ function UserPage:formatPlayTime()
 end
 
 ---@return string
+function UserPage:formatPlayTimeHours()
+	return ("%dh"):format(math.floor(self.targetUser.play_time / 3600))
+end
+
+---@return string
 function UserPage:formatRole()
 	local time = os.time()
 
@@ -360,26 +365,6 @@ function UserPage:getTotalRating(lb, user_id)
 		total_rating:calcSkillsets(self:getSkillsetChartplays(lb, user_id))
 	end
 	return total_rating
-end
-
----@param lb sea.Leaderboard
----@param user_id integer
----@return string?
-function UserPage:getTopPlayRating(lb, user_id)
-	local best = self:getBestChartplays(lb, user_id)[1]
-
-	if not best then
-		return nil
-	end
-
-	---@type number
-	local rating = best[RatingCalc:column(lb.rating_calc)]
-
-	if lb.rating_calc == "pp" then
-		return tostring(math_util.round(rating, 1))
-	end
-
-	return ("%0.2f"):format(rating)
 end
 
 ---@alias sea.UserPage.DanRow { category: string, name: string, rate: number, level: number, time: number }}

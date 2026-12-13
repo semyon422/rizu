@@ -1,4 +1,5 @@
 local UserPage = require("sea.access.http.UserPage")
+local User = require("sea.access.User")
 local Leaderboard = require("sea.leaderboards.Leaderboard")
 local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 
@@ -225,17 +226,34 @@ function test.skillsets_shown_without_leaderboard_user(t)
 end
 
 ---@param t testing.T
-function test.total_rating_and_top_play_reuse_best_chartplays(t)
+function test.total_rating_reuses_best_chartplays(t)
 	local page, state = make_page({speed = 20, stamina = 10, jacks = 5, technical = 2.5})
 	local lb = assert(page.leaderboards:getLeaderboard(1))
 
 	local total_rating = page:getTotalRating(lb, 1)
 	-- 20 plays averaging rating 25 over avg_count 20.
 	t:aeq(total_rating.rating, 25, 0.000001)
-	t:eq(page:getTopPlayRating(lb, 1), "25.00")
 
-	-- Total rating and top play read the cached best plays.
 	t:eq(state.best_calls, 1)
+end
+
+---@param t testing.T
+function test.play_time_hours_floor_to_whole_hours(t)
+	local page = make_page({speed = 0, stamina = 0, jacks = 0, technical = 0})
+	local user = User()
+	user.play_time = 0
+	page.targetUser = user
+
+	t:eq(page:formatPlayTimeHours(), "0h")
+
+	user.play_time = 3599
+	t:eq(page:formatPlayTimeHours(), "0h")
+
+	user.play_time = 3600
+	t:eq(page:formatPlayTimeHours(), "1h")
+
+	user.play_time = 90061
+	t:eq(page:formatPlayTimeHours(), "25h")
 end
 
 ---@param t testing.T

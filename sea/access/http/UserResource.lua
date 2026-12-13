@@ -129,7 +129,6 @@ function UserResource:getUser(req, res, ctx)
 	ctx.leaderboards = self.leaderboards:getLeaderboards()
 	ctx.scores = page:getScores(ctx.leaderboard, user.id, ctx.query.scores)
 	ctx.total_rating = page:getTotalRating(ctx.leaderboard, user.id)
-	ctx.top_play_rating = page:getTopPlayRating(ctx.leaderboard, user.id)
 
 	ctx.meta_tags["title"] = ("%s's profile - %s"):format(ctx.user.name or "Unknown", brand.name)
 	ctx.meta_tags["og:type"] = "profile"

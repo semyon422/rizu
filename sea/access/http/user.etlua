@@ -48,6 +48,7 @@
 		local last_seen = page:formatLastSeen()
 		local last_seen_html = os.date("%d.%m.%Y", user.latest_activity)
 		local play_time = page:formatPlayTime()
+		local play_time_hours = page:formatPlayTimeHours()
 		local can_update = page:canUpdate()
 		local discord_json = json.encode(user.discord or "")
 		local skillsets = page:getSkillsets(leaderboard, user.id)
@@ -56,7 +57,6 @@
 		local rating_text = format.float4(rating_value)
 		local rating_unit = RatingCalc:postfix(leaderboard.rating_calc):upper()
 		local rank_value = leaderboard_user and leaderboard_user.rank or nil
-		local top_play_text = top_play_rating or "—"
 
 		local norm_accuracy_pct = 0
 
@@ -175,8 +175,8 @@
 
 						<div class="profile-v2__summary-right">
 							<div>
-								<div class="profile-v2__stat-label">Top Play</div>
-								<div class="profile-v2__big-value is-gold"><%= top_play_text %></div>
+								<div class="profile-v2__stat-label">Play Time</div>
+								<div class="profile-v2__big-value"><%= play_time_hours %></div>
 							</div>
 							<div>
 								<div class="profile-v2__stat-label">Play Count</div>
