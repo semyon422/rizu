@@ -198,6 +198,8 @@ return {
 	["settings.ui_volume"] = "UI volume",
 	["settings.scroll_speed_type"] = "Scroll speed type",
 	["settings.scroll_speed"] = "Scroll speed",
+	["settings.input_debounce"] = "Input debounce",
+	["settings.input_debounce_tip"] = "Ignore repeat presses of the same key within this time after an accepted press. Set to 0 to disable.",
 	["settings.auto_keysound"] = "Auto keysound",
 	["settings.continue_on_fail"] = "Continue on fail",
 	["settings.background_animations"] = "Background animations",

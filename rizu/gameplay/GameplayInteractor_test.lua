@@ -72,6 +72,41 @@ function test.paused_input_updates_binding(t)
 end
 
 ---@param t testing.T
+function test.debounce_filters_press_release_pairs_per_key(t)
+	local events = {}
+	local interactor = setmetatable({
+		game = {global_timer = {getTime = function() return 1 end}},
+		gameplay_session = {receive = function(_, event) table.insert(events, event) end},
+		gamemode = Gamemodes.mania,
+		input = ManiaInput({["4key"] = {
+			{{"a", "keyboard", 1}},
+			{{"s", "keyboard", 1}},
+		}}, "4key"),
+		input_debounce = 0.01,
+		next_press = {},
+		keys_down = {},
+	}, {__index = GameplayInteractor})
+	---@cast interactor rizu.GameplayInteractor
+
+	local function tap(key, time)
+		interactor:receive({name = "inputchanged", time = time, "keyboard", 1, key, true})
+		interactor:receive({name = "inputchanged", time = time + 0.001, "keyboard", 1, key, false})
+	end
+	tap("a", 0)
+	tap("a", 0.003)
+	tap("s", 0.005)
+	tap("a", 0.01)
+	t:eq(#events, 6)
+	t:eq(events[2].value, false)
+	t:eq(events[3].column, 2)
+	t:eq(events[5].column, 1)
+
+	interactor.input_debounce = 0
+	tap("a", 0.012)
+	t:eq(#events, 8)
+end
+
+---@param t testing.T
 function test.direct_engine_pause_preserves_long_note_and_binding(t)
 	local re = RhythmEngine()
 	local session = GameplaySession(re)

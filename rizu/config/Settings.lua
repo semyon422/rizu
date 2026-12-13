@@ -27,6 +27,7 @@ local keys = {
 		primary_tempo = "gameplay.primary_tempo",
 		last_mean_values = "gameplay.last_mean_values",
 		rating_hit_timing_window = "gameplay.rating_hit_timing_window",
+		input_debounce_ms = "gameplay.input_debounce_ms",
 		auto_key_sound = "gameplay.auto_key_sound",
 		swap_velocity_type = "gameplay.swap_velocity_type",
 		skin_resources_top_priority = "gameplay.skin_resources_top_priority",
@@ -266,6 +267,7 @@ function Settings.createConfig(filesystem)
 	config:setDefaultNumber(g.primary_tempo, 120, 60, 240, 1)
 	config:setDefaultNumber(g.last_mean_values, 10, 1, 100, 1) -- Should go to UI, also should be removed from score system
 	config:setDefaultNumber(g.rating_hit_timing_window, 0.032, 0, 0.2, 0.001) -- Not used anymore
+	config:setDefaultNumber(g.input_debounce_ms, 0, 0, 100, 1)
 	config:setDefaultBoolean(g.auto_key_sound, false)
 	config:setDefaultBoolean(g.swap_velocity_type, false)
 	config:setDefaultBoolean(g.skin_resources_top_priority, false)

@@ -230,6 +230,11 @@ function GameplayInteractor:load(autoplay)
 	game.offsetController:setRhythmEngine(game.rhythm_engine)
 	self:loadVolume()
 
+	self.input_debounce = game.settings:getNumber(Settings.keys.gameplay.input_debounce_ms) / 1000
+	---@type table<string, number>
+	self.next_press = {}
+	---@type table<string, boolean>
+	self.keys_down = {}
 	self.gameplay_session = GameplaySession(game.rhythm_engine)
 	self.input = gamemode:createInput(
 		game.configModel.configs.input,
@@ -519,14 +524,33 @@ function GameplayInteractor:changePlayState(state)
 	game.pauseModel:changePlayState(state)
 end
 
----@param event table
+---@param event {name: string, time?: number, [integer]: any}
 function GameplayInteractor:receive(event)
 	if self.complete or self.fail_stopped then return end
 	local virtual_event = self.input:transform(event)
-	if virtual_event then
-		local time = self.gamemode.deferred_input and event.time or self.game.global_timer:getTime()
-		self.gameplay_session:receive(virtual_event, time)
+	if not virtual_event then return end
+
+	local time = self.gamemode.deferred_input and event.time or self.game.global_timer:getTime()
+	if self.input_debounce and self.input_debounce > 0 then
+		-- Virtual IDs are reused as soon as a key is released.
+		---@type string?
+		local key
+		if event.name == "inputchanged" and event[1] == "keyboard" then
+			key = event[3]
+		elseif event.name == "keypressed" or event.name == "keyreleased" then
+			key = event[2] or event[1]
+		end
+		if key and virtual_event.value then
+			local now = event.time or time
+			if self.keys_down[key] or now < (self.next_press[key] or -math.huge) then return end
+			self.next_press[key] = now + self.input_debounce
+			self.keys_down[key] = true
+		elseif key then
+			if not self.keys_down[key] then return end
+			self.keys_down[key] = nil
+		end
 	end
+	self.gameplay_session:receive(virtual_event, time)
 end
 
 ---@param x number

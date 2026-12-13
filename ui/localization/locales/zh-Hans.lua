@@ -198,6 +198,8 @@ return {
 	["settings.ui_volume"] = "界面音量",
 	["settings.scroll_speed_type"] = "滚动速度类型",
 	["settings.scroll_speed"] = "滚动速度",
+	["settings.input_debounce"] = "按键防抖",
+	["settings.input_debounce_tip"] = "按键生效后，在此时间内忽略同一按键的重复按下。设为 0 可关闭。",
 	["settings.auto_keysound"] = "自动按键音",
 	["settings.continue_on_fail"] = "失败后继续",
 	["settings.background_animations"] = "背景动画",

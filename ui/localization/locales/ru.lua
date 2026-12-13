@@ -228,6 +228,8 @@ return {
 	["settings.time_pause_retry_tip"] = "Отпустите раньше, чтобы остаться на паузе. Ноль — мгновенный ретрай.",
 	["settings.time_seconds"] = "{value} с",
 	["settings.scroll_speed_tip"] = "Скорость движения нот.",
+	["settings.input_debounce"] = "Подавление дребезга клавиш",
+	["settings.input_debounce_tip"] = "Игнорировать повторные нажатия той же клавиши в течение этого времени после принятого нажатия. 0 — выключено.",
 	["settings.auto_keysound"] = "Автокейсаунд",
 	["settings.continue_on_fail"] = "Продолжать после провала",
 	["settings.auto_keysound_tip"] = "Автоматически играет кейсаунды.",

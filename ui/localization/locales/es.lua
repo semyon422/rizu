@@ -160,6 +160,8 @@ return {
 	["settings.ui_volume"] = "Volumen de la interfaz",
 	["settings.scroll_speed_type"] = "Tipo de velocidad de desplazamiento",
 	["settings.scroll_speed"] = "Velocidad de desplazamiento",
+	["settings.input_debounce"] = "Filtro de rebote del teclado",
+	["settings.input_debounce_tip"] = "Ignora las pulsaciones repetidas de la misma tecla durante este intervalo tras una pulsación aceptada. Usa 0 para desactivarlo.",
 	["settings.auto_keysound"] = "Sonido automático de teclas",
 	["settings.continue_on_fail"] = "Continuar al fallar",
 	["settings.background_animations"] = "Animaciones de fondo",
