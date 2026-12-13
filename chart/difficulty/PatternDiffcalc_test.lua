@@ -40,9 +40,9 @@ function test.classifies_patterns(t)
 end
 
 ---@param t testing.T
-function test.skillset_without_patterns_for_a_skillset_only_model(t)
-	-- The 14K model labels only skillsets: the skillset is stored, pattern columns stay nil.
-	local source = TestChartFactory():create("14key2scratch",
+function test.skillset_without_pattern_network(t)
+	-- 18K has no pattern network.
+	local source = TestChartFactory():create("18key2scratch",
 		chart(180, {{1}, {3}, {5}, {7}, {9}, {11}, {13}, {14}, {2}, {4}, {6}, {8}, {10}, {12}}))
 	local chartdiff = source.chartdiff
 	PatternDiffcalc:compute(DiffcalcContext(chartdiff, source.chart, 1))
@@ -61,12 +61,12 @@ function test.skillset_difficulties(t)
 	for _, name in ipairs(pattern_classifier.SKILLSETS) do
 		t:assert(difficulties[name] and difficulties[name] >= 0, name)
 	end
-	-- 5K borrows the 7K model, so it has them too; 3K has no model to borrow.
+	-- The shared model also covers key counts without pattern labels.
 	local borrowed = PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}, {4}, {5}}), "5key")
 	for _, name in ipairs(pattern_classifier.SKILLSETS) do
 		t:assert(borrowed[name] and borrowed[name] >= 0, "5key " .. name)
 	end
-	t:tdeq(PatternDiffcalc.skillsetDifficulties(chart(180, {{1}, {3}, {2}}), "3key"), {})
+	t:tdeq(PatternDiffcalc.skillsetDifficulties({}, "3key"), {})
 end
 
 ---@param t testing.T
@@ -74,7 +74,8 @@ function test.no_patterns_for_keymodes_without_a_model(t)
 	local source = TestChartFactory():create("3key", chart(180, {{1}, {3}, {2}}))
 	local chartdiff = source.chartdiff
 	DifficultyModel():compute(chartdiff, source.chart, 1)
-	t:eq(chartdiff.skillset, nil)
+	t:assert(chartdiff.skillset)
+	t:eq(chartdiff.pattern_1, nil)
 end
 
 ---@param t testing.T
@@ -85,7 +86,7 @@ function test.clears_stale_patterns_without_a_model(t)
 	chartdiff.pattern_2, chartdiff.pattern_share_2, chartdiff.pattern_bpm_2 = "jackhammer", 0.2, 150
 	PatternDiffcalc:compute(DiffcalcContext(chartdiff, source.chart, 1))
 
-	t:eq(chartdiff.skillset, nil)
+	t:assert(chartdiff.skillset)
 	t:eq(chartdiff.pattern_1, nil)
 	t:eq(chartdiff.pattern_share_1, nil)
 	t:eq(chartdiff.pattern_bpm_1, nil)
@@ -110,16 +111,11 @@ end
 
 ---@param t testing.T
 function test.every_model_label_has_a_pattern_id(t)
-	local is_skillset = {} ---@type {[string]: true}
-	for _, label in ipairs(pattern_classifier.SKILLSETS) do
-		is_skillset[label] = true
-	end
-	for _, name in ipairs({"chart.scoring.pattern_classifier_4k", "chart.scoring.pattern_classifier_7k"}) do
+	for _, keys in ipairs({4, 7, 10}) do
+		local name = "chart.scoring.pattern_classifier_" .. keys .. "k"
 		local model = require(name) --[[@as chart.scoring.pattern_classifier.Model]]
 		for _, label in ipairs(model.labels) do
-			if not is_skillset[label] then
-				t:ne(Pattern:encode_safe(label), nil, name .. " labels " .. label)
-			end
+			t:ne(Pattern:encode_safe(label), nil, name .. " labels " .. label)
 		end
 	end
 end

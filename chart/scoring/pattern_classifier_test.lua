@@ -76,23 +76,24 @@ function test.labels_7k(t)
 	expect(t, "7key", "chordjack", chart(140, {{1, 2, 5}, {2, 5, 6}, {1, 5, 7}, {2, 3, 5}}))
 end
 
-function test.reads_only_keymodes_with_a_model(t)
-	t:eq(pattern_classifier.canAnalyze("4key"), true)
-	t:eq(pattern_classifier.canAnalyze("5key"), true, "5K reads as 7K")
-	t:eq(pattern_classifier.canAnalyze("6key"), true, "6K reads as 7K")
-	t:eq(pattern_classifier.canAnalyze("7key"), true)
-	t:eq(pattern_classifier.canAnalyze("7key1scratch"), true)
-	t:eq(pattern_classifier.canAnalyze("8key"), true, "8K reads as 10K")
-	t:eq(pattern_classifier.canAnalyze("9key"), true, "9K reads as 10K")
-	t:eq(pattern_classifier.canAnalyze("10key"), true)
-	t:eq(pattern_classifier.canAnalyze("11key"), true, "11K reads as 14K")
-	t:eq(pattern_classifier.canAnalyze("12key"), true, "12K reads as 14K")
-	t:eq(pattern_classifier.canAnalyze("13key"), true, "13K reads as 14K")
-	t:eq(pattern_classifier.canAnalyze("14key"), true)
-	t:eq(pattern_classifier.canAnalyze("14key2scratch"), true, "14K+2S reads as 14K")
+function test.skill_windows(t)
+	for _, case in ipairs({{1, 0.25}, {4, 0.25}, {5, 0.7}, {7, 0.7}, {8, 2}, {10, 2}, {11, 4}, {36, 4}}) do
+		local keys, window = case[1], case[2]
+		local mode = keys .. "key"
+		t:eq(pattern_classifier.canAnalyze(mode), true)
+		local notes = {{time = 0, column = 1}, {time = window, column = keys}, {time = 50, column = 1}}
+		local sections, duration = pattern_classifier.analyzeSkills(notes, mode)
+		t:eq(duration, window)
+		t:eq(#sections, 3)
+		t:eq(sections[2].time, window)
+	end
 	t:eq(pattern_classifier.canAnalyze("1osu"), false)
-	t:eq(pattern_classifier.canAnalyze("3key"), false, "3K has no model to borrow")
-	t:eq(pattern_classifier.canAnalyze("15key"), false, "15K has no model to borrow")
+	t:eq(#pattern_classifier.analyzeSkills({{time = -2147483.648, column = 1}, {time = 23, column = 1}}, "4key"), 0)
+end
+
+function test.wide_chord(t)
+	local x = pattern_classifier.features({{time = 0, column = 1}, {time = 0, column = 33}}, 36, 0)
+	t:eq(x[6], 1, "columns 1 and 33 form a two-note chord")
 end
 
 -- A borrowed keymode reads exactly as its model keymode with the empty columns in the middle: the left hand at
@@ -119,11 +120,9 @@ function test.borrowed_keymodes_read_as_their_model(t)
 		for i, note in ipairs(notes) do
 			as_target[i] = {time = note.time, column = to_target(note.column)}
 		end
-		local a = assert(pattern_classifier.analyze(notes, source))
-		local b = assert(pattern_classifier.analyze(as_target, target))
-		t:eq(#a, #b, source)
-		t:tdeq(a[1].patterns, b[1].patterns, source)
-		t:tdeq(a[1].skillsets, b[1].skillsets, source)
+		local a = pattern_classifier.analyze(notes, source)
+		local b = pattern_classifier.analyze(as_target, target)
+		t:tdeq(a or {}, b or {}, source)
 	end
 end
 
@@ -153,15 +152,19 @@ function test.scratch_is_ignored(t)
 	local b = assert(pattern_classifier.analyze(with_scratch, "7key1scratch"))
 	t:eq(#b, #a)
 	t:tdeq(b[1].patterns, a[1].patterns)
-	t:tdeq(b[1].skillsets, a[1].skillsets)
+	t:tdeq(pattern_classifier.analyzeSkills(with_scratch, "7key1scratch"), (pattern_classifier.analyzeSkills(keys, "7key")))
 end
 
-function test.models_label_every_skillset(t)
+function test.separate_skillset_and_pattern_labels(t)
 	for _, inputmode in ipairs({"4key", "5key", "6key", "7key", "8key", "9key", "10key", "11key", "12key", "13key", "14key"}) do
-		local sections = assert(pattern_classifier.analyze(chart(180, {{1}, {3}, {2}, {4}}), inputmode))
+		local notes = chart(180, {{1}, {3}, {2}, {4}})
+		local sections = pattern_classifier.analyze(notes, inputmode)
+		local skills = pattern_classifier.analyzeSkills(notes, inputmode)
 		for _, name in ipairs(pattern_classifier.SKILLSETS) do
-			t:ne(sections[1].skillsets[name], nil, inputmode .. " " .. name)
-			t:eq(sections[1].patterns[name], nil, inputmode .. " " .. name .. " is not a pattern")
+			t:ne(skills[1].skillsets[name], nil, inputmode .. " " .. name)
+			if sections then
+				t:eq(sections[1].patterns[name], nil, inputmode .. " " .. name .. " is not a pattern")
+			end
 		end
 	end
 end

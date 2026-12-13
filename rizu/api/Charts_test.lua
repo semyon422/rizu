@@ -84,7 +84,7 @@ function test.selected_patterns(t)
 	charts:moveSet(1)
 	t:eq(charts:getSelectedPatterns(), nil, "nothing until the chart is analyzed")
 
-	-- A skillset-only model (14K) has a skillset but no patterns.
+	-- A chart can have a skillset without any named patterns.
 	library.database.models.chartdiffs:update({skillset = "speed"}, {id = 2})
 	local skillset_only = assert(charts:getSelectedPatterns())
 	t:eq(skillset_only.skillset, "speed")

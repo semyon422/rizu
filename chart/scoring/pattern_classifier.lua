@@ -3,7 +3,7 @@
 -- or on hand-made pattern examples, with their labels. The labels come with the model. 10K and 14K have no skillset
 -- teacher, so their models come only from hand-made examples. 5K and 6K read as 7K, 8K and 9K as 10K, and 11K-13K
 -- as 14K, with empty columns added in the middle (MODEL_KEYS below).
--- Every model labels the skillsets too (SKILLSETS), next to its patterns, so analyze returns them apart.
+-- Skillsets use a shared linear model trained by scripts.tune_skillsets on shorter sections.
 -- Separate from Rizu Difficulty: it says what is in a chart, not how hard it is.
 
 local InputMode = require("chart.core.InputMode")
@@ -17,13 +17,7 @@ pattern_classifier.HOP = 2.5 -- seconds between section starts
 -- millions of sections and keep the calculators busy for hours. Leave such charts unanalyzed.
 pattern_classifier.MAX_SPAN = 3600
 
--- Every model labels these, apart from its patterns: they say how hard the section is, not what is in it.
 pattern_classifier.SKILLSETS = {"speed", "stamina", "jacks", "technical"}
-
-local IS_SKILLSET = {} ---@type {[string]: true}
-for _, name in ipairs(pattern_classifier.SKILLSETS) do
-	IS_SKILLSET[name] = true
-end
 
 -- The model each key count reads through, by its key count: 5K and 6K as 7K, 8K and 9K as 10K, 11K-13K as 14K.
 -- shortcut: train a keymode's own model with `calc.tune_patterns` (`train` or `mine`) and point its entry at
@@ -125,14 +119,24 @@ for i, name in ipairs(pattern_classifier.FEATURES) do
 	feature_index[name] = i
 end
 
----Features of the notes starting in [start, start + WINDOW), in the order of FEATURES.
+---@param columns integer
+---@return number
+function pattern_classifier.skillWindow(columns)
+	if columns <= 4 then return 0.25 end
+	if columns <= 7 then return 0.7 end
+	if columns <= 10 then return 2 end
+	return 4
+end
+
+---Features of the notes starting in [start, start + window), in the order of FEATURES.
 ---@param notes {time: number, column: integer, end_time: number?}[] sorted by time
 ---@param columns integer
 ---@param start number
 ---@param first integer? an index at or before the section's first note, to skip the scan from the chart's start
+---@param window number?
 ---@return number[]
-function pattern_classifier.features(notes, columns, start, first)
-	local window = pattern_classifier.WINDOW
+function pattern_classifier.features(notes, columns, start, first, window)
+	window = window or pattern_classifier.WINDOW
 	local stop = start + window
 
 	---@type {time: number, mask: integer, size: integer, cols: integer[], head_hold: boolean}[]
@@ -153,7 +157,7 @@ function pattern_classifier.features(notes, columns, start, first)
 			row = {time = t, mask = 0, size = 0, cols = {}, head_hold = false}
 			table.insert(rows, row)
 		end
-		local bit_ = bit.lshift(1, note.column - 1)
+		local bit_ = bit.lshift(1ULL, note.column - 1)
 		if bit.band(row.mask, bit_) == 0 then
 			row.mask = bit.bor(row.mask, bit_)
 			row.size = row.size + 1
@@ -347,7 +351,7 @@ end
 
 ---@class chart.scoring.pattern_classifier.Model
 ---@field source "skillsets"|"examples"? what it was trained on: MSD/Prism skillsets or hand-made examples
----@field labels string[] its patterns and every skillset, see pattern_classifier.SKILLSETS
+---@field labels string[] outputs in layer order
 ---@field mean number[]
 ---@field std number[]
 ---@field layers {w: number[][], b: number[]}[]
@@ -381,7 +385,6 @@ end
 ---@field nps number
 ---@field bpm number? 1/4 rows at this BPM have the section's median row gap, the BPM players give a pattern; nil without rows
 ---@field patterns {[string]: number} the model's pattern scores, 0-1
----@field skillsets {[string]: number} its skillset scores, 0-1
 
 ---The notes without scratch columns, the rest renumbered: 7K+1 reads as 7K and 14K2S as 14K, scratches don't change
 ---the patterns.
@@ -448,23 +451,55 @@ local function padded_notes(notes, source, target)
 	return padded
 end
 
----Whether analyze reads the keymode: it has a model (its own or a larger keymode's), and the model's file is there.
 ---@param inputmode string
 ---@return boolean
 function pattern_classifier.canAnalyze(inputmode)
 	local _, columns = pattern_classifier.without_scratch({}, inputmode)
-	local keys = MODEL_KEYS[columns]
-	if not keys then
-		return false
+	return columns >= 1 and columns <= 36
+end
+
+---Start each window at the first unclassified row, skipping breaks.
+---@param notes {time: number, column: integer, end_time: number?}[]
+---@param columns integer
+---@param visit fun(start: number, features: number[])
+function pattern_classifier.skillFeatures(notes, columns, visit)
+	local window = pattern_classifier.skillWindow(columns)
+	local first = 1
+	while first <= #notes do
+		local start = notes[first].time
+		visit(start, pattern_classifier.features(notes, columns, start, first, window))
+		repeat
+			first = first + 1
+		until not notes[first] or notes[first].time >= start + window
 	end
-	local ok, err = pcall(require, model_name(keys))
-	if ok then
-		return true
+end
+
+---@class chart.scoring.pattern_classifier.SkillSection
+---@field time number
+---@field skillsets {[string]: number}
+
+---@param notes {time: number, column: integer, end_time: number?}[]
+---@param inputmode string
+---@return chart.scoring.pattern_classifier.SkillSection[]
+---@return number window
+function pattern_classifier.analyzeSkills(notes, inputmode)
+	local columns
+	notes, columns = pattern_classifier.without_scratch(notes, inputmode)
+	local window = pattern_classifier.skillWindow(columns)
+	local sections = {} ---@type chart.scoring.pattern_classifier.SkillSection[]
+	if columns < 1 or columns > 36 or #notes == 0 or notes[#notes].time - notes[1].time > pattern_classifier.MAX_SPAN then
+		return sections, window
 	end
-	if tostring(err):find("not found", 1, true) then
-		return false
-	end
-	error(err)
+	local model = require("chart.scoring.pattern_classifier_skills") --[[@as chart.scoring.pattern_classifier.Model]]
+	pattern_classifier.skillFeatures(notes, columns, function(start, x)
+		local y = forward(model, x)
+		local skillsets = {} ---@type {[string]: number}
+		for i, label in ipairs(model.labels) do
+			skillsets[label] = y[i]
+		end
+		table.insert(sections, {time = start, skillsets = skillsets})
+	end)
+	return sections, window
 end
 
 ---Sections of a chart with their pattern scores, or nil for keymodes without a model or one to borrow. Scratches
@@ -489,14 +524,6 @@ function pattern_classifier.analyze(notes, inputmode, step)
 		error(loaded)
 	end
 	local model = loaded --[[@as chart.scoring.pattern_classifier.Model]]
-	local labelled = {} ---@type {[string]: true}
-	for _, label in ipairs(model.labels) do
-		labelled[label] = true
-	end
-	for _, skillset in ipairs(pattern_classifier.SKILLSETS) do
-		assert(labelled[skillset], ("%s does not label the skillset %s"):format(name, skillset))
-	end
-
 	notes = padded_notes(notes, columns, keys)
 	local dt_p50, rows = feature_index.dt_p50, feature_index.rows
 	local sections = {}
@@ -507,17 +534,12 @@ function pattern_classifier.analyze(notes, inputmode, step)
 		end
 		local x = pattern_classifier.features(notes, keys, start, first)
 		local y = forward(model, x)
-		---@type {[string]: number}, {[string]: number}
-		local patterns, skillsets = {}, {}
+		local patterns = {} ---@type {[string]: number}
 		for i, label in ipairs(model.labels) do
-			if IS_SKILLSET[label] then
-				skillsets[label] = y[i]
-			else
-				patterns[label] = y[i]
-			end
+			patterns[label] = y[i]
 		end
 		local bpm = x[rows] >= 2 and 15000 / 2 ^ x[dt_p50] or nil -- dt_p50 is log2 of the gap in ms
-		table.insert(sections, {time = start, nps = x[2], bpm = bpm, patterns = patterns, skillsets = skillsets})
+		table.insert(sections, {time = start, nps = x[2], bpm = bpm, patterns = patterns})
 		if step then
 			step()
 		end

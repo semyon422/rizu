@@ -27,8 +27,7 @@ local DifficultyModel = require("chart.difficulty.DifficultyModel")
 ---@field share number fraction of the chart's sections it fits
 ---@field bpm number? median BPM of those sections
 
----The top skillset and the two most significant patterns of a chartdiff. Patterns is empty when the
----keymode's model labels only skillsets (14K).
+---The top skillset and up to two patterns. Keymodes without a pattern network still have a skillset.
 ---@class rizu.library.ChartPatterns
 ---@field skillset string
 ---@field patterns rizu.library.ChartPattern[] most significant first, at most two
