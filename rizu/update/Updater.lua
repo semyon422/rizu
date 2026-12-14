@@ -1,16 +1,26 @@
 local class = require("class")
 local json = require("json")
 
----@class rizu.Updater
----@operator call: rizu.Updater
+---@class rizu.update.Updater
+---@operator call: rizu.update.Updater
 local Updater = class()
 
----@param updater_io rizu.UpdaterIO
+---@param updater_io rizu.update.UpdaterIO
 function Updater:new(updater_io)
 	self.updater_io = updater_io
 end
 
 Updater.status = ""
+Updater.total = 0
+Updater.downloaded = 0
+Updater.skipped = false
+Updater.installing = false
+
+function Updater:skip()
+	if not self.installing then
+		self.skipped = true
+	end
+end
 
 ---@class rizu.UpdateFile
 ---@field path string
@@ -54,7 +64,6 @@ end
 ---@param client_filelist sphere.FilesConfig
 ---@return rizu.UpdateFile[] download
 ---@return rizu.UpdateFile[] remove
----@return rizu.UpdateFile[] found
 function Updater:getActionLists(server_filelist, client_filelist)
 	local filelist = self:mergeLists(server_filelist, client_filelist)
 
@@ -62,8 +71,6 @@ function Updater:getActionLists(server_filelist, client_filelist)
 	local download = {}
 	---@type rizu.UpdateFile[]
 	local remove = {}
-	---@type rizu.UpdateFile[]
-	local found = {}
 
 	for _, file in ipairs(filelist) do
 		if not file.hash then
@@ -72,13 +79,11 @@ function Updater:getActionLists(server_filelist, client_filelist)
 			local _hash = self.updater_io:crc32Async(file.path)
 			if _hash ~= file.hash then
 				table.insert(download, file)
-			else
-				table.insert(found, file)
 			end
 		end
 	end
 
-	return download, remove, found
+	return download, remove
 end
 
 ---@param status string
@@ -87,49 +92,88 @@ function Updater:setStatus(status)
 	print(status)
 end
 
+---@param files sphere.FilesConfig
+---@return boolean
+local function validFiles(files)
+	if type(files) ~= "table" or #files == 0 then return false end
+	for _, file in ipairs(files) do
+		if type(file) ~= "table" or type(file.hash) ~= "number" or type(file.url) ~= "string" then
+			return false
+		end
+		local path = file.path
+		if type(path) ~= "string" or path == "" or path:find("^/") or path:find("[:\\%c]")
+			or ("/" .. path .. "/"):find("/../", 1, true) then
+			return false
+		end
+	end
+	return true
+end
+
 ---@param update_url string
 ---@param client_filelist sphere.FilesConfig
+---@param pending string?
 ---@return boolean?
 ---@return sphere.FilesConfig?
-function Updater:updateFilesAsync(update_url, client_filelist)
+function Updater:updateFilesAsync(update_url, client_filelist, pending)
+	local io = self.updater_io
 	self:setStatus("Checking for updates...")
-
-	local response = self.updater_io:downloadAsync(update_url)
-	if not response then
-		self:setStatus("Can't download file list")
+	local response = pending or io:downloadAsync(update_url)
+	if type(response) ~= "string" then
+		self:setStatus("Could not download the update file list.")
 		return
 	end
 
-	local ok, server_filelist = pcall(json.decode, response)
-	if not ok then
-		self:setStatus("Can't decode json")
+	local ok, files = pcall(json.decode, response)
+	if not ok or not validFiles(files) then
+		self:setStatus("Invalid update file list.")
 		return
 	end
 
-	---@cast server_filelist sphere.FilesConfig
-	local download, remove, found = self:getActionLists(server_filelist, client_filelist)
-
-	for _, file in ipairs(found) do
-		self:setStatus("found: " .. file.path)
-	end
+	self:setStatus("Checking local files...")
+	local download, remove = self:getActionLists(files, client_filelist)
+	self.total = #download
+	if #download + #remove == 0 then return false end
 
 	for _, file in ipairs(download) do
-		self:setStatus("download: " .. file.path)
-		local ok, err = self.updater_io:downloadAsync(file.url, file.path)
-		if not ok then
-			self:setStatus(err)
+		self:setStatus(file.path)
+		local staged = "userdata/update/" .. file.path
+		if not pending then
+			local written, err = io:downloadAsync(file.url, staged)
+			if not written then
+				self:setStatus(err or ("Could not download " .. file.path))
+				return
+			end
+		end
+		if io:crc32Async(staged) ~= file.hash then
+			self:setStatus("Could not verify " .. file.path)
+			return
+		end
+		self.downloaded = self.downloaded + 1
+	end
+
+	if self.skipped then
+		if not pending and not io:savePendingAsync(response) then
+			self:setStatus("Could not save the pending update.")
+			return
+		end
+		return true, files
+	end
+
+	self.installing = true
+	for _, file in ipairs(download) do
+		self:setStatus("Installing " .. file.path)
+		if not io:installAsync("userdata/update/" .. file.path, file.path) then
+			self:setStatus("Could not install " .. file.path)
 			return
 		end
 	end
 	for _, file in ipairs(remove) do
-		self:setStatus("remove: " .. file.path)
-		self.updater_io:removeAsync(file.path)
+		if not io:removeAsync(file.path) then
+			self:setStatus("Could not remove " .. file.path)
+			return
+		end
 	end
-
-	local count = #download + #remove
-	self:setStatus("files updated: " .. count)
-
-	return count > 0, server_filelist
+	return true, files
 end
 
 return Updater

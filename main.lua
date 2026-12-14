@@ -212,15 +212,35 @@ thread.coro(function()
 		thread.waitAsync()
 		return love.event.quit("restart")
 	end
-	thread.stopThreads()
+	if not updateController.updater.skipped then
+		thread.stopThreads()
+	end
 
+	love.update = nil
 	local GameController = require("sphere.controllers.GameController")
-	game = GameController()
+	game = GameController(updateController.network)
 
 	game:load()
+
+	-- Keep pending DNS and filesystem callbacks alive while loading game packages on startup workers.
+	if updateController.updater.skipped then
+		local pool = thread.ThreadPool
+		for _, worker in pairs(pool.threads) do
+			worker:init(pool.initFunc, pool.initArgsFunc())
+		end
+	end
 
 	local loop = require("rizu.loop.Loop")
 	loop:init()
 	current_loop = loop:run()
 	loop:add(game)
+
+	if updateController.updater.skipped then
+		delay.wait(function() return updateController.finished end)
+	end
+	if updateController.ready and updateController.updater.skipped then
+		game.api.notifications:post("success", "update_ready", "Update downloaded", "Restart Rizu to install the update.")
+	elseif updateController.failed then
+		game.api.notifications:post("error", "update_failed", "Update failed", updateController.updater.status)
+	end
 end)()

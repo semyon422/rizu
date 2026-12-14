@@ -112,11 +112,12 @@ end
 ---@operator call: sphere.GameController
 local GameController = class()
 
-function GameController:new()
+---@param network rizu.NetworkService?
+function GameController:new(network)
 	self.fs = LoveFilesystem()
 
 	self.rhythm_engine = Gamemodes.mania:createEngine()
-	self.network = NetworkService()
+	self.network = network or NetworkService()
 	self.avatar_cache = AvatarCache(self.network)
 
 	self.packageManager = PackageManager(self.network)
