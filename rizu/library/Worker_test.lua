@@ -1,3 +1,5 @@
+local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
+local TotalRating = require("sea.leaderboards.TotalRating")
 local LinuxFilesystem = require("fs.LinuxFilesystem")
 local TestChartFactory = require("sea.chart.TestChartFactory")
 local Worker = require("rizu.library.Worker")
@@ -67,6 +69,40 @@ function test.total_ratings_average_each_skillset_over_its_best_plays(t)
 		pp = 300 + 200 * 0.95 + 150 * 0.95 ^ 2,
 		rizu = (36 / 20 + (60 / 20 + 50 / 20 + 50 / 20 + 50 / 20) / 4) / 2,
 	}, "overall and skillsets pick their own best passed play per chart")
+end
+
+---@param t testing.T
+function test.local_profile_by_played_inputmode(t)
+	local worker = Worker({} --[[@as any]], LinuxFilesystem(), ".", {} --[[@as time.ITimer]])
+	worker.db:load(":memory:")
+	local factory = TestChartFactory()
+	local models = worker.db.models
+	models.chartdiffs:create(factory:createChartdiff({hash = "a", rate = 2, duration = 120}))
+	models.chartdiffs:create(factory:createChartdiff({hash = "a", rate = 1, inputmode = "7key1scratch", duration = 120}))
+	models.chartplays:create(factory:createChartplay({
+		id = 1, hash = "a", rate = 2, rating_rizu = 30, accuracy = 0.015,
+		rating_speed = 20, rating_jacks = 10, rating_technical = 5,
+	}))
+	models.chartplays:create(factory:createChartplay({
+		id = 2, hash = "a", rate = 2, rating_rizu = 15, rating_stamina = 40,
+	}))
+	local fail = factory:createChartplay({id = 3, hash = "a", rate = 2, rating_rizu = 90, rating_speed = 100})
+	fail.pass = false
+	models.chartplays:create(fail)
+	models.chartplays:create(factory:createChartplay({id = 4, hash = "a", rate = 1, rating_rizu = 80}))
+	models.chartplays:create(factory:createChartplay({id = 5, hash = "a", rate = 2, user_id = 2, rating_rizu = 90}))
+
+	t:tdeq(worker:getLocalProfile("4key"), {
+		inputmode = "4key", play_count = 3, play_time = 180,
+		accuracy = LeaderboardUser.normalizeAccuracy((0.015 + 19 * TotalRating.start_accuracy) / 20),
+		rating = (30 / 20 + (1 + 2 + 0.5 + 0.25) / 4) / 2,
+		skills = {speed = 1, stamina = 2, jacks = 0.5, technical = 0.25},
+	})
+	t:eq(worker:getLocalProfile("7key1scratch").play_time, 120)
+	t:tdeq(worker:getLocalProfile("7key"), {
+		inputmode = "7key", play_count = 0, play_time = 0, rating = 0, accuracy = 0,
+		skills = {speed = 0, stamina = 0, jacks = 0, technical = 0},
+	})
 end
 
 return test

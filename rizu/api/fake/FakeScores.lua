@@ -64,6 +64,15 @@ function FakeScores:getGrade(score) return normalscore:getGrade(score.accuracy),
 ---There is no game to replay the score: `rizu.api.fake.FakeResult` shows the same play for every score.
 function FakeScores:getTotalRatings(f) f({pp = 4321.2, rizu = 1235.2}) end
 
+FakeScores.getLocalProfileModes = require("rizu.api.Scores").getLocalProfileModes
+
+function FakeScores:getLocalProfile(inputmode, f)
+	f({
+		inputmode = inputmode, rating = 32.87, accuracy = 0.9684, play_time = 534240, play_count = 4120,
+		skills = {speed = 34.82, stamina = 31.40, jacks = 29.15, technical = 36.10},
+	}, nil)
+end
+
 FakeScores.session_start = os.time()
 function FakeScores:getSessionStart() return self.session_start end
 function FakeScores:getSessionStats(f) f({plays = 6, firsts = 2, best_rating = 24.12, best_pp = 312.4}) end

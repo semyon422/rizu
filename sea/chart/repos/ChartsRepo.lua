@@ -353,9 +353,13 @@ end
 ---@param user_id integer
 ---@param rating_column "rating"|"rating_pp"|"rating_rizu"|"rating_speed"|"rating_stamina"|"rating_jacks"|"rating_technical"
 ---@param limit integer
+---@param inputmode string? Local mania profile, after modifiers.
 ---@return sea.Chartplay[]
-function ChartsRepo:getBestChartplaysByRating(user_id, rating_column, limit)
-	return self.models.chartplays:select({
+function ChartsRepo:getBestChartplaysByRating(user_id, rating_column, limit, inputmode)
+	local model = inputmode and self.models.chartplays_list or self.models.chartplays
+	return model:select({
+		mode = inputmode and "mania",
+		chartdiff_inputmode = inputmode,
 		user_id = assert(user_id),
 		pass = true,
 	}, {

@@ -546,6 +546,12 @@ function Library:getTotalRatingsAsync()
 	return self.reader and self.reader:getTotalRatings()
 end
 
+---@param inputmode string
+---@return rizu.api.Scores.LocalProfile?
+function Library:getLocalProfileAsync(inputmode)
+	return self.reader and self.reader:getLocalProfile(inputmode)
+end
+
 ---See rizu.library.Worker:getSessionStats(). Nil before the library is loaded.
 ---@param since integer Unix time
 ---@return rizu.api.Scores.SessionStats?

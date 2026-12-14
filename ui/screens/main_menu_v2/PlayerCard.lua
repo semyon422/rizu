@@ -5,6 +5,7 @@ local Colors = require("ui.Colors")
 local Resources = require("ui.Resources")
 local Label = require("ui.views.Label")
 local AvatarShader = require("ui.views.AvatarShader")
+local Sounds = require("ui.Sounds")
 local MainMenuButton = require("ui.screens.main_menu.MainMenuButton")
 
 local lg = love.graphics
@@ -16,7 +17,7 @@ local PP_COLOR = {0xF5 / 255, 0xC8 / 255, 0x42 / 255, 1}
 local DIVIDER_COLOR = {0xF2 / 255, 0xF2 / 255, 1, 0.25}
 
 ---Top left of the main menu: round avatar and name, or Register and Login when connected but
----not logged in, then the local Rizu rating and PP.
+---not logged in, then the local Rizu rating and PP. Clicking the card opens the local profile.
 ---@class ui.screens.main_menu_v2.PlayerCard : gui.layout.FlowContainer
 ---@operator call: ui.screens.main_menu_v2.PlayerCard
 ---@field ui ui.UserInterface
@@ -29,12 +30,16 @@ local DIVIDER_COLOR = {0xF2 / 255, 0xF2 / 255, 1, 0.25}
 ---@field pp_column gui.layout.FlowContainer
 ---@field avatar_shader love.Shader?
 ---@field unsubscribe fun()?
+---@field on_click fun()?
 local PlayerCard = FlowContainer + {}
 
 ---@param ui ui.UserInterface
-function PlayerCard:new(ui)
+---@param on_click fun()? Called when the card itself is clicked, outside its buttons
+function PlayerCard:new(ui, on_click)
 	FlowContainer.new(self, {direction = "row", gap = 18, align = 0.5})
 	self.ui = ui
+	self.on_click = on_click
+	self.handles_mouse_input = on_click ~= nil
 
 	local localization = ui.localization
 	self.profile = self:add(FlowContainer({direction = "row", gap = 18, align = 0.5}))
@@ -114,6 +119,18 @@ function PlayerCard:updateAccount()
 	self.name:setText(online:getUsername() or self.ui.localization:get("song_select.username"))
 	self.profile:fitContent()
 	self:fitContent()
+end
+
+---@param e gui.HoverEvent
+function PlayerCard:onHover(e)
+	Sounds.play("hover")
+end
+
+---@param e gui.MouseClickEvent
+function PlayerCard:onMouseClick(e)
+	if e.button ~= 1 or not self.on_click then return end
+	self.on_click()
+	return true
 end
 
 function PlayerCard:drawAvatar()

@@ -19,6 +19,7 @@ LEFT JOIN chartdiffs ON
 chartplays.hash = chartdiffs.hash AND
 chartplays.`index` = chartdiffs.`index` AND
 chartplays.modifiers = chartdiffs.modifiers AND
+chartplays.mode = chartdiffs.mode AND
 chartplays.rate = chartdiffs.rate
 LEFT JOIN chartmetas ON
 chartplays.hash = chartmetas.hash AND

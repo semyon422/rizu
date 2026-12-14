@@ -16,6 +16,7 @@ local MusicStrip = require("ui.screens.main_menu_v2.MusicStrip")
 local StatusLine = require("ui.screens.main_menu_v2.StatusLine")
 local PresenceButton = require("ui.screens.main_menu_v2.PresenceButton")
 local ChatBox = require("ui.screens.main_menu_v2.ChatBox")
+local LocalProfile = require("ui.screens.main_menu_v2.LocalProfile")
 local Scrim = require("ui.screens.song_select_v2.Scrim")
 local View = require("gui.View")
 local FlowContainer = require("gui.layout.FlowContainer")
@@ -55,6 +56,9 @@ local TOP_SCRIM = {{0, 0.85}, {0.1, 0.7}, {0.24, 0}, {1, 0}}
 ---@field background_layers ui.screens.main_menu_v2.BackgroundLayers
 ---@field background_panel ui.screens.main_menu_v2.BackgroundPanel
 ---@field content gui.ShadowCompositeView
+---@field menu_view gui.View The main menu content, hidden while the profile is shown
+---@field profile_view ui.screens.main_menu_v2.LocalProfile
+---@field showing_profile boolean
 ---@field parts {view: gui.View, x: number, y: number, delay: number}[] Content that slides in from its edge
 ---@field play_button ui.screens.main_menu_v2.PlayButton
 ---@field top_bar gui.layout.FlowContainer
@@ -89,7 +93,12 @@ function MainMenuV2:new(ui)
 	self.content = self.root:add(ShadowCompositeView({blur = 6, opacity = 0.85}))
 	self.content:anchorFill(0, 0, 0, 0)
 
-	self.play_button = self.content:add(PlayButton(ui.localization:get("main_menu.play"):upper(), function()
+	-- Two content views over the same background: the menu and the local profile. Only one is
+	-- visible at a time, switched by clicking the player card (and back from the profile header).
+	self.menu_view = self.content:add(View()):anchorFill(0, 0, 0, 0)
+	self.showing_profile = false
+
+	self.play_button = self.menu_view:add(PlayButton(ui.localization:get("main_menu.play"):upper(), function()
 		self:play()
 	end, function()
 		return ui.api.media:getBeat()
@@ -100,14 +109,22 @@ function MainMenuV2:new(ui)
 	self.play_button:setSize(PLAY_WIDTH, PLAY_HEIGHT):setAlignment(1, 1):addPosition(-EDGE, -BOTTOM)
 	self:createColumn()
 	self:createTopBar()
-	self.player_card = self.content:add(PlayerCard(ui))
+	self.player_card = self.menu_view:add(PlayerCard(ui, function()
+		self:setShowingProfile(true)
+	end))
 	self.player_card:setAlignment(0, 0):addPosition(EDGE, EDGE)
-	self.music_strip = self.content:add(MusicStrip(ui))
+	self.music_strip = self.menu_view:add(MusicStrip(ui))
 	self.music_strip:setAlignment(0, 1):addPosition(EDGE, -BOTTOM)
-	self.chat_box = self.content:add(ChatBox(ui.api.online, ui.api.notifications, ui.localization))
+	self.chat_box = self.menu_view:add(ChatBox(ui.api.online, ui.api.notifications, ui.localization))
 	self.chat_box:setSize(MusicStrip.WIDTH, 300):setAlignment(0, 1):addPosition(EDGE, -BOTTOM - 140)
-	self.status_line = self.content:add(StatusLine(ui))
+	self.status_line = self.menu_view:add(StatusLine(ui))
 	self.status_line:setSize(0, StatusLine.HEIGHT):setAlignment(0, 1):fillWidth(0, 0)
+
+	self.profile_view = self.content:add(LocalProfile(ui, function()
+		self:setShowingProfile(false)
+	end))
+	self.profile_view:anchorFill(0, 0, 0, 0)
+	self.profile_view:setVisible(false):setEnabled(false)
 
 	-- Over the content, but outside its shadow pass.
 	self.background_panel = self.root:add(BackgroundPanel(self.background_layers, ui.localization, ui.api.notifications))
@@ -136,7 +153,7 @@ end
 ---@private
 function MainMenuV2:createTopBar()
 	local ui = self.ui
-	local bar = self.content:add(FlowContainer({direction = "row", gap = 4, align = 0.5}))
+	local bar = self.menu_view:add(FlowContainer({direction = "row", gap = 4, align = 0.5}))
 	self.top_bar = bar
 	-- The bar is aligned by its right edge, so it refits when the count or the clock changes width.
 	self.presence = bar:add(PresenceButton(ui, function() bar:fitContent() end))
@@ -186,7 +203,7 @@ function MainMenuV2:createColumn()
 	local ui = self.ui
 	local localization = ui.localization
 	local sprites = Resources.sprites
-	local buttons = self.content:add(FlowContainer({direction = "column", gap = BUTTON_GAP}))
+	local buttons = self.menu_view:add(FlowContainer({direction = "column", gap = BUTTON_GAP}))
 	self.buttons = buttons
 	---@param key string
 	---@param icon gui.Sprite
@@ -215,11 +232,39 @@ function MainMenuV2:createColumn()
 	buttons:setAlignment(1, 1):addPosition(-EDGE, buttons_bottom)
 
 	local _, buttons_height = buttons:getAuthoredSize() -- height is only resolved by the layout pass
-	self.session_panel = self.content:add(SessionPanel(ui))
+	self.session_panel = self.menu_view:add(SessionPanel(ui))
 	self.session_panel:setAlignment(1, 1):addPosition(-EDGE, buttons_bottom - buttons_height - COLUMN_GAP)
 end
 
+---@param showing boolean
+function MainMenuV2:setShowingProfile(showing)
+	if self.showing_profile == showing then return end
+	self.showing_profile = showing
+	Sounds.play("click")
+	---@type gui.View
+	local shown = self.profile_view
+	---@type gui.View
+	local hidden = self.menu_view
+	if not showing then
+		if self.profile_view.visible then
+			self.profile_view:clearTransforms():setOffset(0, 0):setOpacity(1)
+		end
+		shown, hidden = self.menu_view, self.profile_view
+	end
+	hidden:clearTransforms():setVisible(false):setEnabled(false)
+	shown:setVisible(true):setEnabled(true)
+	if showing then
+		self.profile_view:refresh()
+	end
+	shown:clearTransforms():setOffset(0, 16):setOpacity(0)
+	shown:moveTo(0, 0, 0.35, "OutQuint"):fadeIn(0.3, "OutCubic")
+end
+
 function MainMenuV2:enter()
+	-- Back to the menu content, whatever was showing when the screen was left.
+	self.showing_profile = false
+	self.profile_view:clearTransforms():setOffset(0, 0):setOpacity(1):setVisible(false):setEnabled(false)
+	self.menu_view:clearTransforms():setOffset(0, 0):setOpacity(1):setVisible(true):setEnabled(true)
 	-- Screens are loaded once, so a play made since the last visit is fetched here.
 	self.player_card:refreshRatings()
 	self.session_panel:refresh()
@@ -243,6 +288,9 @@ function MainMenuV2:exit()
 	self.ui.api.media:setPreviewModes("chart", "loop")
 	self.background_panel:close()
 	self.root:fadeOut(0.3, "OutCubic")
+	if self.profile_view.visible then
+		self.profile_view:clearTransforms():fadeOut(0.25, "OutCubic")
+	end
 	for _, part in ipairs(self.parts) do
 		part.view:clearTransforms():moveTo(part.x * 0.5, part.y * 0.5, 0.25, "InQuad"):fadeOut(0.25, "OutCubic")
 	end
@@ -252,6 +300,12 @@ end
 ---@param inputs gui.Inputs
 function MainMenuV2:onHandleInputs(inputs)
 	if self.background_panel.is_open or self.chat_box.input.focused then return end
+	if self.showing_profile then
+		if inputs:consumeActionJustPressed(UiActions.cancel) then
+			self:setShowingProfile(false)
+		end
+		return
+	end
 	if inputs:consumeActionJustPressed(UiActions.accept) then
 		self:play()
 	end

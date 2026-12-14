@@ -119,6 +119,28 @@ function test.normalscore_without_rescoring(t)
 end
 
 ---@param t testing.T
+function test.local_profile(t)
+	local scores, selector = createScores()
+	selector.library = {
+		getLocalProfileAsync = function(_, inputmode)
+			return {inputmode = inputmode}
+		end,
+	}
+	local profile, err
+	local function receive(result, message)
+		profile, err = result, message
+	end
+	scores:getLocalProfile(scores:getLocalProfileModes()[5], receive)
+	t:tdeq(profile, {inputmode = "7key1scratch"})
+	t:eq(err, nil)
+
+	selector.library.getLocalProfileAsync = function() error("read failed", 0) end
+	scores:getLocalProfile("4key", receive)
+	t:eq(profile, nil)
+	t:eq(err, "read failed")
+end
+
+---@param t testing.T
 function test.session_stats(t)
 	local scores, selector = createScores()
 	local since ---@type integer?

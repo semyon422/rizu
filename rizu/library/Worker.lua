@@ -4,6 +4,7 @@ local Database = require("rizu.library.Database")
 local ChartviewsRepo = require("rizu.library.repos.ChartviewsRepo")
 local ChartsRepo = require("sea.chart.repos.ChartsRepo")
 local ChartplayHitsRepo = require("rizu.library.repos.ChartplayHitsRepo")
+local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 local TotalRating = require("sea.leaderboards.TotalRating")
 local RemoteCatalogLoader = require("rizu.library.RemoteCatalogLoader")
 
@@ -168,22 +169,55 @@ end
 ---The local player's Rizu rating uses the same overall and per-skillset top 20s as the leaderboard.
 ---shortcut: plays the last recompute could not play again (chart or replay gone) keep the ratings
 ---of their time, add a per-play compute version if they must be left out.
----@return {pp: number, rizu: number}
-function Worker:getTotalRatings()
-	local repo = ChartsRepo(self.db.models)
+---@param repo sea.ChartsRepo
+---@param inputmode string?
+---@return sea.TotalRating
+local function getRizuRating(repo, inputmode)
 	local rizu = TotalRating()
 	---@type sea.Chartplay[]
 	local skillset_plays = {}
 	for _, skill in ipairs(TotalRating.skills) do
-		for _, cp in ipairs(repo:getBestChartplaysByRating(1, skill.column, TotalRating.avg_count)) do
+		for _, cp in ipairs(repo:getBestChartplaysByRating(1, skill.column, TotalRating.avg_count, inputmode)) do
 			table.insert(skillset_plays, cp)
 		end
 	end
-	local overall = repo:getBestChartplaysByRating(1, "rating_rizu", TotalRating.avg_count)
-	rizu:calcSkillsets(skillset_plays --[[@as sea.Chartplayview[] ]], overall --[[@as sea.Chartplayview[] ]])
+	local overall = repo:getBestChartplaysByRating(1, "rating_rizu", TotalRating.avg_count, inputmode)
+	if #overall > 0 then
+		rizu:calc(overall --[[@as sea.Chartplayview[] ]], skillset_plays)
+	end
+	return rizu
+end
+
+---@return {pp: number, rizu: number}
+function Worker:getTotalRatings()
+	local repo = ChartsRepo(self.db.models)
+	local rizu = getRizuRating(repo)
 	local pp = TotalRating()
 	pp:calc(repo:getBestChartplaysByRating(1, "rating_pp", 100) --[[@as sea.Chartplayview[] ]])
 	return {pp = pp.rating_pp, rizu = rizu.rating_rizu}
+end
+
+---@param inputmode string
+---@return rizu.api.Scores.LocalProfile
+function Worker:getLocalProfile(inputmode)
+	local models = self.db.models
+	local rating = getRizuRating(ChartsRepo(models), inputmode)
+	local stats = models.chartplays_list:select({
+		user_id = 1, mode = "mania", chartdiff_inputmode = inputmode,
+	}, {
+		columns = {"COUNT(*) AS play_count", "COALESCE(SUM(1000.0 * duration / rate), 0) AS play_time"},
+	})[1]
+	return {
+		inputmode = inputmode,
+		rating = rating.rating_rizu,
+		accuracy = rating.accuracy > 0 and LeaderboardUser.normalizeAccuracy(rating.accuracy) or 0,
+		play_count = stats.play_count,
+		play_time = stats.play_time,
+		skills = {
+			speed = rating.rating_speed, stamina = rating.rating_stamina,
+			jacks = rating.rating_jacks, technical = rating.rating_technical,
+		},
+	}
 end
 
 ---The local player's plays since a time: how many, the best ratings of the passed ones (nil before the first

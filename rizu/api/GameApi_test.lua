@@ -4,6 +4,8 @@ local Result = require("rizu.api.Result")
 local Gameplay = require("rizu.api.Gameplay")
 local Input = require("rizu.api.Input")
 local Skins = require("rizu.api.Skins")
+local OnlineWrapper = require("rizu.online.OnlineWrapper")
+local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 local OnlineClient = require("rizu.online.OnlineClient")
 local MultiplayerClient = require("sea.multi.MultiplayerClient")
 local ChatClient = require("sea.chat.ChatClient")
@@ -15,6 +17,61 @@ local Settings = require("rizu.config.Settings")
 local FakeFilesystem = require("fs.FakeFilesystem")
 
 local test = {}
+
+---@param t testing.T
+function test.online_leaderboard_stats(t)
+	local client = OnlineClient()
+	local boards = {{id = 7, name = "4K", mode = "mania", rating_calc = "rizu"}}
+	local pending = {}
+	local wrapper = OnlineWrapper(client, {leaderboards = {
+		getLeaderboards = function() return boards end,
+		getUserLeaderboardUsers = function()
+			pending[#pending + 1] = coroutine.running()
+			return coroutine.yield()
+		end,
+	}} --[[@as any]])
+	local online = Online({
+		online_client = client, multiplayer_client = MultiplayerClient(), chat_client = ChatClient(), onlineModel = {},
+	} --[[@as any]])
+	local changes, failure = 0, nil
+	online:on("leaderboards_changed", function(err)
+		changes = changes + 1
+		failure = err
+	end)
+	client:setConnected(true)
+	wrapper:updateLeaderboards()
+	t:tdeq(online:getLeaderboards(), boards)
+	t:eq(changes, 1)
+	t:eq(#pending, 0)
+	client:setUser({id = 12} --[[@as any]])
+	local entries = {{
+		user_id = 12, leaderboard_id = 7, rank = 5, total_rating = 30, total_accuracy = 0.015,
+		total_plays = 70, play_time = 8000, rating_speed = 31, rating_stamina = 29,
+		rating_jacks = 27, rating_technical = 33,
+	}}
+	t:eq(online:getLeaderboardStats(7), nil)
+	assert(coroutine.resume(pending[1], entries))
+	t:eq(changes, 2)
+	t:tdeq(online:getLeaderboardStats(7), {
+		leaderboard_id = 7, rank = 5, rating = 30, accuracy = LeaderboardUser.normalizeAccuracy(0.015),
+		play_count = 70, play_time = 8000, skills = {speed = 31, stamina = 29, jacks = 27, technical = 33},
+	})
+	t:eq(online:getLeaderboardStats(8), nil)
+	client:chartplaySubmissionCompleted(42)
+	client:setUser({id = 13} --[[@as any]])
+	t:eq(online:getLeaderboardStats(7), nil)
+	assert(coroutine.resume(pending[3], {{user_id = 13, leaderboard_id = 7, total_rating = 10, total_accuracy = 0.02}}))
+	assert(coroutine.resume(pending[2], entries))
+	t:eq(assert(online:getLeaderboardStats(7)).rating, 10, "ignore a previous account's late reply")
+	t:eq(assert(online:getLeaderboardStats(7)).skills, nil)
+	client:chartplaySubmissionCompleted(43)
+	assert(coroutine.resume(pending[4], nil, "unavailable"))
+	t:eq(failure, "unavailable")
+	t:eq(assert(online:getLeaderboardStats(7)).rating, 10)
+	client:setConnected(false)
+	t:tdeq(online:getLeaderboards(), {})
+	t:eq(online:getLeaderboardStats(7), nil)
+end
 
 ---@param t testing.T
 function test.online(t)

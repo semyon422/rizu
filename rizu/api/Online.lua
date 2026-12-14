@@ -1,3 +1,4 @@
+local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 local Events = require("rizu.api.Events")
 local icc_co = require("icc.co")
 
@@ -14,6 +15,7 @@ The player's account and the connection to the server.
 ---| "account_changed" # The player logged in or out, or the connection went up or down. No arguments.
 ---| "online_count_changed" # getOnlineCount() has a new answer. No arguments.
 ---| "online_players_changed" # getOnlinePlayers() has a new answer. No arguments.
+---| "leaderboards_changed" # The list or personal stats refreshed. Optional error string on failure.
 ---| "recent_scores_changed" # getRecentScores() has a new answer. No arguments.
 ---| "chat_message" # A message arrived in the chat. Arguments: sea.chat.ChatMessage.
 ---| "player_joined" # Another player came online while the game was connected. Arguments: rizu.api.Online.Player.
@@ -24,6 +26,21 @@ The player's account and the connection to the server.
 ---@field role "admin"|"donator"? admin also means the owner
 ---@field chartplays_count integer
 ---@field play_time number seconds
+
+---@class rizu.api.Online.Leaderboard
+---@field id integer
+---@field name string
+---@field mode sea.Gamemode
+---@field rating_calc sea.RatingCalc
+
+---@class rizu.api.Online.LeaderboardStats
+---@field leaderboard_id integer
+---@field rank integer
+---@field rating number In the leaderboard's rating system.
+---@field accuracy number Normalized, 0..1.
+---@field play_count integer
+---@field play_time number? Seconds, absent on older entries.
+---@field skills sea.access.UserProfile.Skills? When the server has all four ratings.
 
 ---@class rizu.api.Online.RecentScore
 ---@field player_name string
@@ -111,6 +128,8 @@ function Online:new(game)
 	client:onChanged(function(event)
 		if event.type == "online_count_changed" then
 			self:emit("online_count_changed")
+		elseif event.type == "leaderboards_changed" then
+			self:emit("leaderboards_changed", event.error)
 		elseif event.type == "recent_scores_changed" then
 			self:emit("recent_scores_changed")
 		elseif event.type == "connection_changed" then
@@ -183,6 +202,43 @@ function Online:getOnlinePlayers()
 	table.sort(users, function(a, b) return (arrivals[a.name] or 0) > (arrivals[b.name] or 0) end)
 	for i, user in ipairs(users) do players[i] = toPlayer(user) end
 	return players
+end
+
+---Server order. Empty while offline or loading.
+---@return rizu.api.Online.Leaderboard[]
+function Online:getLeaderboards()
+	local boards = {} ---@type rizu.api.Online.Leaderboard[]
+	if not self:isConnected() then return boards end
+	for i, lb in ipairs(self.client.leaderboards) do
+		boards[i] = {id = lb.id, name = lb.name, mode = lb.mode, rating_calc = lb.rating_calc}
+	end
+	return boards
+end
+
+---Cached after login and score submissions. Listen for leaderboards_changed and account_changed.
+---@param leaderboard_id integer
+---@return rizu.api.Online.LeaderboardStats? stats Nil while offline, loading or without an entry.
+function Online:getLeaderboardStats(leaderboard_id)
+	local user = self.client:getUser()
+	if not (self:isConnected() and user and user.id) then return end
+	local entry = self.client:getLeaderboardUser(leaderboard_id)
+	if not entry or entry.user_id ~= user.id then return end
+	local skills
+	if entry.rating_speed and entry.rating_stamina and entry.rating_jacks and entry.rating_technical then
+		skills = {
+			speed = entry.rating_speed, stamina = entry.rating_stamina,
+			jacks = entry.rating_jacks, technical = entry.rating_technical,
+		}
+	end
+	return {
+		leaderboard_id = leaderboard_id,
+		rank = entry.rank,
+		rating = entry.total_rating,
+		accuracy = LeaderboardUser.normalizeAccuracy(entry.total_accuracy),
+		play_count = entry.total_plays,
+		play_time = entry.play_time,
+		skills = skills,
+	}
 end
 
 ---@return rizu.api.Online.RecentScore[] scores The newest scores submitted by any player, newest first. Empty while offline.

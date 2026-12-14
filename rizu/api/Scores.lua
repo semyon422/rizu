@@ -34,6 +34,14 @@ The list follows the selected chart by itself.
 ---@field user_avatar string? Online scores only. A url for `ui.api.online:getAvatar()`.
 ---@field rescored_accuracy number? Internal, use `rizu.api.Scores:getAccuracy()`.
 
+---@class rizu.api.Scores.LocalProfile
+---@field inputmode string After modifiers.
+---@field rating number Rizu rating.
+---@field accuracy number Normalized, 0..1. Zero without a pass.
+---@field play_time number Seconds at the rates played.
+---@field play_count integer Includes failed plays.
+---@field skills sea.access.UserProfile.Skills
+
 ---@class rizu.api.Scores.SessionStats
 ---@field plays integer
 ---@field firsts integer Charts where one of the plays is #1 of the local leaderboard.
@@ -151,6 +159,29 @@ function Scores:getTotalRatings(f)
 			print("failed to get total ratings:", totals)
 		end
 		f(ok and totals or nil)
+	end)()
+end
+
+---Input modes in local profile picker order.
+---@return string[]
+function Scores:getLocalProfileModes()
+	return {
+		"4key", "5key", "6key", "7key", "7key1scratch", "8key",
+		"9key", "10key", "12key", "14key", "14key2scratch",
+	}
+end
+
+---Reads the local mania profile in the background. Nil before the library loads or on error.
+---@param inputmode string e.g. "4key"
+---@param f fun(profile: rizu.api.Scores.LocalProfile?, err: string?)
+function Scores:getLocalProfile(inputmode, f)
+	thread.coro(function()
+		local library = self.selector.library
+		local ok, profile = pcall(library.getLocalProfileAsync, library, inputmode)
+		if not ok then
+			return f(nil, tostring(profile))
+		end
+		f(profile, nil)
 	end)()
 end
 

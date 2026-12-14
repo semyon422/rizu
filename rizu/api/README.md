@@ -16,9 +16,9 @@ Check `api.version` (now `1`). It goes up when something is removed or changes m
 | Area | What it is for |
 |---|---|
 | `api.charts` | The chart library: sets, charts, selection, search, sort, filters, collections, online catalog. |
-| `api.scores` | Scores of the selected chart; loading one for the result screen. |
+| `api.scores` | Chart scores, loading results and local profile stats by keymode. |
 | `api.media` | Background, audio preview, notes preview, background animation, beat, spectrum. |
-| `api.online` | The account: name, avatar, online count, login and logout. |
+| `api.online` | Account, login, online players, leaderboards and personal leaderboard stats. |
 | `api.play` | Music speed, mods, mutators, judging, and `start()`. |
 | `api.gameplay` | The play in progress: drawing, pause and retry, score, notes for skins. Lua skins get this object too. |
 | `api.result` | How the last play went. |
