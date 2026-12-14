@@ -52,6 +52,23 @@ function SpriteBatch:add(sprite, x, y, r, sx, sy, ox, oy, kx, ky)
 	return self.batch:add(sprite.quad, x, y, r, sx, sy, ox, oy, kx, ky)
 end
 
+---@param sprite gui.AtlasImage
+---@param id integer
+---@param x number
+---@param y number
+---@param r number
+---@param sx number
+---@param sy number
+---@param ox number
+---@param oy number
+---@param kx number?
+---@param ky number?
+function SpriteBatch:set(sprite, id, x, y, r, sx, sy, ox, oy, kx, ky)
+	assert(sprite.atlas == self.atlas, "sprite belongs to a different atlas")
+	-- LÖVE 12 resets the sprite to the whole texture unless the quad is passed again.
+	self.batch:set(id, sprite.quad, x, y, r, sx, sy, ox, oy, kx, ky)
+end
+
 function SpriteBatch:draw()
 	love.graphics.draw(self.batch)
 end
