@@ -219,33 +219,32 @@
 					<% end %>
 
 					<% if skillsets then %>
-						<div class="profile-v2__skillsets">
+						<div class="profile-v2__skillsets" x-data="{ hovered: -1 }">
 							<div class="profile-v2__radar">
 								<svg viewBox="0 0 240 200" role="img" aria-label="Accuracy and skillset radar chart">
+									<polygon points="<%= skillsets.inner_points %>" class="profile-v2__radar-grid profile-v2__radar-grid--mid" />
 									<polygon points="<%= skillsets.mid_points %>" class="profile-v2__radar-grid profile-v2__radar-grid--mid" />
-									<polygon points="<%= skillsets.outer_points %>" class="profile-v2__radar-grid" />
+									<polygon points="<%= skillsets.outer_points %>" class="profile-v2__radar-grid profile-v2__radar-grid--outer" />
 									<% for _, row in ipairs(skillsets.rows) do %>
 										<line x1="120" y1="100" x2="<%= row.vertex_x %>" y2="<%= row.vertex_y %>" class="profile-v2__radar-spoke" />
 									<% end %>
 									<polygon points="<%= skillsets.points %>" class="profile-v2__radar-polygon" />
-									<% for _, row in ipairs(skillsets.rows) do %>
-										<circle cx="<%= row.x %>" cy="<%= row.y %>" r="4.5" class="profile-v2__radar-dot" />
-										<text x="<%= row.label_x %>" y="<%= row.label_y %>" text-anchor="middle" dominant-baseline="middle" class="profile-v2__radar-label"><%= row.label %></text>
+									<% for i, row in ipairs(skillsets.rows) do %>
+										<g class="profile-v2__radar-point" @mouseenter="hovered = <%= i - 1 %>" @mouseleave="hovered = -1">
+											<circle cx="<%= row.x %>" cy="<%= row.y %>" r="4.5" class="profile-v2__radar-dot" :r="(hovered == <%= i - 1 %>) ? 6 : 4.5" />
+											<text x="<%= row.label_x %>" y="<%= row.label_y %>" text-anchor="middle" dominant-baseline="middle" class="profile-v2__radar-label" :class="(hovered == <%= i - 1 %>) && 'is-hovered'"><%= row.label %></text>
+										</g>
 									<% end %>
 								</svg>
 							</div>
 							<div class="profile-v2__bars">
-								<% for _, row in ipairs(skillsets.rows) do %>
-									<% local pct = row.fraction * 100 %>
-									<% if pct > 0 and pct < 8 then pct = 8 end %>
-									<div class="profile-v2__bar-row">
-										<div class="profile-v2__bar-head">
-											<span class="profile-v2__bar-label"><%= row.label %></span>
-											<span class="profile-v2__bar-value"><%= row.value %></span>
-										</div>
-										<div class="profile-v2__bar-track">
-											<div class="profile-v2__bar-fill" style="width:<%= ("%.2f%%"):format(pct) %>;background-color:<%= row.color %>"></div>
-										</div>
+								<% for i, row in ipairs(skillsets.rows) do %>
+									<% local pct = math.max(0, math.min(100, row.bar_fraction * 100)) %>
+									<% if i > 1 and pct > 0 and pct < 6 then pct = 6 end %>
+									<div class="profile-v2__bar-row" data-axis="<%= i - 1 %>" @mouseenter="hovered = <%= i - 1 %>" @mouseleave="hovered = -1" :class="(hovered == <%= i - 1 %>) && 'is-hovered'">
+										<span class="profile-v2__bar-label"><%= row.label %></span>
+										<span class="profile-v2__bar-track"><span class="profile-v2__bar-fill" style="width:<%= ("%.2f%%"):format(pct) %>"></span></span>
+										<span class="profile-v2__bar-value"><%= row.value %></span>
 									</div>
 								<% end %>
 							</div>
@@ -306,6 +305,11 @@
 				<section class="profile-v2__section" x-data="{limit: 5}">
 					<div class="profile-v2__section-head">
 						<h2 class="profile-v2__section-title"><%= leaderboard.name %> Leaderboard</h2>
+						<div class="profile-v2__section-stats">
+							<span class="is-rank">#<% if rank_value then %><%= rank_value %><% else %>?<% end %></span>
+							<span class="is-rating"><%= rating_text %> <%= rating_unit %></span>
+							<span class="is-acc"><%= ("%.2f%%"):format(norm_accuracy_pct) %></span>
+						</div>
 					</div>
 
 					<div class="profile-v2__tabs">
@@ -321,33 +325,39 @@
 							<div class="profile-v2__scores">
 								<% for i, v in ipairs(scores) do %>
 									<div class="profile-v2__score" data-grade="<%= v.grade %>" x-show="<%= i %> <= limit" <%= i > 5 and "x-cloak" or "" %>>
-										<div class="profile-v2__score-grade">
-											<span class="profile-v2__score-grade-value"><%= v.rating %></span>
-											<span class="profile-v2__score-grade-sub"><%= v.inputmode or "" %><% if v.inputmode then %> · <% end %><%= v.rating_postfix %></span>
-										</div>
-										<div class="profile-v2__score-main">
-											<div class="profile-v2__score-titles">
-												<span class="profile-v2__score-title"><%= v.title or v.song_name %></span>
-												<% if v.artist and v.artist ~= "" then %>
-													<span class="profile-v2__score-artist"><%= v.artist %></span>
-												<% end %>
+										<div class="profile-v2__score-bar" aria-hidden="true"></div>
+										<div class="profile-v2__score-body">
+											<div class="profile-v2__score-main">
+												<div class="profile-v2__score-titles">
+													<span class="profile-v2__score-title"><%= v.title or v.song_name %></span>
+													<% if v.artist and v.artist ~= "" then %>
+														<span class="profile-v2__score-artist"><%= v.artist %></span>
+													<% end %>
+												</div>
+												<div class="profile-v2__score-sub">
+													<% if v.inputmode then %>
+														<span class="profile-v2__score-inputmode"><%= v.inputmode %></span>
+														<span class="profile-v2__score-sep" aria-hidden="true">·</span>
+													<% end %>
+													<span><%= v.difficulty or v.chart_name %><% if v.creator and v.creator ~= "" then %> by <%= v.creator %><% end %></span>
+													<% if v.mods_line and v.mods_line:match("%S") then %>
+														<span class="profile-v2__score-sep" aria-hidden="true">·</span>
+														<span class="profile-v2__score-mods"><%= v.mods_line %></span>
+													<% end %>
+												</div>
 											</div>
-											<div class="profile-v2__score-sub">
-												<% if v.inputmode then %>
-													<span class="profile-v2__score-inputmode"><%= v.inputmode %></span>
-													<span aria-hidden="true">·</span>
-												<% end %>
-												<span><%= v.difficulty or v.chart_name %><% if v.creator and v.creator ~= "" then %> by <%= v.creator %><% end %></span>
-												<% if v.mods_line and v.mods_line:match("%S") then %>
-													<span aria-hidden="true">·</span>
-													<span class="profile-v2__score-mods"><%= v.mods_line %></span>
-												<% end %>
-											</div>
-										</div>
-										<div class="profile-v2__score-side">
-											<div class="profile-v2__score-accbox">
-												<div class="profile-v2__score-acc"><%= ("%.2f%%"):format(v.norm_accuracy * 100) %></div>
-												<div class="profile-v2__score-time"><%= v.time_since %></div>
+											<div class="profile-v2__score-side">
+												<div class="profile-v2__score-accbox">
+													<div class="profile-v2__score-acc"><%= ("%.2f%%"):format(v.norm_accuracy * 100) %></div>
+													<div class="profile-v2__score-time"><%= v.time_since %></div>
+												</div>
+												<div class="profile-v2__score-metric">
+													<span class="profile-v2__score-grade-letter"><%= v.grade %></span>
+													<div class="profile-v2__score-rating">
+														<div class="profile-v2__score-rating-value"><%= v.rating %></div>
+														<div class="profile-v2__score-rating-unit"><%= v.rating_postfix %></div>
+													</div>
+												</div>
 											</div>
 										</div>
 									</div>

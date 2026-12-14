@@ -171,8 +171,8 @@ function UserPage:getLeaderboardTotalRating(lb, user_id)
 	return self.userProfile:getLeaderboardTotalRating(lb, user_id)
 end
 
----@alias sea.UserPage.SkillsetRow { label: string, value: string, fraction: number, color: string, x: number, y: number, vertex_x: number, vertex_y: number, label_x: number, label_y: number }
----@alias sea.UserPage.Skillsets { rows: sea.UserPage.SkillsetRow[], points: string, outer_points: string, mid_points: string }
+---@alias sea.UserPage.SkillsetRow { label: string, value: string, fraction: number, bar_fraction: number, x: number, y: number, vertex_x: number, vertex_y: number, label_x: number, label_y: number }
+---@alias sea.UserPage.Skillsets { rows: sea.UserPage.SkillsetRow[], points: string, outer_points: string, mid_points: string, inner_points: string }
 
 -- Radar/bar data for accuracy + the 4 skillsets of the given leaderboard,
 -- so switching leaderboards on the profile also switches the radar values.
@@ -186,21 +186,34 @@ function UserPage:getSkillsets(lb, user_id)
 	local accuracy = lb_user and lb_user:getNormAccuracy() or 0
 	---@type sea.UserPage.SkillsetRow[]
 	local rows = {
-		{label = "Accuracy", value = ("%0.2f%%"):format(accuracy * 100), fraction = accuracy, color = "#38bdf8", x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+		{label = "Accuracy", value = ("%0.2f%%"):format(accuracy * 100), fraction = accuracy, bar_fraction = accuracy, x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
 	}
-	local colors = {speed = "#96d323", stamina = "#f5b82e", jacks = "#d97724", technical = "#a78bfa"}
 	for _, skill in ipairs(TotalRating.skills) do
 		local value = lb_user and total_rating[skill.column] or 0
 		table.insert(rows, {
-			label = skill.name, value = format.float4(value), fraction = value / 45, color = colors[skill.id],
+			label = skill.name, value = format.float4(value), fraction = value / 45, bar_fraction = 0,
 			x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0,
 		})
+	end
+
+	-- Bars read as a balance against the strongest skillset (website_design),
+	-- unlike the radar which keeps the absolute 0-45 scale. Accuracy keeps
+	-- its own 0-1 fraction as its bar width.
+	local max_skill_fraction = 0
+
+	for i = 2, #rows do
+		max_skill_fraction = math.max(max_skill_fraction, rows[i].fraction)
+	end
+
+	for i = 2, #rows do
+		rows[i].bar_fraction = max_skill_fraction > 0 and rows[i].fraction / max_skill_fraction or 0
 	end
 
 	local cx, cy, radius = 120, 100, 62
 	local points = {}
 	local outer_points = {}
 	local mid_points = {}
+	local inner_points = {}
 
 	local function round(n)
 		return math.floor(n * 10 + 0.5) / 10
@@ -223,8 +236,12 @@ function UserPage:getSkillsets(lb, user_id)
 		table.insert(points, ("%s,%s"):format(row.x, row.y))
 		table.insert(outer_points, ("%s,%s"):format(row.vertex_x, row.vertex_y))
 		table.insert(mid_points, ("%s,%s"):format(
-			round(cx + cos * radius * 0.5),
-			round(cy + sin * radius * 0.5)
+			round(cx + cos * radius * 0.66),
+			round(cy + sin * radius * 0.66)
+		))
+		table.insert(inner_points, ("%s,%s"):format(
+			round(cx + cos * radius * 0.33),
+			round(cy + sin * radius * 0.33)
 		))
 	end
 
@@ -233,6 +250,7 @@ function UserPage:getSkillsets(lb, user_id)
 		points = table.concat(points, " "),
 		outer_points = table.concat(outer_points, " "),
 		mid_points = table.concat(mid_points, " "),
+		inner_points = table.concat(inner_points, " "),
 	}
 end
 

@@ -179,6 +179,14 @@ function test.skillsets_include_accuracy_and_all_skillsets(t)
 	t:aeq(skillsets.rows[2].fraction, 0.5, 0.000001)
 	t:aeq(skillsets.rows[5].fraction, 0.7, 0.000001)
 
+	-- Bars are relative to the strongest skillset (stamina 36/45 = 0.8):
+	-- speed 0.5/0.8, technical 0.7/0.8. Accuracy keeps its own fraction.
+	t:aeq(skillsets.rows[1].bar_fraction, skillsets.rows[1].fraction, 0.000001)
+	t:aeq(skillsets.rows[2].bar_fraction, 0.625, 0.000001)
+	t:aeq(skillsets.rows[3].bar_fraction, 1, 0.000001)
+	t:aeq(skillsets.rows[4].bar_fraction, 0.25, 0.000001)
+	t:aeq(skillsets.rows[5].bar_fraction, 0.875, 0.000001)
+
 	-- Radar points are on screen, accuracy at the top and speed to the right.
 	t:aeq(skillsets.rows[1].x, 120, 0.11)
 	t:lt(skillsets.rows[1].y, 100)
@@ -187,6 +195,7 @@ function test.skillsets_include_accuracy_and_all_skillsets(t)
 	t:ne(skillsets.points:find(",", 1, true), nil)
 	t:ne(skillsets.outer_points:find(",", 1, true), nil)
 	t:ne(skillsets.mid_points:find(",", 1, true), nil)
+	t:ne(skillsets.inner_points:find(",", 1, true), nil)
 end
 
 ---@param t testing.T
@@ -209,6 +218,7 @@ function test.skillsets_shown_with_zero_skillsets(t)
 
 	t:eq(skillsets.rows[2].value, "0")
 	t:eq(skillsets.rows[2].fraction, 0)
+	t:eq(skillsets.rows[2].bar_fraction, 0)
 end
 
 ---@param t testing.T
@@ -219,8 +229,10 @@ function test.skillsets_shown_without_leaderboard_user(t)
 	t:eq(#skillsets.rows, 5)
 	t:eq(skillsets.rows[1].value, "0.00%")
 	t:eq(skillsets.rows[1].fraction, 0)
+	t:eq(skillsets.rows[1].bar_fraction, 0)
 	t:eq(skillsets.rows[2].value, "0")
 	t:eq(skillsets.rows[2].fraction, 0)
+	t:eq(skillsets.rows[2].bar_fraction, 0)
 end
 
 ---@param t testing.T
