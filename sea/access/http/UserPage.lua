@@ -146,6 +146,34 @@ function UserPage:formatPlayTimeHours(play_time)
 	return ("%dh"):format(math.floor(play_time / 3600))
 end
 
+---@param rank integer?
+---@param player_count integer?
+---@return number?
+function UserPage:getTopPercent(rank, player_count)
+	if not rank or rank <= 0 or not player_count or player_count <= 0 then
+		return nil
+	end
+
+	return math.min(100, rank / player_count * 100)
+end
+
+---@param rank integer?
+---@param player_count integer?
+---@return string
+function UserPage:formatTopPercent(rank, player_count)
+	local percent = self:getTopPercent(rank, player_count)
+
+	if not percent then
+		return "?"
+	end
+
+	if percent < 0.01 then
+		return "<0.01%"
+	end
+
+	return ("%.2f%%"):format(percent)
+end
+
 ---@return string
 function UserPage:formatRole()
 	local time = os.time()

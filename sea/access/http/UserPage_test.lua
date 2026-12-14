@@ -257,6 +257,23 @@ function test.play_time_hours_floor_to_whole_hours(t)
 end
 
 ---@param t testing.T
+function test.top_percent_from_rank_and_player_count(t)
+	local page = make_page({speed = 0, stamina = 0, jacks = 0, technical = 0})
+	t:eq(page:formatTopPercent(1, 1000), "0.10%")
+	t:eq(page:formatTopPercent(50, 1000), "5.00%")
+	t:eq(page:formatTopPercent(1000, 1000), "100.00%")
+	t:eq(page:formatTopPercent(1500, 1000), "100.00%")
+	t:eq(page:formatTopPercent(1, 200000), "<0.01%")
+	t:eq(page:formatTopPercent(nil, 1000), "?")
+	t:eq(page:formatTopPercent(0, 1000), "?")
+	t:eq(page:formatTopPercent(1, 0), "?")
+	t:eq(page:formatTopPercent(1, nil), "?")
+	t:aeq(page:getTopPercent(50, 1000), 5, 0.000001)
+	t:aeq(page:getTopPercent(1500, 1000), 100, 0.000001)
+	t:eq(page:getTopPercent(nil, 1000), nil)
+end
+
+---@param t testing.T
 function test.scores_keep_existing_html_formatting(t)
 	local page, _, lb = make_page({speed = 0, stamina = 0, jacks = 0, technical = 0})
 	page.userScores = {

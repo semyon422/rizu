@@ -66,10 +66,14 @@
 
 		norm_accuracy_pct = math.max(0, math.min(100, norm_accuracy_pct))
 
+		local top_percent = page:getTopPercent(rank_value, leaderboard_player_count)
+		local top_percent_text = page:formatTopPercent(rank_value, leaderboard_player_count)
+		local beaten_pct = top_percent and 100 - top_percent or 0
+
 		local gauge_circumference = 2 * math.pi * 44
 		local gauge_max = gauge_circumference * 0.78
-		local gauge_filled = gauge_max * norm_accuracy_pct / 100
-		local gauge_color = norm_accuracy_pct >= 80 and "#9ee024" or norm_accuracy_pct >= 70 and "#f5b82e" or "#38bdf8"
+		local gauge_filled = gauge_max * beaten_pct / 100
+		local gauge_color = beaten_pct >= 90 and "#9ee024" or beaten_pct >= 50 and "#f5b82e" or "#38bdf8"
 
 	%>
 
@@ -151,14 +155,14 @@
 				<section class="profile-v2__section profile-v2__section--dots">
 					<div class="profile-v2__summary">
 						<div class="profile-v2__summary-left">
-							<div class="profile-v2__gauge" role="img" aria-label="Accuracy <%= ("%.2f%%"):format(norm_accuracy_pct) %>">
+							<div class="profile-v2__gauge" role="img" aria-label="Top <%= top_percent_text %>">
 								<svg viewBox="0 0 112 112" aria-hidden="true">
 									<circle cx="56" cy="56" r="44" fill="none" class="profile-v2__gauge-track" stroke-width="9" stroke-linecap="butt" stroke-dasharray="<%= ("%.1f %.1f"):format(gauge_max, gauge_circumference) %>" />
 									<circle cx="56" cy="56" r="44" fill="none" stroke="<%= gauge_color %>" stroke-width="9" stroke-linecap="butt" stroke-dasharray="<%= ("%.1f %.1f"):format(gauge_filled, gauge_circumference) %>" />
 								</svg>
 								<div class="profile-v2__gauge-center">
-									<span class="profile-v2__gauge-value"><%= ("%.2f%%"):format(norm_accuracy_pct) %></span>
-									<span class="profile-v2__gauge-label">ACC</span>
+									<span class="profile-v2__gauge-value"><%= top_percent_text %></span>
+									<span class="profile-v2__gauge-label">TOP %</span>
 								</div>
 							</div>
 							<div>
@@ -168,7 +172,7 @@
 									<span class="profile-v2__rating-unit"><%= rating_unit %></span>
 								</div>
 								<div class="profile-v2__rank-line">
-									Rank #<% if rank_value then %><%- zero_padded(rank_value, 3) %><% else %>?<% end %>
+									Rank #<% if rank_value then %><%- zero_padded(rank_value, 3) %><% else %>?<% end %><% if leaderboard_player_count and leaderboard_player_count > 0 then %> <span class="profile-v2__rank-of">of <%= comma_separated(leaderboard_player_count) %> players</span><% end %>
 								</div>
 							</div>
 						</div>

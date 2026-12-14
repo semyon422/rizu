@@ -464,6 +464,12 @@ html[data-theme="dark"] .profile-v2__pad {
 	color: var(--amber);
 }
 
+.profile-v2__rank-of {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--ink-muted);
+}
+
 .profile-v2__summary-right {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
