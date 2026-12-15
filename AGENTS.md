@@ -92,11 +92,7 @@ local class = require("aqua.class") -- incorrect
 
 ## Lua Language Server Diagnostics
 
-Use `luajit scripts/luals.lua check <file.lua>` to check LuaLS errors and warnings for a specific project file. Run it with the system `luajit`, not `./luajit`, whose memory limit is too small for LuaLS. The path can be relative to the current directory or the project, or absolute. Use `--level Hint --format json` to include all severities in machine-readable output. Exit codes are `0` for no diagnostics, `1` when diagnostics are found, and `2` for usage or setup errors.
-
-If LuaLS is missing, install the pinned release into `build/lua-language-server` with `luajit scripts/luals.lua install` (`--version latest` for the newest release, `--source` to build it, which needs ninja and a C++17 compiler). An executable in `LUA_LANGUAGE_SERVER` or `--server` takes precedence, and `PATH` is the last resort.
-
-A check without the daemon starts LuaLS for the whole workspace and takes about 10 seconds. For repeated checks, start the daemon with `luajit scripts/luals.lua start`. It returns once LuaLS has diagnosed the whole workspace, about a minute, and checks then take a fraction of a second; `check` uses the daemon automatically. Use `--server-mode required` to require it or `--server-mode off` to force a one-shot check. The daemon picks up edited, added and removed files before each check. Stop it with `luajit scripts/luals.lua stop`; `status` reports whether it runs. All commands accept `--project <directory>` for another LuaLS-configured project.
+After you change something you need to verify that Lua LSP doesn't complain about your changes. Use luals skill.
 
 ## Errors
 

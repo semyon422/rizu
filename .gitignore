@@ -19,7 +19,7 @@ userdata/hitsounds
 userdata/testcharts
 !userdata/hitsounds/midi
 userdata/main_menu_background/
-calc/
+calc/*
 
 userdata/main.log
 userdata/input.lua
