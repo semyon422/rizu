@@ -5,7 +5,7 @@ local function getLocationTitle(location)
 	return ("%s: %s (%s)"):format(location.id, location.name, marker)
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param include_internal boolean?
 ---@return rizu.command.Fuzzy.Candidate[] choices
 local function getLocationChoices(game, include_internal)
@@ -25,14 +25,14 @@ local function getLocationChoices(game, include_internal)
 	return choices
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param location_id integer
 ---@return rizu.library.Location? location
 local function getLocation(game, location_id)
 	return game.library.locationsRepo:selectLocationById(location_id)
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 local function refreshLocations(game)
 	game.library.locations:selectLocations()
 	game.chartSelector:noDebounceRefresh()
@@ -48,7 +48,7 @@ local function validateNotEmpty(value)
 	return true
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	return {

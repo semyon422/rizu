@@ -12,7 +12,7 @@ local fruits = {"pear", "grapes", "apple", "orange"}
 ---@field hyperdash_fruit_color number[]
 local OsuFruitsRenderer = FruitsRenderer + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param skin rizu.skin.Skin?
 function OsuFruitsRenderer:new(game, skin)
 	FruitsRenderer.new(self, game)

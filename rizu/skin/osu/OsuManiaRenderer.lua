@@ -93,7 +93,7 @@ OsuManiaRenderer.field_height = FIELD_HEIGHT
 OsuManiaRenderer.gamemode = "mania"
 OsuManiaRenderer.hud_layers = {"screen", "conveyor"}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param skin rizu.skin.Skin
 ---@param input_mode string?
 ---@param config rizu.skin.SkinConfig?

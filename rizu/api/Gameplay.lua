@@ -70,13 +70,13 @@ Nothing here builds a table per call unless it says so.
 
 ---@class rizu.api.Gameplay
 ---@operator call: rizu.api.Gameplay
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 ---@field private bga_view rizu.skin.views.BgaView?
 ---@field private beat_chart table?
 ---@field private beat_points {time: number, beat_duration: number}[]
 local Gameplay = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Gameplay:new(game)
 	self.game = game
 end

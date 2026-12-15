@@ -262,7 +262,7 @@ end
 
 ---Builds the renderer for a skin. The config is returned only for the gamemode that has skin settings.
 ---@param skin rizu.skin.Skin?
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param gamemode string
 ---@param input_mode string
 ---@param screen rizu.skin.Screen

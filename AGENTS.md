@@ -24,7 +24,7 @@ Rizu is a rhythm game. Mania (vertical scrolling, VSRG) is the complete gamemode
 ## Core game classes and modules
 
 Entry point: `main.lua` - starts the updater and then creates Loop and GameController.
-GameController: `sphere/controllers/GameController.lua` - a huge class that contains in self all controllers and models, calls load(), update(dt), draw() and receive(love_event) on them. Treat this as "backend".
+GameController: `rizu/game/GameController.lua` - a huge class that contains in self all controllers and models, calls load(), update(dt), draw() and receive(love_event) on them. Treat this as "backend".
 Game API: `rizu/api/*` - Exposes a stable API for UI. A bridge between always changing core game and UI.
 User Interface: `ui/UserInterface.lua` - Default user interface. Aimed to be separate from the game. Treat this as "frontend". People can make custom user interfaces using plugins.
 Gameplay skins: `/rizu/skin` - Placeholder base, osu! and Lua gameplay skins. They take notes from the engine and draw them to the screen. Also have their own HUD elements, separate from regular UI. Needs to work with any weird custom UI, doesn't no uses "gui" module.

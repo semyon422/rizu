@@ -53,7 +53,7 @@ local function pattern_chart(chart)
 	return json.encode({rizu_pattern_chart = 1, name = name, hash = chart.hash, index = chart.index, keys = keys, notes = list})
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param ui ui.UserInterface
 ---@return rizu.command.Command[]
 return function(game, ui)

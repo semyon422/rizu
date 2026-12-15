@@ -115,7 +115,7 @@ local function updateArrivals(self)
 	return joined
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Online:new(game)
 	Events.new(self)
 	local client = game.online_client

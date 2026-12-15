@@ -18,7 +18,7 @@ local function copy(chart)
 	local set = love.system.setClipboardText
 	love.system.setClipboardText = function(text) clipboard = text end ---@diagnostic disable-line: duplicate-set-field
 	local ui = {api = api} ---@type table
-	for _, command in ipairs(UiSelectCommands({} --[[@as sphere.GameController]], ui --[[@as ui.UserInterface]])) do
+	for _, command in ipairs(UiSelectCommands({} --[[@as rizu.game.GameController]], ui --[[@as ui.UserInterface]])) do
 		if command.id == "ui.select.copy_pattern_chart" then
 			command.callback({})
 		end

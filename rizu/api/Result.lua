@@ -53,10 +53,10 @@ Nothing here changes by itself: read it when the result screen is entered and af
 
 ---@class rizu.api.Result
 ---@operator call: rizu.api.Result
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 local Result = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Result:new(game)
 	self.game = game
 end

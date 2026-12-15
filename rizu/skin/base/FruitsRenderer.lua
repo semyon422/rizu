@@ -4,7 +4,7 @@ local PlayfieldRenderer = require("rizu.gameplay.views.PlayfieldRenderer")
 ---@operator call: rizu.skin.base.FruitsRenderer
 local FruitsRenderer = PlayfieldRenderer + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function FruitsRenderer:new(game)
 	PlayfieldRenderer.new(self, game)
 end

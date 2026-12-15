@@ -35,7 +35,7 @@ local function drawSkinCircle(image, x, y, width_scale, height_scale, red, green
 	TextureImage.draw(image, x, y, 0, width_scale, height_scale, width / 2, height / 2)
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param skin rizu.skin.Skin?
 function OsuTaikoRenderer:new(game, skin)
 	TaikoRenderer.new(self, game)

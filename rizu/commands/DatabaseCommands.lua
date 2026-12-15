@@ -22,12 +22,12 @@ local function getConfirmArgument()
 	}
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 local function refreshSelect(game)
 	game.chartSelector:noDebounceRefresh()
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Fuzzy.Candidate[] choices
 local function getDiffcalcFieldChoices(game)
 	---@type rizu.command.Fuzzy.Candidate[]
@@ -54,7 +54,7 @@ local function getFormatChoices()
 	return choices
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	local library = game.library

@@ -4,7 +4,7 @@ local PlayfieldRenderer = require("rizu.gameplay.views.PlayfieldRenderer")
 ---@operator call: rizu.gameplay.views.SdvxPlayfield
 local SdvxPlayfield = PlayfieldRenderer + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function SdvxPlayfield:new(game)
 	PlayfieldRenderer.new(self, game)
 end

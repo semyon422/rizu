@@ -71,10 +71,10 @@ How the next play will go: the music speed, the mods, the mutators, how hits are
 ---@class rizu.api.Play : rizu.api.Events
 ---@operator call: rizu.api.Play
 ---@field on fun(self: rizu.api.Play, event: rizu.api.Play.Event, f: function): fun()
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 local Play = Events + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Play:new(game)
 	Events.new(self)
 	self.game = game

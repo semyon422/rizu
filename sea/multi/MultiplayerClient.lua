@@ -46,11 +46,9 @@ local MultiplayerClient = class()
 
 ---@param server_remote sea.ServerRemote
 ---@param configurator sea.IReplayBaseConfigurator
----@param chart_selector sea.IChartSelector
-function MultiplayerClient:new(server_remote, configurator, chart_selector)
+function MultiplayerClient:new(server_remote, configurator)
 	self.server_remote = server_remote
 	self.configurator = configurator
-	self.chart_selector = chart_selector
 	self.observable = Observable()
 
 	---@type sea.User[]
@@ -114,17 +112,6 @@ function MultiplayerClient:syncRules()
 end
 
 function MultiplayerClient:syncChart()
-	local room = self:getMyRoom()
-	if not room then
-		return
-	end
-
-	-- local rules = room.rules
-	-- if not rules.chart then
-	-- 	-- self.chartSelector:setConfig(mp_model.chartview)  -- mp controller
-	-- end
-
-	-- self.chart_selector:selectChart(hash, index)
 end
 
 function MultiplayerClient:syncReplayBase()

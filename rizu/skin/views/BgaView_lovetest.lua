@@ -35,6 +35,7 @@ end
 
 ---@param t testing.T
 function test.height_only_view_uses_anchors_and_parent_transform(t)
+	if not love.graphics.isActive() then assert(love.window.setMode(640, 480)) end
 	local view = BgaView({}, {height = 240, x = 10, y = 20})
 	local dimensions
 	view.drawViewport = function(_, width, height) dimensions = {width, height} end

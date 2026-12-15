@@ -12,7 +12,7 @@ local table_util = require("table_util")
 ---@field input_schema table
 ---@field annotations mcp.ToolAnnotations
 ---@field schema openai.ToolSchema
----@field game sphere.GameController
+---@field game rizu.game.GameController
 ---@field output_limit integer
 local LuaEvalTool = class()
 
@@ -45,7 +45,7 @@ LuaEvalTool.schema = {
 	},
 }
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param options {output_limit: integer?}?
 function LuaEvalTool:new(game, options)
 	options = options or {}

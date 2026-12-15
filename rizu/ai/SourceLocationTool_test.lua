@@ -9,7 +9,7 @@ end
 
 ---@param t testing.T
 function test.locates_public_runtime_function(t)
-	local tool = SourceLocationTool({service = {call = locatedFunction}} --[[@as sphere.GameController]])
+	local tool = SourceLocationTool({service = {call = locatedFunction}} --[[@as rizu.game.GameController]])
 	local result, is_error = tool:execute({target = "game.service.call"})
 	local location = json.decode(result)
 
@@ -28,7 +28,7 @@ function test.accepts_private_and_rejects_missing_and_non_function_targets(t)
 			_private = locatedFunction,
 			value = 1,
 		},
-	} --[[@as sphere.GameController]])
+	} --[[@as rizu.game.GameController]])
 
 	local result, is_error = tool:execute({target = "game.service._private"})
 	t:eq(is_error, nil)
@@ -43,7 +43,7 @@ end
 
 ---@param t testing.T
 function test.exposes_read_only_openai_and_mcp_metadata(t)
-	local tool = SourceLocationTool({} --[[@as sphere.GameController]])
+	local tool = SourceLocationTool({} --[[@as rizu.game.GameController]])
 
 	t:eq(tool.schema["function"].name, "get_source_location")
 	t:eq(tool.schema["function"].parameters, tool.input_schema)

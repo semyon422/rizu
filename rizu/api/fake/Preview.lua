@@ -22,7 +22,7 @@ function Preview:load()
 
 	-- The background needs the window, so the fake game starts here.
 	self.api = FakeGameApi()
-	self.ui = self.ui_class({api = self.api} --[[@as sphere.GameController]], "")
+	self.ui = self.ui_class({api = self.api} --[[@as rizu.game.GameController]], "")
 	self.ui:load()
 end
 

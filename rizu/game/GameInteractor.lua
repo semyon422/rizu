@@ -5,7 +5,7 @@ local thread = require("thread")
 ---@operator call: rizu.GameInteractor
 local GameInteractor = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function GameInteractor:new(game)
 	self.game = game
 end

@@ -145,7 +145,7 @@ ManiaPlayfieldRenderer.note_images = note_images
 ManiaPlayfieldRenderer.gamemode = "mania"
 ManiaPlayfieldRenderer.hud_layers = {"screen", "conveyor"}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param input_mode string
 ---@param screen rizu.skin.Screen
 ---@param config rizu.skin.SkinConfig?

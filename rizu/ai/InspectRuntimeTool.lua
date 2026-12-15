@@ -9,7 +9,7 @@ local utf8validate = require("utf8validate")
 ---@field input_schema table
 ---@field annotations mcp.ToolAnnotations
 ---@field schema openai.ToolSchema
----@field game sphere.GameController
+---@field game rizu.game.GameController
 local InspectRuntimeTool = class()
 
 InspectRuntimeTool.name = "inspect_runtime"
@@ -40,7 +40,7 @@ InspectRuntimeTool.schema = {
 	},
 }
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function InspectRuntimeTool:new(game)
 	self.game = game
 end

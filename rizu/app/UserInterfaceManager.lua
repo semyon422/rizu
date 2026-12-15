@@ -9,14 +9,14 @@ local Settings = require("rizu.config.Settings")
 ---@class rizu.app.UserInterfaceManager
 ---@operator call: rizu.app.UserInterfaceManager
 ---@field items rizu.app.UserInterface[]
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 ---@field private settings rizu.config.Config
 ---@field private default_user_interface rizu.app.UserInterface
 ---@field mount_paths {[rizu.app.UserInterface]: string}
 ---@field private reload_requested boolean
 local UserInterfaceManager = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param default_user_interface rizu.app.UserInterface?
 function UserInterfaceManager:new(game, default_user_interface)
 	self.game = game

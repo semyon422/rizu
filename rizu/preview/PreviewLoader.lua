@@ -15,7 +15,7 @@ local ChartfileReader = require("rizu.library.ChartfileReader")
 ---@class rizu.preview.PreviewLoader
 ---@operator call: rizu.preview.PreviewLoader
 ---@field model rizu.preview.PreviewModel
----@field game sphere.GameController
+---@field game rizu.game.GameController
 ---@field media_generation integer
 ---@field media_state rizu.preview.PreviewLoader.State
 ---@field media_error string?

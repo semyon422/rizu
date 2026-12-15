@@ -10,7 +10,7 @@ local function validateNotEmpty(value)
 	return true
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return sea.ChartmetaKey? chartmeta_key
 local function getSelectedChartmetaKey(game)
 	local chartview = game.chartSelector.chartview
@@ -24,7 +24,7 @@ local function getSelectedChartmetaKey(game)
 	return chartmeta_key
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Fuzzy.Candidate[] choices
 local function getRoomChoices(game)
 	---@type rizu.command.Fuzzy.Candidate[]
@@ -42,7 +42,7 @@ local function getRoomChoices(game)
 	return choices
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	local multiplayerModel = game.multiplayerModel

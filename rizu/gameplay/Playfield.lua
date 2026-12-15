@@ -14,7 +14,7 @@ local PlayfieldPreparation = require("rizu.skin.PlayfieldPreparation")
 ---@field load_generation integer
 local Playfield = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Playfield:new(game)
 	self.game = game
 	self.load_generation = 0

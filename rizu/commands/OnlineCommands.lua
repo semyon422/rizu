@@ -8,7 +8,7 @@ local function validateNotEmpty(value)
 	return true
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Fuzzy.Candidate[] choices
 local function getServerChoices(game)
 	---@type rizu.command.Fuzzy.Candidate[]
@@ -22,7 +22,7 @@ local function getServerChoices(game)
 	return choices
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	return {

@@ -179,7 +179,7 @@ function GameNotifications.connectApi(notifications, api)
 	end
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function GameNotifications.connect(game)
 	local notifications = game.notifications
 	GameNotifications.connectLibrary(notifications, game.library)

@@ -24,7 +24,7 @@ local ScrollSpeed = require("rizu.gameplay.ScrollSpeed")
 ---@operator call: rizu.GameplayInteractor
 local GameplayInteractor = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function GameplayInteractor:new(game)
 	self.game = game
 	self.replaying = false

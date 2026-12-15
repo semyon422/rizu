@@ -21,7 +21,7 @@ Changes are saved at once.
 ---@class rizu.api.Input : rizu.api.Events
 ---@operator call: rizu.api.Input
 ---@field on fun(self: rizu.api.Input, event: rizu.api.Input.Event, f: function): fun()
----@field game sphere.GameController
+---@field game rizu.game.GameController
 local Input = Events + {}
 
 ---@param self rizu.api.Input
@@ -38,7 +38,7 @@ local function changed(self, input_mode)
 	self:emit("bindings_changed", input_mode)
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Input:new(game)
 	Events.new(self)
 	self.game = game

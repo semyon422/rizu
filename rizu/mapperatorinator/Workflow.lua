@@ -64,7 +64,7 @@ local function copyFile(source_fs, destination_fs, source, destination)
 	return true
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param ui ui.UserInterface
 ---@param transport rizu.mapperatorinator.GenerationTransport?
 ---@param host_fs fs.IFilesystem?

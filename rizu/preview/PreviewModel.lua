@@ -49,7 +49,7 @@ local Settings = require("rizu.config.Settings")
 ---@field modifiers sea.Modifier[]?
 
 ---@class rizu.preview.PreviewModel
----@field game sphere.GameController
+---@field game rizu.game.GameController
 ---@field settings rizu.config.Config
 ---@field skinCache rizu.preview.PreviewSkinCache
 ---@field loader rizu.preview.PreviewLoader

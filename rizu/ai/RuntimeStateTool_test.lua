@@ -33,7 +33,7 @@ function test.reports_runtime_state(t)
 			audio_path = "audio.ogg",
 		},
 	}
-	local tool = RuntimeStateTool(game --[[@as sphere.GameController]])
+	local tool = RuntimeStateTool(game --[[@as rizu.game.GameController]])
 	local result = tool:execute({})
 
 	t:eq(result.structured_content.screen, "select")
@@ -56,7 +56,7 @@ function test.reports_missing_selection(t)
 			audio_path = "",
 		},
 	}
-	local tool = RuntimeStateTool(game --[[@as sphere.GameController]])
+	local tool = RuntimeStateTool(game --[[@as rizu.game.GameController]])
 	local result = tool:execute({})
 
 	t:eq(result.structured_content.screen, "unknown")

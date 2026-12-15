@@ -55,7 +55,7 @@ end
 ---@param t testing.T
 function test.implements_mcp_tool(t)
 	local game = {screen = "select"}
-	local tool = LuaEvalTool(game --[[@as sphere.GameController]])
+	local tool = LuaEvalTool(game --[[@as rizu.game.GameController]])
 	local server = McpServer(CosocketScheduler(), {tool})
 	local listed = server:dispatch({jsonrpc = "2.0", id = 1, method = "tools/list"})
 	t:eq(listed.result.tools[1].inputSchema, tool.input_schema)

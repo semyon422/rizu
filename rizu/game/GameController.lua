@@ -1,8 +1,4 @@
 local class = require("class")
-local brand = require("brand")
-local json = require("web.json")
-local utf8validate = require("utf8validate")
-
 local OnlineModel = require("rizu.online.OnlineModel")
 local ModifierSelectModel = require("sphere.models.ModifierSelectModel")
 local InputModel = require("sphere.models.InputModel")
@@ -43,25 +39,7 @@ local OnlineClient = require("rizu.online.OnlineClient")
 local OnlineWrapper = require("rizu.online.OnlineWrapper")
 local NetworkService = require("rizu.net.NetworkService")
 local AvatarCache = require("rizu.online.AvatarCache")
-local McpServer = require("mcp.Server")
-local OpenAiAgent = require("ai.openai.Agent")
-local AiChatModel = require("rizu.ai.ChatModel")
-local AiProviderManager = require("rizu.ai.ProviderManager")
-local GetToolFailuresTool = require("rizu.ai.GetToolFailuresTool")
-local InspectRuntimeTool = require("rizu.ai.InspectRuntimeTool")
-local LuaEvalTool = require("rizu.ai.LuaEvalTool")
-local ReadFileTool = require("rizu.ai.ReadFileTool")
-local SearchSourceTool = require("rizu.ai.SearchSourceTool")
-local SourceLocationTool = require("rizu.ai.SourceLocationTool")
-local ToolFailureLog = require("rizu.ai.ToolFailureLog")
-local McpSessionStore = require("rizu.ai.McpSessionStore")
-local RestartTool = require("rizu.ai.RestartTool")
-local RuntimeStateTool = require("rizu.ai.RuntimeStateTool")
-local ScreenshotTool = require("rizu.ai.ScreenshotTool")
-local AiSystemPrompt = require("rizu.ai.SystemPrompt")
-local NeedleModel = require("rizu.ai.NeedleModel")
-local NeedleGpuProbe = require("rizu.ai.NeedleGpuProbe")
-local NeedleGpuEncoderProbe = require("rizu.ai.NeedleGpuEncoderProbe")
+local GameAi = require("rizu.ai.GameAi")
 local DifftablesSync = require("sea.difftables.DifftablesSync")
 local ClientRemote = require("sea.app.remotes.ClientRemote")
 local ClientRemoteValidation = require("sea.app.remotes.ClientRemoteValidation")
@@ -92,24 +70,15 @@ local Settings = require("rizu.config.Settings")
 
 local DlcManager = require("rizu.dlc.DlcManager")
 
----@param surface "agent"|"mcp"
----@param name string?
----@param arguments any
----@param err string
----@param failure_log rizu.ai.ToolFailureLog
-local function logToolFailure(failure_log, surface, name, arguments, err)
-	failure_log:add(surface, name, arguments, err)
-	local ok, encoded = pcall(json.encode, {
-		surface = surface,
-		tool = name,
-		arguments = arguments,
-		error = err,
-	})
-	print("AI tool failure: " .. utf8validate(ok and encoded or tostring(err)))
-end
-
----@class sphere.GameController
----@operator call: sphere.GameController
+---@class rizu.game.GameController
+---@operator call: rizu.game.GameController
+---@field aiToolFailureLog rizu.ai.ToolFailureLog?
+---@field aiProviderManager rizu.ai.ProviderManager?
+---@field aiChatModel rizu.ai.ChatModel?
+---@field needleModel rizu.ai.NeedleModel?
+---@field needleGpuProbe rizu.ai.NeedleGpuProbe?
+---@field needleGpuEncoderProbe rizu.ai.NeedleGpuEncoderProbe?
+---@field mcpServer mcp.Server?
 local GameController = class()
 
 ---@param network rizu.NetworkService?
@@ -128,6 +97,9 @@ function GameController:new(network)
 	self.user_interface_manager = UserInterfaceManager(self)
 
 	self.library = self.persistence.library
+	self.configModel = self.persistence.configModel
+	self.fileFinder = self.persistence.fileFinder
+	self.difficultyModel = self.persistence.difficultyModel
 	self.dlcManager = DlcManager(self.library, self.network)
 
 	self.online_client = OnlineClient()
@@ -135,18 +107,18 @@ function GameController:new(network)
 	self.chat_client = ChatClient(nil, function()
 		return self.settings:getBoolean(Settings.keys.misc.censor_chat)
 	end)
-	self.client_remote = ClientRemoteValidation(ClientRemote(self.online_client, self.persistence.library, self.multiplayer_client, self.chat_client))
+	self.client_remote = ClientRemoteValidation(ClientRemote(self.online_client, self.library, self.multiplayer_client, self.chat_client))
 	self.seaClient = SeaClient(self.online_client, self.client_remote, self.network)
-	self.difftables_sync = DifftablesSync(self.seaClient.remote.difftables, self.persistence.library.difftablesRepo)
+	self.difftables_sync = DifftablesSync(self.seaClient.remote.difftables, self.library.difftablesRepo)
 	self.online_wrapper = OnlineWrapper(self.online_client, self.seaClient.remote)
 
-	self.onlineModel = OnlineModel(self.persistence.configModel, self.seaClient)
+	self.onlineModel = OnlineModel(self.configModel, self.seaClient)
 
 	self.multiplayer_client.server_remote = self.seaClient.remote
 	self.chat_client.server_remote = self.seaClient.remote
 
 	self.skinRegistry = SkinRegistry(self.fs, self.settings)
-	self.inputModel = InputModel(self.persistence.configModel)
+	self.inputModel = InputModel(self.configModel)
 	self.pauseModel = PauseModel(self.settings, self.rhythm_engine)
 	self.editorInput = EditorInput()
 	self.editorModel = EditorModel({
@@ -163,33 +135,31 @@ function GameController:new(network)
 	self.modifierSelectModel = ModifierSelectModel(self.replayBaseConfigurator)
 	self.timeRateModel:onChanged(function() self.modifierSelectModel:change() end)
 	self.collectionSelector = CollectionSelector(
-		self.persistence.configModel,
+		self.configModel,
 		self.settings,
-		self.persistence.library
+		self.library
 	)
 	self.chartSelector = ChartSelector(
-		self.persistence.configModel,
+		self.configModel,
 		self.settings,
-		self.persistence.library,
+		self.library,
 		self.fs,
 		self.collectionSelector,
 		LoveTimer()
 	)
 	self.scoreSelector = ScoreSelector(
-		self.persistence.configModel,
+		self.configModel,
 		self.settings,
-		self.persistence.library,
+		self.library,
 		self.onlineModel,
 		self.replayBaseConfigurator,
 		self.chartSelector.state
 	)
 
-	self.multiplayer_client.chart_selector = self.chartSelector
-
 	self.multiplayerModel = MultiplayerModel(
-		self.persistence.library,
+		self.library,
 		self.rhythm_engine,
-		self.persistence.configModel,
+		self.configModel,
 		self.chartSelector,
 		self.onlineModel,
 		self.dlcManager,
@@ -197,11 +167,6 @@ function GameController:new(network)
 	)
 	self.joystickModel = JoystickModel(self.settings)
 	self.offsetController = OffsetController(self.library, self.computeContext, self.settings)
-
-	self.library = self.persistence.library
-	self.configModel = self.persistence.configModel
-	self.fileFinder = self.persistence.fileFinder
-	self.difficultyModel = self.persistence.difficultyModel
 
 	self.discordModel = self.app.discordModel
 	self.windowModel = self.app.windowModel
@@ -286,86 +251,14 @@ function GameController:load()
 	self.library:updateScores(self.settings)
 	-- Scores saved before their hits were stored get them in the background.
 	self.library:updateHits(self.settings)
-	self.network:setProxy(self.persistence.configModel.configs.network.socks5)
+	self.network:setProxy(self.configModel.configs.network.socks5)
 
-	local ai_config = self.persistence.configModel.configs.ai
-	self.aiToolFailureLog = ToolFailureLog()
-	self.aiProviderManager = AiProviderManager({
-		config = ai_config,
-		credentials = self.persistence.configModel.configs.ai_auth,
-		scheduler = self.network.scheduler,
-		request = function(url, body, options)
-			return self.network:request(url, body, options)
-		end,
-		open_stream = function(url, options)
-			return self.network:openStream(url, options)
-		end,
-		open_url = function(url) return love.system.openURL(url) end,
-		save_config = function() self.persistence.configModel:write("ai") end,
-		save_credentials = function() self.persistence.configModel:write("ai_auth") end,
-	})
-	local ai_tools = {
-		SearchSourceTool(self.fs),
-		InspectRuntimeTool(self),
-		GetToolFailuresTool(self.aiToolFailureLog),
-		SourceLocationTool(self),
-		ReadFileTool(self.fs),
-		LuaEvalTool(self),
-	}
-	if self.aiProviderManager:hasModels() then
-		local ai_agent = OpenAiAgent(self.aiProviderManager:getClient(), ai_tools, {
-			streaming = true,
-			max_tool_rounds = 50,
-			on_tool_failure = function(name, arguments, err)
-				logToolFailure(self.aiToolFailureLog, "agent", name, arguments, err)
-			end,
-		})
-		self.aiChatModel = AiChatModel(ai_agent, AiSystemPrompt, {provider_manager = self.aiProviderManager})
-	end
-	self.needleModel = NeedleModel(self.persistence.configModel.configs.needle)
-	self.needleGpuProbe = NeedleGpuProbe()
-	self.needleGpuEncoderProbe = NeedleGpuEncoderProbe()
-	local mcp_config = self.persistence.configModel.configs.mcp
-	if mcp_config.enabled then
-		local mcp_session_store = McpSessionStore()
-		local mcp_tools = {
-			RuntimeStateTool(self),
-			ScreenshotTool(self),
-			RestartTool(),
-		}
-		for _, tool in ipairs(ai_tools) do
-			table.insert(mcp_tools, tool)
-		end
-		self.mcpServer = McpServer(self.network.scheduler, mcp_tools, {
-			host = mcp_config.host,
-			port = mcp_config.port,
-			token = mcp_config.token,
-			on_tool_failure = function(name, arguments, err)
-				logToolFailure(self.aiToolFailureLog, "mcp", name, arguments, err)
-			end,
-			session_id_generator = function()
-				return mcp_session_store:generateId()
-			end,
-			session_store = mcp_session_store,
-			server_info = {
-				name = brand.name,
-				version = "dev",
-				description = "MCP access to the running game",
-			},
-		})
-		local ok, err = self.mcpServer:start()
-		if not ok then
-			print(("MCP server failed to start: %s"):format(err))
-			self.mcpServer = nil
-		end
-	end
+	GameAi.load(self)
 	self.app:load()
 
 	self.user_interface_manager:load()
 
-	local configModel = self.configModel
-
-	self.replayBaseConfigurator:importReplayBase(configModel.configs.play)
+	self.replayBaseConfigurator:importReplayBase(self.configModel.configs.play)
 	self.modifierSelectModel:updateAdded()
 
 	local server_url = self.onlineModel:getServerUrl()
@@ -391,17 +284,7 @@ function GameController:load()
 end
 
 function GameController:unload()
-	if self.mcpServer then
-		self.mcpServer:stop()
-	end
-	if self.aiChatModel then
-		self.aiChatModel:unload()
-	end
-	if self.needleModel then
-		self.needleModel:unload()
-	end
-	if self.needleGpuProbe then self.needleGpuProbe:release() end
-	if self.needleGpuEncoderProbe then self.needleGpuEncoderProbe:release() end
+	GameAi.unload(self)
 	self.gameplayInteractor:unloadGameplay()
 	self.offsetController:unload()
 	self.network:cancelStreams("unload")
@@ -423,9 +306,7 @@ function GameController:update(dt)
 	self.user_interface_manager:update()
 	self.app:update()
 	self.network:update()
-	if self.needleModel then self.needleModel:update() end
-	if self.needleGpuProbe then self.needleGpuProbe:update() end
-	if self.needleGpuEncoderProbe then self.needleGpuEncoderProbe:update() end
+	GameAi.update(self)
 
 	self.selectionCoordinator:update(function() self.modifierCoordinator:applySelectionModifierMeta() end)
 	self.modifierCoordinator:update()

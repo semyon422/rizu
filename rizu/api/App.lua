@@ -30,10 +30,10 @@ The program around the game: which user interface runs, the audio device, screen
 
 ---@class rizu.api.App
 ---@operator call: rizu.api.App
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 local App = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function App:new(game)
 	self.game = game
 end

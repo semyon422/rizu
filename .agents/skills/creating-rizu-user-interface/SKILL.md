@@ -10,7 +10,7 @@ A custom UI is a `ui` plugin. For the package layout, `pkg.json` and the `rizu.a
 ## Ground rules
 
 - **Use the Game API.** `self.api` (`rizu.api.GameApi`) is the stable contract. Read `rizu/api/README.md`, then the comment at the top of each `rizu/api/*.lua` file: every function is documented there. Reach for `self.game` (the whole `GameController`) only for what the API does not cover; it can change without notice and break the plugin.
-- **Develop against the fake game.** `./ui-preview <module>` runs the UI on `rizu.api.fake`, so no real game is needed. `self.game` is `nil` there, another reason to stay on the API. Check `api.version`.
+- **Develop against the fake game.** `./ui-preview <module>` runs the UI on `rizu.api.fake`, so no real game is needed. `self.game` holds only the fake `api` there, another reason to stay on the API. Check `api.version`.
 - **Any UI library works.** The built-in `gui` module (retained tree of `View`s, see the `developing-rizu-ui` skill) is good but has flaws. Immediate-mode (imgui style) and plain retained code both work. Pick what you can make correct fastest. For vibecoding, immediate-mode with plain LÖVE calls is usually the simplest to generate and debug.
 - **A UI can be anything.** It is not limited to menus: minigames, new mechanics, gacha, whatever. The screens below are the minimum to play the game.
 - **This is a game, not a website.** Gameplay must run as fast as possible. Every other screen may have expensive layout and rendering, so do not trade looks for speed there, but never let it cost frames in gameplay.

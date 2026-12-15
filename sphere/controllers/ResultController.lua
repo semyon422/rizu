@@ -11,7 +11,7 @@ local Settings = require("rizu.config.Settings")
 ---@field replay_base sea.ReplayBase?
 local ResultController = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function ResultController:new(game)
 	self.game = game
 end

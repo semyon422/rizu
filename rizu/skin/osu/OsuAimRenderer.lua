@@ -21,7 +21,7 @@ local OsuAimRenderer = AimRenderer + {}
 local white = {1, 1, 1}
 local DEFAULT_ASSETS = "resources/osu_default_assets.zip"
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param skin rizu.skin.Skin?
 function OsuAimRenderer:new(game, skin)
 	AimRenderer.new(self, game)

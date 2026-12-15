@@ -11,7 +11,7 @@ require("enet")
 require("socket")
 
 if arg[2] == "debug" then
-    require("lldebugger").start()
+	require("lldebugger").start()
 end
 
 require("pkg_config")
@@ -19,12 +19,13 @@ require("pkg_config")
 require("pprint").export()
 require("coext").export()
 
+---@type {init: fun(), save_stats: fun()}?
 local luacov_runner
 if arg[2] == "test" then
-	local ok, err = pcall(require, "luacov.runner")
+	local ok, runner = pcall(require, "luacov.runner")
 	if ok then
-		luacov_runner = err
-		luacov_runner.init()
+		runner.init()
+		luacov_runner = runner
 	end
 end
 
@@ -34,7 +35,6 @@ deco.blacklist = {
 	"3rd-deps",
 	"tree",
 	"aqua/byte.lua",
-	-- "sphere/views",
 }
 
 local reqprof = require("reqprof")
@@ -57,16 +57,7 @@ deco.replace_loader()
 local ffi = require("ffi")
 
 local source = love.filesystem.getSource()
-local sourceBase = love.filesystem.getSourceBaseDirectory()
-
-local root
-if source:find("^.+%.love$") then
-	print("starting from .love file directly")
-	root = sourceBase
-else
-	print("starting from current directory")
-	root = source
-end
+local root = source:match("%.love$") and love.filesystem.getSourceBaseDirectory() or source
 
 if jit.os == "Windows" then
 	local winapi = require("winapi")
@@ -87,8 +78,6 @@ elseif jit.os == "OSX" then
 	if not ldlp or not ldlp:find("bin/mac64") then
 		ffi.cdef("int setenv(const char *name, const char *value, int overwrite);")
 		ffi.C.setenv("DYLD_FALLBACK_LIBRARY_PATH", root .. "/bin/mac64", true)
-		--os.execute(("%q %q &"):format(arg[-2], arg[1]))
-		--return os.exit()
 	end
 	ffi.cdef("int chdir(const char *path);")
 	ffi.C.chdir(root)
@@ -102,13 +91,17 @@ assert(love.filesystem.mountFullPath(root, "/", "readwrite", false))
 
 require("log_print").install("userdata/log.txt", true)
 
-pcall(require, "luamidi")
-
 setmetatable(_G, {__newindex = function(a, b, c)
 	print("__newindex", a, b, c, debug.traceback())
 	rawset(a, b, c)
 end})
 
+if arg[2] == "test" then
+	require("test_love")(luacov_runner)
+	return
+end
+
+-- LÖVE drives the updater until the game is ready to take over.
 local current_loop = love.run()
 function love.run()
 	return function()
@@ -116,79 +109,29 @@ function love.run()
 	end
 end
 
-if arg[2] == "test" then
-	local stbl = require("stbl")
-	local utf8validate = require("utf8validate")
-	local typecheck = require("typecheck")
-
-	function love.errorhandler(msg)
-		if type(msg) ~= "string" then
-			if type(msg) ~= "table" then
-				msg = tostring(msg)
-			else
-				local _ = false
-				_, msg = pcall(stbl.encode, msg)
-			end
-		end
-		local message = utf8validate(msg)
-		local trace = debug.traceback()
-
-		message = typecheck.fix_traceback(message)
-		trace = typecheck.fix_traceback(trace)
-
-		print(message .. "\n" .. trace)
-		os.exit()
-		return function() end
-	end
-
-	local Testing = require("testing.Testing")
-	local BaseTestingIO = require("testing.BaseTestingIO")
-
-	local tio = BaseTestingIO()
-	tio.blacklist = {
-		".git",
-		"3rd-deps",
-		"tree",
-		"userdata",
-		"storages",
-		"build/deps/",
-	}
-
-	local testing = Testing(tio)
-	testing.file_pattern = "_lovetest%.lua$"
-
-	local file_pattern, method_pattern = arg[3], arg[4]
-	testing:test(file_pattern, method_pattern)
-
-	if luacov_runner then
-		debug.sethook(nil)
-		luacov_runner.save_stats()
-		require("luacov.reporter.lcov").report()
-	end
-
-	os.exit()
-end
-
 local delay = require("delay")
 delay.set_timer(love.timer.getTime)
 
--- The default user interface on a fake game: `./ui-preview`.
-if arg[2] == "ui" then
-	local preview = require("rizu.api.fake.Preview")(require("ui.UserInterface"))
-	preview:load()
+---@param game rizu.game.GameController|rizu.api.fake.Preview
+local function startLoop(game)
 	local loop = require("rizu.loop.Loop")
 	loop:init()
 	current_loop = loop:run()
-	loop:add(preview)
+	loop:add(game)
+end
+
+if arg[2] == "ui" then
+	local preview = require("rizu.api.fake.Preview")(require(arg[3] or "ui.UserInterface"))
+	preview:load()
+	startLoop(preview)
 	return
 end
 
----@type sphere.GameController?
+---@type rizu.game.GameController?
 local game
 
 local thread = require("thread")
 thread.setInitFunc(function(packageLoader)
-	print("thread init")
 	if not packageLoader then
 		return
 	end
@@ -217,7 +160,7 @@ thread.coro(function()
 	end
 
 	love.update = nil
-	local GameController = require("sphere.controllers.GameController")
+	local GameController = require("rizu.game.GameController")
 	game = GameController(updateController.network)
 
 	game:load()
@@ -230,10 +173,7 @@ thread.coro(function()
 		end
 	end
 
-	local loop = require("rizu.loop.Loop")
-	loop:init()
-	current_loop = loop:run()
-	loop:add(game)
+	startLoop(game)
 
 	if updateController.updater.skipped then
 		delay.wait(function() return updateController.finished end)

@@ -184,7 +184,7 @@ end
 ---@field world_projection number[]?
 local SdvxRenderer = PlayfieldRenderer + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function SdvxRenderer:new(game)
 	PlayfieldRenderer.new(self, game)
 	self.images = nil

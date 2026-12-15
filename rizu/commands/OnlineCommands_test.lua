@@ -16,7 +16,7 @@ local function getSwitchCommand()
 			},
 		},
 	}
-	local commands = OnlineCommands(game --[[@as sphere.GameController]])
+	local commands = OnlineCommands(game --[[@as rizu.game.GameController]])
 	return commands[1], game
 end
 

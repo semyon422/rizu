@@ -31,7 +31,7 @@ local function getResolutionChoices()
 end
 
 -- Returns the list of globally accessible commands.
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	return {

@@ -9,7 +9,7 @@ local SliderGraphics = require("rizu.skin.base.osu.aim.SliderGraphics")
 ---@operator call: rizu.skin.base.AimRenderer
 local AimRenderer = PlayfieldRenderer + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function AimRenderer:new(game)
 	PlayfieldRenderer.new(self, game)
 	self.slider_graphics = SliderGraphics()

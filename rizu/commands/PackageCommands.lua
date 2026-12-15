@@ -1,6 +1,6 @@
 local repo = require("rizu.pkg.repo")
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Fuzzy.Candidate[] choices
 local function getInstalledPackageChoices(game)
 	---@type rizu.command.Fuzzy.Candidate[]
@@ -27,7 +27,7 @@ local function getRemotePackageChoices()
 	return choices
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	return {

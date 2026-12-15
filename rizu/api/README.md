@@ -49,8 +49,8 @@ file only has the rules.
 
 ## Not covered yet
 
-A UI that wants these still has `ui.game`, which is the whole `GameController` and changes without notice. It is `nil`
-in `./ui-preview`.
+A UI that wants these still has `ui.game`, which is the whole `GameController` and changes without notice. In `./ui-preview [module]`,
+`ui.game` holds only the fake `api`. The default UI uses in-memory preferences during preview.
 
 - DLC downloads, multiplayer lobbies, the AI chat, the command palette and the needle tools, mapperatorinator.
 - The command registry (`ui.command_registry`, `rizu/commands/`). Commands take `game`.

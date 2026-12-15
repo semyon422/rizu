@@ -2,7 +2,7 @@ local thread = require("thread")
 local pprint = require("pprint")
 local stbl = require("stbl")
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	local reload_result = thread.coro(function()

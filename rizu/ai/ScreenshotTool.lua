@@ -28,7 +28,7 @@ ScreenshotTool.annotations = {
 	openWorldHint = false,
 }
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param options rizu.ai.ScreenshotToolOptions?
 function ScreenshotTool:new(game, options)
 	options = options or {}

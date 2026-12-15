@@ -25,7 +25,7 @@ Also provide an offline Needle command router that turns one natural-language pa
 - Tool calls use one mutable transcript entry for their lifecycle. The agent reports a call before execution and completes that same entry with its result and error state instead of appending an unstructured result-only line.
 - The system prompt is stored in `SystemPrompt.md` and loaded as a runtime asset so prompt changes do not require editing Lua source. Its `{{brand_name}}` placeholder resolves from `brand.lua`.
 - The game-wide `rizu.net.NetworkService` supplies the HTTP request function. AI traffic does not create another scheduler and must not block frame updates while waiting for the configured provider.
-- `LuaEvalTool` is project-specific because its evaluation environment exposes the current `sphere.GameController` as `game`.
+- `LuaEvalTool` is project-specific because its evaluation environment exposes the current `rizu.game.GameController` as `game`.
 - `SourceLocationTool` resolves dot-separated paths rooted at `game` through `debug.getinfo`, including underscore-prefixed implementation functions. `ReadFileTool` reads numbered ranges from any file available through an injected `fs.IFilesystem` and validates returned text as UTF-8.
 - `SearchSourceTool` recursively searches either filenames or plain-text content through the same injected `fs.IFilesystem`. Calls select case sensitivity and bound scanned files plus returned matches so work and results remain suitable for the render-thread agent.
 - `InspectRuntimeTool` traverses dot-separated paths rooted at `game` and serializes values, table fields, metatables, cycles, and function source locations. Calls explicitly bound nested depth and total table fields.
