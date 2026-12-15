@@ -187,8 +187,11 @@ function Charts:getSetCount() return self.selector.stores[1]:count() end
 function Charts:isUngrouped() return self.selector:getPrimaryMode() == "chartmetas" end
 
 ---@param index integer
+---@param cached_only boolean? Skip loading during fast scrolling. Read again without this flag to load the row.
 ---@return rizu.api.Chart? set nil only outside 1..getSetCount()
-function Charts:getSet(index) return self.selector.stores[1]:get(index) --[[@as rizu.api.Chart?]] end
+function Charts:getSet(index, cached_only)
+	return self.selector.stores[1]:get(index, cached_only) --[[@as rizu.api.Chart?]]
+end
 
 ---@return integer index 0 when the list is empty
 function Charts:getSelectedSetIndex() return self.selector.state:getPrimary().index end
@@ -212,8 +215,11 @@ function Charts:undoRandomSet() self.selector:scrollRandomUndo() end
 function Charts:getChartCount() return self.selector.stores[2]:count() end
 
 ---@param index integer
+---@param cached_only boolean? Skip loading during fast scrolling. Read again without this flag to load the row.
 ---@return rizu.api.Chart? chart nil only outside 1..getChartCount()
-function Charts:getChart(index) return self.selector.stores[2]:get(index) --[[@as rizu.api.Chart?]] end
+function Charts:getChart(index, cached_only)
+	return self.selector.stores[2]:get(index, cached_only) --[[@as rizu.api.Chart?]]
+end
 
 ---@return integer index 0 when the set has no charts
 function Charts:getSelectedChartIndex() return self.selector.state:getSecondary().index end

@@ -154,9 +154,10 @@ function ChartList:update(dt)
 	end
 
 	local scroll = self:getVisualScrollPosition()
+	local cached_only = math.abs(scroll - self.scroll_target) > self.height
 	local first_index, last_index = self:getVisibleRowRange()
 	for i = first_index, last_index do
-		local cv = charts:getSet(i)
+		local cv = charts:getSet(i, cached_only)
 		if cv then
 			local y = (i - 1) * row_step - scroll + self.gap / 2
 			self:drawItem(cv, y, i == selected_index, i == self.hover_index)

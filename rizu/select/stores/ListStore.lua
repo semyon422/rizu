@@ -16,9 +16,9 @@ local ListStore = class()
 ---@field used integer
 
 -- Rows are loaded a page at a time, one worker call each.
-ListStore.page_size = 64
+ListStore.page_size = 16
 -- Rows this close to a requested one are loaded too, so scrolling does not reach unloaded rows.
-ListStore.prefetch = 32
+ListStore.prefetch = 8
 ListStore.max_pages = 32
 
 ---@param library rizu.library.Library
@@ -182,14 +182,22 @@ end
 
 ---Always a row inside the list. `loaded` is false until the worker returns its page.
 ---@param i integer
+---@param cached_only boolean? Return a temporary row on a miss without requesting a page.
 ---@return rizu.library.LocatedChartview?
-function ListStore:get(i)
+function ListStore:get(i, cached_only)
 	local count = self.itemsCount
 	if i < 1 or i > count then
 		return nil
 	end
 	local size = self.page_size
 	local page_index = math.floor((i - 1) / size)
+	if cached_only then
+		local page = self.pages[page_index]
+		if page then return page.items[i] end
+		local item = self.library.chartviewsRepo:structToTable(self.items[i - 1]) --[[@as rizu.library.LocatedChartview]]
+		item.loaded = false
+		return item
+	end
 	local page = self:getPage(page_index)
 	local before = math.floor((math.max(i - self.prefetch, 1) - 1) / size)
 	local after = math.floor((math.min(i + self.prefetch, count) - 1) / size)
