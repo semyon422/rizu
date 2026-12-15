@@ -20,6 +20,7 @@ local TestLibraryFactory = class()
 ---@field path string?
 ---@field hash string?
 ---@field index integer?
+---@field mode sea.Gamemode?
 ---@field inputmode string?
 ---@field rate number?
 ---@field title string?

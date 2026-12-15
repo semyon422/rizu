@@ -34,9 +34,6 @@ local function createMockConfigModel()
 				},
 				gameplay = {
 					ratingHitTimingWindow = 0.05
-				},
-				miscellaneous = {
-					showNonManiaCharts = true
 				}
 			},
 			select = {
@@ -60,6 +57,22 @@ local function createMockConfigModel()
 			}
 		}
 	}
+end
+
+---@param t testing.T
+function test.library_lists_only_mania_charts(t)
+	local library = tlf:create()
+	tlf:populate(library, {
+		{chartfile_set_id = 1, chartfile_id = 1, hash = "h1", mode = "taiko"},
+		{chartfile_set_id = 1, chartfile_id = 2, hash = "h2", mode = "mania"},
+		{chartfile_set_id = 2, chartfile_id = 3, hash = "h3", mode = "osu"},
+	})
+	local selector = ChartSelector(createMockConfigModel(), createSettings(), library, {}, {getSelectedItem = function() end}, timer)
+	selector:load()
+	t:eq(selector.stores[1]:count(), 1)
+	t:eq(selector.stores[2]:count(), 1)
+	t:eq(selector.chartview.chartfile_id, 2)
+	library:unload()
 end
 
 ---@param t testing.T

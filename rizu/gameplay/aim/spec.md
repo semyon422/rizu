@@ -4,7 +4,7 @@ Implement native osu! circles, sliders, and spinners, manual input, autoplay, an
 
 ## User Experience
 
-- Import/select a native Mode=0 `.osu` chart and use the ordinary Play or Autoplay command. Non-mania charts are visible without an opt-in setting; search for `1osu` to find Aim charts.
+- Native Mode=0 `.osu` charts can be imported, but the library hides them because it lists only mania charts.
 - The selected chart is labelled **AIM (EXPERIMENTAL)**; its difficulty is unavailable rather than presented as a mania difficulty.
 - Charts containing circles, sliders, and spinners are playable. Empty charts, invalid spinner durations, invalid/budget-exceeding slider geometry, rates outside 0.25x–4x, column reordering, and chart modifiers are rejected with a loading-screen diagnostic. Press Escape to return.
 - The temporary playfield shows numbered heads, approach rings, slider paths/balls, tick dots, repeat rings, cursor, HIT/MISS feedback, object/checkpoint counters, and pause state. Use Z/X or the left/right mouse buttons; hold a button and follow slider balls, or rotate around the playfield centre for spinners. These prototype bindings are fixed, not edited by the mania binding panel.

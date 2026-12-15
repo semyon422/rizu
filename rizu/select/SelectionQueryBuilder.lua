@@ -54,6 +54,7 @@ function SelectionQueryBuilder:build(config, collectionItem, remote_location_ids
 	-- Conditions (Search & Filters)
 	local where, lamp = self.searchModel:getConditions()
 	table_util.append(where, self.filterModel.combined_filters)
+	table.insert(where, {"or", chartmeta_mode = "mania", chartmeta_id__isnull = true})
 
 	-- Collection Filtering
 	if collectionItem then
