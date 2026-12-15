@@ -151,6 +151,70 @@ function test.handled_overlay_receive_stops_propagation(t)
 end
 
 ---@param t testing.T
+function test.receive_forwards_modifiers_to_overlay_and_input_screen(t)
+	local manager = ScreenManager()
+	local input = newScreen()
+	local overlay = newScreen()
+	local modifiers = {control = true, shift = false, alt = false, super = false}
+	local seen = {} ---@type {[string]: gui.ModifierKeys}
+	function overlay:receive(_, mods) seen.overlay = mods end
+	function input:receive(_, mods) seen.input = mods end
+	manager:register(input)
+	manager:setOverlay(overlay)
+	manager:setScreen(input)
+
+	manager:receive({name = "keypressed", "return"}, modifiers)
+
+	t:eq(seen.overlay, modifiers, "overlay gets the queued snapshot")
+	t:eq(seen.input, modifiers, "input screen gets the same snapshot")
+end
+
+---@param t testing.T
+function test.receive_modifiers_reach_consuming_overlay_only(t)
+	local manager = ScreenManager()
+	local input = newScreen()
+	local overlay = newScreen()
+	local modifiers = {control = false, shift = true, alt = false, super = false}
+	local overlay_mods ---@type gui.ModifierKeys?
+	local input_received = false
+	function overlay:receive(_, mods)
+		overlay_mods = mods
+		return true
+	end
+	function input:receive()
+		input_received = true
+	end
+	manager:register(input)
+	manager:setOverlay(overlay)
+	manager:setScreen(input)
+
+	t:eq(manager:receive({name = "keypressed", "escape"}, modifiers), true)
+	t:eq(overlay_mods, modifiers, "consuming overlay still gets the snapshot")
+	t:eq(input_received, false, "input screen does not receive a consumed event")
+end
+
+---@param t testing.T
+function test.queued_modifiers_reach_screen_through_user_interface(t)
+	local UserInterface = require("gui.UserInterface")
+	local manager = ScreenManager()
+	local input = newScreen()
+	local seen = {} ---@type {[string]: gui.ModifierKeys}
+	function input:receive(event, mods) seen[event[1]] = mods end
+	manager:register(input)
+	manager:setScreen(input)
+	local ui = UserInterface(manager)
+
+	local ctrl_enter = {control = true, shift = false, alt = false, super = false}
+	local shift_escape = {control = false, shift = true, alt = false, super = false}
+	ui:receive({name = "keypressed", "return"}, ctrl_enter)
+	ui:receive({name = "keypressed", "escape"}, shift_escape)
+	ui:update(0)
+
+	t:eq(seen["return"], ctrl_enter, "Ctrl+Enter snapshot survives the queue")
+	t:eq(seen["escape"], shift_escape, "Shift+Escape snapshot survives the queue")
+end
+
+---@param t testing.T
 function test.exit_can_veto_screen_change(t)
 	local manager = ScreenManager()
 	local first = newScreen()
