@@ -78,4 +78,18 @@ function test.simple_logic_note_auto_clear(t)
 	t:eq(le:getActiveNotesCount(), 0)
 end
 
+---@param t testing.T
+function test.load_can_yield_and_reorders_unsorted_notes(t)
+	local chart = tcf:create("4key", {{time = 1, column = 1}, {time = 2, column = 2}}).chart
+	local notes = chart.notes:getLinkedNotes()
+	notes[1], notes[2] = notes[2], notes[1]
+	local engine = LogicEngine(LogicInfo())
+	local load = coroutine.create(function() engine:load(chart, coroutine.yield) end)
+	assert(coroutine.resume(load))
+	t:eq(coroutine.status(load), "suspended")
+	assert(coroutine.resume(load))
+	t:eq(engine.notes[1].linked_note, notes[2])
+	t:eq(engine.notes[2].index, 2)
+end
+
 return test

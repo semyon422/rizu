@@ -34,11 +34,14 @@ function ManiaEngine:new()
 	end
 end
 
-function ManiaEngine:load()
+---@param checkpoint (fun())?
+function ManiaEngine:load(checkpoint)
 	local chart = self.chart
 	self.active_input_notes:setInputMap(chart.inputMode:getInputMap())
-	self.logic_engine:load(chart)
-	self.visual_engine:load(chart)
+	self.logic_engine:load(chart, checkpoint)
+	if checkpoint then checkpoint() end
+	self.visual_engine:load(chart, nil, checkpoint)
+	if checkpoint then checkpoint() end
 	self.score_engine:load(self.chartdiff, self.chartmeta.healths, chart)
 	self.pause_counter:new()
 

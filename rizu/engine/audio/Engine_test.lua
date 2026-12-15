@@ -217,4 +217,23 @@ function test.audio_offset_reapplies_after_source_reload(t)
 	engine:unload()
 end
 
+---@param t testing.T
+function test.unload_during_decoder_creation_releases_partial_mixer(t)
+	local engine = AudioEngine()
+	local note = {type = "tap", visualPoint = {point = {absoluteTime = 1}}, data = {sounds = {{"bg"}, {"bg"}}}}
+	local chart = {notes = {iter = function() return ipairs({note}) end}}
+	local load = coroutine.create(function()
+		engine:load(chart, {bg = "audio"}, true, function()
+			if engine.mixer then coroutine.yield() end
+		end)
+	end)
+	assert(coroutine.resume(load))
+	local decoder = assert(next(engine.mixer.decoder_to_entry))
+	local released = false
+	decoder.release = function() released = true end
+	engine:unload()
+	t:assert(released)
+	t:eq(engine.mixer, nil)
+end
+
 return test

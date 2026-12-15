@@ -19,7 +19,8 @@ function LogicEngine:new(logic_info)
 end
 
 ---@param chart chart.Chart
-function LogicEngine:load(chart)
+---@param checkpoint (fun())?
+function LogicEngine:load(chart, checkpoint)
 	local input_note_factory = self.input_note_factory
 
 	---@type rizu.LogicNote[]
@@ -27,15 +28,25 @@ function LogicEngine:load(chart)
 	for i, linked_note in ipairs(chart.notes:getLinkedNotes()) do
 		local note = input_note_factory:getNote(linked_note)
 		table.insert(notes, note)
+		if checkpoint and i % 128 == 0 then checkpoint() end
 	end
 
-	self:setNotes(notes)
+	self:setNotes(notes, checkpoint)
 end
 
 ---@param notes rizu.LogicNote[]
-function LogicEngine:setNotes(notes)
+---@param checkpoint (fun())?
+function LogicEngine:setNotes(notes, checkpoint)
 	self.notes = notes
-	table.sort(notes)
+	-- Preserve the original sort for reordered columns and equal keys.
+	for i = 2, #notes do
+		if not (notes[i - 1] < notes[i]) then
+			table.sort(notes)
+			break
+		end
+		if checkpoint and i % 256 == 0 then checkpoint() end
+	end
+	if checkpoint then checkpoint() end
 
 	-- The *only* reason to process columns separately
 	-- is to process spam (clear->clear) and keysounds for early notes.
@@ -49,6 +60,7 @@ function LogicEngine:setNotes(notes)
 		local column = note:getColumn()
 		column_notes[column] = column_notes[column] or {}
 		table.insert(column_notes[column], note)
+		if checkpoint and i % 256 == 0 then checkpoint() end
 	end
 
 	---@type {[chart.Column]: integer}
@@ -66,8 +78,9 @@ function LogicEngine:setNotes(notes)
 
 	---@type {[chart.LinkedNote]: rizu.LogicNote?}
 	local linked_to_logic = {}
-	for _, logic_note in ipairs(notes) do
+	for i, logic_note in ipairs(notes) do
 		linked_to_logic[logic_note.linked_note] = logic_note
+		if checkpoint and i % 256 == 0 then checkpoint() end
 	end
 	self.linked_to_logic = linked_to_logic
 end

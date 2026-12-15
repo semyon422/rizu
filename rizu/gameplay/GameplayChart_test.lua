@@ -183,4 +183,23 @@ OverallDifficulty:5
 	t:assert(ModeNotes.read(SnapshotRestorer():restore(result.snapshot), "catch"))
 end
 
+---@param t testing.T
+function test.packed_worker_result_restores_mania(t)
+	local compute = assert(loadstring(string.dump(GameplayChart.computePacked)))
+	local fs = FakeFilesystem()
+	local loader = GameplayChart(Settings.createConfig(fs), fs, {chartfile_name = chartfile_name, index = 1})
+	local base = ReplayBase()
+	local data = {}
+	base:exportReplayBase(data)
+	---@type string?, string?
+	local packed, err = compute(loader:getChartviewData(), chartfile_data, nil, data, loader:getConfig())
+	assert(packed, err)
+	local result = require("string.buffer").decode(packed)
+	local ctx = ComputeContext()
+	loader:applyComputed(base, ctx, result)
+	t:eq(ctx.chartmeta.mode, "mania")
+	t:eq(ctx.chartdiff.notes_count, 5)
+	t:eq(#ctx.chart.notes:getLinkedNotes(), result.snapshot.notes.count)
+end
+
 return test

@@ -39,10 +39,12 @@ end
 
 ---@param chart chart.Chart
 ---@param with_playable boolean?
-function ChartAudio:load(chart, with_playable)
+---@param checkpoint (fun())?
+function ChartAudio:load(chart, with_playable, checkpoint)
 	local sounds = self.sounds
 
-	for _, note in chart.notes:iter() do
+	for i, note in chart.notes:iter() do
+		if checkpoint and i % 256 == 0 then checkpoint() end
 		---@type {sounds: {[1]: string, [2]: number?}[]?}
 		local note_data = note.data
 		if note_data.sounds and (with_playable or not playable_types[note.type] and not NativeNoteTypes[note.type]) then
@@ -56,6 +58,7 @@ function ChartAudio:load(chart, with_playable)
 		end
 	end
 
+	if checkpoint then checkpoint() end
 	self:sort()
 end
 

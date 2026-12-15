@@ -5,7 +5,6 @@ local CompositeView = require("gui.CompositeView")
 local Panel = require("ui.views.Panel")
 local Colors = require("ui.Colors")
 local UiActions = require("ui.UiActions")
-local delay = require("delay")
 
 ---@class ui.screens.chart_loading.ChartLoading : gui.Screen
 ---@operator call: ui.screens.chart_loading.ChartLoading
@@ -54,9 +53,6 @@ function ChartLoading:enter()
 	self.root:fadeIn(fade_duration, "OutQuart")
 	self.ui.api.play:start(self.ui.play_options or {}, function(ok, err)
 		if ok then
-			-- Let a few frames pass after the main-thread stall, so the
-			-- transition starts with a normal dt instead of the stall's.
-			delay.sleep(0.1)
 			self.ui:setScreen(self.ui.gameplay, true)
 		elseif err then
 			self.ui.skin_editor = false

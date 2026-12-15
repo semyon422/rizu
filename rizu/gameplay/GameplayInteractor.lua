@@ -1,3 +1,4 @@
+local delay = require("delay")
 local Gamemodes = require("rizu.gameplay.Gamemodes")
 local ReplayStore = require("rizu.gameplay.ReplayStore")
 local class = require("class")
@@ -191,7 +192,16 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 	if load_generation ~= self.load_generation then return false end
 	game.resource_loader:applySnapshot(snapshot)
 
-	self:load(self.autoplay)
+	-- Resume from delay.update so subsequent zero sleeps yield to the next frame.
+	delay.sleep(0)
+	if load_generation ~= self.load_generation then return false end
+	local deadline = love.timer.getTime() + 0.004
+	self:load(self.autoplay, function()
+		if love.timer.getTime() < deadline then return end
+		delay.sleep(0)
+		if load_generation ~= self.load_generation then error("gameplay load cancelled") end
+		deadline = love.timer.getTime() + 0.004
+	end)
 	if load_generation ~= self.load_generation then return false end
 	self.playfield:load()
 	if load_generation ~= self.load_generation then return false end
@@ -208,7 +218,8 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 end
 
 ---@param autoplay boolean?
-function GameplayInteractor:load(autoplay)
+---@param checkpoint (fun())?
+function GameplayInteractor:load(autoplay, checkpoint)
 	local game = self.game
 
 	self:unloadVolume()
@@ -226,7 +237,7 @@ function GameplayInteractor:load(autoplay)
 		game.resource_loader.file_paths
 	)
 	loader:setAudioEnabled(not self.audio_disabled)
-	loader:load(game.rhythm_engine)
+	loader:load(game.rhythm_engine, checkpoint)
 	game.offsetController:setRhythmEngine(game.rhythm_engine)
 	self:loadVolume()
 

@@ -48,7 +48,8 @@ end
 
 ---@param chart chart.Chart
 ---@param lazy_scrollers boolean?
-function VisualEngine:load(chart, lazy_scrollers)
+---@param checkpoint (fun())?
+function VisualEngine:load(chart, lazy_scrollers, checkpoint)
 	---@type {[chart.Visual]: chart.VisualPoint}
 	self.cvp = {}
 	---@type {[chart.Visual]: chart.MonotonicEventScroller}
@@ -67,6 +68,7 @@ function VisualEngine:load(chart, lazy_scrollers)
 	for _, visual in ipairs(chart:getVisuals()) do
 		self.cvp[visual] = VisualPoint(Point())
 		visual:generateEvents(lazy_scrollers)
+		if checkpoint then checkpoint() end
 	end
 
 	local point_events = self.point_events
@@ -74,7 +76,8 @@ function VisualEngine:load(chart, lazy_scrollers)
 		point_events[vp] = action
 	end
 
-	for _, linked_note in ipairs(chart.notes:getLinkedNotes()) do
+	for i, linked_note in ipairs(chart.notes:getLinkedNotes()) do
+		if checkpoint and i % 128 == 0 then checkpoint() end
 		local visual = chart:getVisualByPoint(linked_note.startNote.visualPoint --[[@as chart.VisualPoint]])
 		if visual and not visual.bga then
 			local visual_note = self.visual_note_factory:getNote(linked_note)

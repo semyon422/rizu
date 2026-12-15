@@ -1,3 +1,4 @@
+local buffer = require("string.buffer")
 local ModeNotes = require("chart.model.ModeNotes")
 local Gamemodes = require("rizu.gameplay.Gamemodes")
 local class = require("class")
@@ -143,7 +144,28 @@ function GameplayChart.compute(chartview_data, data, context, replay_base_data, 
 	}
 end
 
-local compute_async = thread.async(GameplayChart.compute)
+-- A channel pop otherwise reconstructs every nested note and keysound table in one frame.
+---@param view rizu.GameplayChartviewData
+---@param data string
+---@param context table?
+---@param base table
+---@param config rizu.GameplayChartConfig
+---@return string? packed
+---@return string? err
+function GameplayChart.computePacked(view, data, context, base, config)
+	local ok, packed = pcall(function()
+		---@type rizu.GameplayChart
+		local worker = require("rizu.gameplay.GameplayChart")
+		---@type rizu.GameplayChartComputeResult|{error: string}
+		local result = worker.compute(view, data, context, base, config)
+		if result.error then error(result.error, 0) end
+		return require("string.buffer").encode(result)
+	end)
+	if not ok then return nil, tostring(packed) end
+	return packed
+end
+
+local compute_async = thread.async(GameplayChart.computePacked)
 
 ---@param replayBase rizu.gameplay.ReplayBase|sea.ReplayBase
 ---@param ctx sea.ComputeContext
@@ -194,16 +216,16 @@ function GameplayChart:computeAsync(replayBase, data, context)
 	local replay_base_data = {}
 	replayBase:exportReplayBase(replay_base_data)
 
-	---@type rizu.GameplayChartComputeResult|{error: string}
-	local result = compute_async(
+	---@type string?, string?
+	local packed, err = compute_async(
 		self:getChartviewData(),
 		data,
 		context,
 		replay_base_data,
 		self:getConfig()
 	)
-	assert(not result.error, result.error)
-	return result
+	assert(packed, err)
+	return buffer.decode(packed)
 end
 
 ---@param replayBase rizu.gameplay.ReplayBase|sea.ReplayBase

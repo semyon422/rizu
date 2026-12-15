@@ -37,7 +37,8 @@ function RhythmEngine:new()
 end
 
 ---Builds gamemode state from the chart given to setChart.
-function RhythmEngine:load() end
+---@param checkpoint (fun())?
+function RhythmEngine:load(checkpoint) end
 
 ---Advances gamemode state to the current time.
 function RhythmEngine:updateNotes() end
@@ -82,9 +83,10 @@ function RhythmEngine:getPlayPadding()
 end
 
 ---@param resources {[string]: string}
-function RhythmEngine:loadAudio(resources)
+---@param checkpoint (fun())?
+function RhythmEngine:loadAudio(resources, checkpoint)
 	self.chart_resources = resources
-	self.audio_engine:load(self.chart, resources, self.auto_key_sound)
+	self.audio_engine:load(self.chart, resources, self.auto_key_sound, checkpoint)
 
 	self.time_engine:setAdjustFunction(function()
 		return self.audio_engine:getPosition()

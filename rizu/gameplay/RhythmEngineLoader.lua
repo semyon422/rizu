@@ -25,7 +25,8 @@ function RhythmEngineLoader:setAudioEnabled(enabled)
 end
 
 ---@param rhythm_engine rizu.RhythmEngine
-function RhythmEngineLoader:load(rhythm_engine)
+---@param checkpoint (fun())?
+function RhythmEngineLoader:load(rhythm_engine, checkpoint)
 	local computeContext = self.computeContext
 	local replayBase = self.replayBase
 	local settings = self.settings
@@ -38,18 +39,22 @@ function RhythmEngineLoader:load(rhythm_engine)
 	rhythm_engine:setChart(chart, chartmeta, chartdiff)
 	rhythm_engine:setAutoKeySound(settings:getBoolean(keys.gameplay.auto_key_sound))
 	rhythm_engine:setAudioEnabled(self.audioEnabled)
-	rhythm_engine:load()
+	rhythm_engine:load(checkpoint)
+	if checkpoint then checkpoint() end
 	rhythm_engine:setAudioMode({
 		primary = settings:getChoice(keys.audio.mode_primary),
 		secondary = settings:getChoice(keys.audio.mode_secondary),
 	})
-	rhythm_engine:loadAudio(self.resources)
+	rhythm_engine:loadAudio(self.resources, checkpoint)
+	if checkpoint then checkpoint() end
 	if settings:getBoolean(keys.gameplay.bga) then
 		rhythm_engine:loadVisuals(self.resources, self.resource_paths)
+		if checkpoint then checkpoint() end
 	end
 
 	rhythm_engine:setRate(replayBase.rate)
 	Gamemodes[chartmeta.mode]:configureEngine(rhythm_engine, replayBase, settings)
+	if checkpoint then checkpoint() end
 
 	rhythm_engine:setPlayTime(chartdiff.start_time, chartdiff.duration + rhythm_engine:getPlayPadding())
 	rhythm_engine:setTimeToPrepare(settings:getNumber(keys.gameplay.time_prepare))
