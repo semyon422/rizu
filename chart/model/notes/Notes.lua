@@ -172,4 +172,21 @@ function Notes:link(notes)
 	return lnotes
 end
 
+---@param types table<chart.NoteType, boolean>
+---@return chart.Notes
+function Notes:toTaps(types)
+	local result = Notes()
+	for _, note in self:iter() do
+		if not types[note.type] then
+			result:insert(note)
+		elseif note.weight ~= -1 then
+			note.type = "tap"
+			note.weight = 0
+			result:insert(note)
+		end
+	end
+	result:compute()
+	return result
+end
+
 return Notes

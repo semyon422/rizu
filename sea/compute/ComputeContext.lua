@@ -196,22 +196,7 @@ end
 function ComputeContext:applyTapOnly()
 	local chart = assert(self.chart)
 
-	local long_types = table_util.invert({
-		"hold",
-		"laser",
-		"drumroll",
-	})
-
-	for _, note in ipairs(chart.notes:getLinkedNotes()) do
-		local t = note:getType()
-		if long_types[t] then
-			if note.endNote then
-				note.endNote.type = "ignore"
-			end
-			note:unlink()
-			note:setType("tap")
-		end
-	end
+	chart.notes = chart.notes:toTaps({hold = true, laser = true, drumroll = true})
 end
 
 ---@param columns_order integer[]?
