@@ -372,6 +372,22 @@ function test.long_note_tail_is_reversed_and_body_starts_at_half_head(t)
 
 		draw_and_check(false, -93, 12, -78, -1.5)
 		draw_and_check(true, 573, -12, 558, 1.5)
+		---@type {[string]: rizu.skin.osu.OsuManiaRenderer.Property}
+		local properties = {}
+		for _, property in ipairs(renderer:getProperties()) do properties[property.key] = property end
+		local offset = properties["hold.end_offset"]
+		t:eq(offset.get(), 0)
+		offset.set(0.5)
+		t:eq(renderer.config:get("mania", "4key", "hold.end_offset"), 0.5)
+		draw_and_check(false, -78, 11.25, -63, -1.5)
+		draw_and_check(true, 558, -11.25, 543, 1.5)
+		note.end_dt = -0.55
+		offset.set(2)
+		draw_and_check(false, 132, 0.75, 147, -1.5)
+		draw_and_check(true, 348, -0.75, 333, 1.5)
+		offset.set(0.5)
+		renderer:loadSkinSettings(nil)
+		t:eq(renderer:getHoldEndOffset(), 0.5)
 	end, debug.traceback)
 	for name, fn in pairs(previous) do graphics[name] = fn end
 	renderer:unload()

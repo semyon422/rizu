@@ -26,6 +26,7 @@ local DEFAULT_HIT_METER_MODE = 1
 local DEFAULT_HIT_METER_Y = -4
 local DEFAULT_BGA_BRIGHTNESS = 0.15
 local MIN_COLUMN_SCALE, MAX_COLUMN_SCALE = 0.5, 2
+local MAX_HOLD_END_OFFSET = 2
 local NOTE_SCROLL_SPEED = FIELD_HEIGHT
 local EMPTY_FRAMES = {}
 
@@ -140,6 +141,7 @@ function OsuManiaRenderer:loadSkinSettings(skin)
 	self.disable_mines = self:getDisableMines()
 	self.column_start = self:getColumnStart()
 	self.column_scale = self:getColumnScale()
+	self.hold_end_offset = self:getHoldEndOffset()
 	self.lighting_renderer:reset()
 	self.skin_colors = {}
 	self.column_frames = {}
@@ -442,6 +444,22 @@ function OsuManiaRenderer:setColumnScale(value)
 	self.lighting_renderer:load(self)
 end
 
+---@return number
+function OsuManiaRenderer:getHoldEndOffset()
+	local value = self.config:get("mania", self.input_mode, "hold.end_offset", 0)
+	if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then return 0 end
+	return math.max(0, math.min(MAX_HOLD_END_OFFSET, value))
+end
+
+---@param value number
+function OsuManiaRenderer:setHoldEndOffset(value)
+	assert(type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge,
+		"hold end offset must be finite")
+	assert(value >= 0 and value <= MAX_HOLD_END_OFFSET, "hold end offset is out of range")
+	self.config:set("mania", self.input_mode, "hold.end_offset", value)
+	self.hold_end_offset = value
+end
+
 ---@param name "Score"|"Combo"
 ---@return string prefix
 ---@return number overlap
@@ -540,6 +558,10 @@ function OsuManiaRenderer:getProperties()
 			value_format = function(value) return ("%d%%"):format(math.floor(value * 100 + 0.5)) end,
 			get = function() return self:getColumnScale() end,
 			set = function(value) self:setColumnScale(value) end},
+		{key = "hold.end_offset", label_key = "gameplay.skin_editor.hold_end_offset", min = 0, max = MAX_HOLD_END_OFFSET, step = 0.01,
+			value_format = function(value) return ("%d%%"):format(math.floor(value * 100 + 0.5)) end,
+			get = function() return self:getHoldEndOffset() end,
+			set = function(value) self:setHoldEndOffset(value) end},
 		{key = "bga.brightness", label = "BGA brightness", min = 0, max = 1, step = 0.01,
 			value_format = function(value) return ("%d%%"):format(math.floor(value * 100 + 0.5)) end,
 			get = function() return self:getBgaBrightness() end,

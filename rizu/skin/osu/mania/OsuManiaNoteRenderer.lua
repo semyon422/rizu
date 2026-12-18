@@ -149,6 +149,10 @@ function OsuManiaNoteRenderer:draw(renderer, notes, lane_widths, lane_xs)
 				local body_offset = (renderer.upside_down and 1 or -1) * head_height / 2
 				local body_top = top + body_offset
 				local body_bottom = bottom + body_offset
+				local shift = math.min((renderer.hold_end_offset or 0) * head_height,
+					math.max(0, bottom - top - head_height / 2))
+				if renderer.upside_down then body_bottom = body_bottom - shift
+				else body_top = body_top + shift end
 				if body then
 					local flip_body = renderer.upside_down
 						and renderer:getNoteBodyFlip(column)
@@ -168,7 +172,7 @@ function OsuManiaNoteRenderer:draw(renderer, notes, lane_widths, lane_xs)
 				end
 				if tail_image then
 					local _, tail_height = renderer:getNoteDimensions(column, tail_image)
-					local tail_top = renderer.upside_down and tail_y or tail_y - tail_height
+					local tail_top = renderer.upside_down and tail_y - shift or tail_y + shift - tail_height
 					draw_image_rect(renderer.skin_graphics, tail_image, lane_xs[column] - note_width / 2, tail_top,
 						note_width, tail_height, not renderer.upside_down)
 				end
