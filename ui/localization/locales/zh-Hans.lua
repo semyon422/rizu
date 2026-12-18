@@ -31,6 +31,7 @@ return {
 	["main_menu.session_plays"] = "游玩次数",
 	["main_menu.session_best_pp"] = "最佳 PP",
 	["main_menu.session_best_enps"] = "最佳 ENPS",
+	["main_menu.session_best_rr"] = "最佳 RR",
 	["main_menu.session_firsts"] = "本地第一",
 	["main_menu.player_stats"] = "{plays} 次游玩 · {hours} 小时 {minutes} 分",
 	["main_menu.players_online"] = "{count} 人在线",

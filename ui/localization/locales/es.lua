@@ -13,6 +13,7 @@ return {
 	["main_menu.session_plays"] = "partidas",
 	["main_menu.session_best_pp"] = "mejor PP",
 	["main_menu.session_best_enps"] = "mejor ENPS",
+	["main_menu.session_best_rr"] = "mejor RR",
 	["main_menu.session_firsts"] = "#1 locales",
 	["main_menu.player_stats"] = "{plays} partidas · {hours} h {minutes} min",
 	["main_menu.players_online"] = "{count} en línea",

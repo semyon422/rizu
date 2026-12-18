@@ -30,6 +30,7 @@ return {
 	["main_menu.session_plays"] = "игр",
 	["main_menu.session_best_pp"] = "лучший PP",
 	["main_menu.session_best_enps"] = "лучший ENPS",
+	["main_menu.session_best_rr"] = "лучший RR",
 	["main_menu.session_firsts"] = "локальных #1",
 	["main_menu.player_stats"] = "{plays} игр · {hours} ч {minutes} мин",
 	["main_menu.players_online"] = "{count} в сети",

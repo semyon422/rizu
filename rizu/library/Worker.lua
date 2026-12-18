@@ -233,6 +233,7 @@ function Worker:getSessionStats(since)
 		if chartplay.pass then
 			stats.best_rating = math.max(stats.best_rating or -math.huge, chartplay.rating)
 			stats.best_pp = math.max(stats.best_pp or -math.huge, chartplay.rating_pp)
+			stats.best_rizu = math.max(stats.best_rizu or -math.huge, chartplay.rating_rizu)
 		end
 		local key = chartplay.hash .. ":" .. chartplay.index
 		if not seen[key] then

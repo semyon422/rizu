@@ -46,6 +46,7 @@ return {
 	["main_menu.session_plays"] = "plays",
 	["main_menu.session_best_pp"] = "best PP",
 	["main_menu.session_best_enps"] = "best ENPS",
+	["main_menu.session_best_rr"] = "best RR",
 	["main_menu.session_firsts"] = "local #1",
 	["main_menu.player_stats"] = "{plays} plays · {hours}h {minutes}m",
 	["main_menu.players_online"] = "{count} online",

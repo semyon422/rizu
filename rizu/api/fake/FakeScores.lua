@@ -75,7 +75,7 @@ end
 
 FakeScores.session_start = os.time()
 function FakeScores:getSessionStart() return self.session_start end
-function FakeScores:getSessionStats(f) f({plays = 6, firsts = 2, best_rating = 24.12, best_pp = 312.4}) end
+function FakeScores:getSessionStats(f) f({plays = 6, firsts = 2, best_rating = 24.12, best_pp = 312.4, best_rizu = 28.5}) end
 
 function FakeScores:loadSelectedResult(f) f(self.selected ~= nil) end
 
