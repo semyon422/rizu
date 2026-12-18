@@ -37,55 +37,11 @@ end
 
 ---@param value any
 function HoldLogicNote:input(value)
-	local start_result = self:getStartResult()
-	local end_result = self:getEndResult()
-
-	local state = self.state
-
-	if value then
-		if state == "clear" then
-			if start_result == "too early" then
-				self:switchState("clear")
-			elseif start_result == "early" or start_result == "late" then
-				self:switchState("startMissedPressed")
-			elseif start_result == "exactly" then
-				self:switchState("startPassedPressed")
-			end
-		elseif state == "startMissed" then
-			self:switchState("startMissedPressed")
-		end
-	else
-		if state == "startPassedPressed" then
-			if end_result == "too early" then
-				self:switchState("startMissed")
-			elseif end_result == "early" or end_result == "late" then
-				self:switchState("endMissed")
-			elseif end_result == "exactly" then
-				self:switchState("endPassed")
-			end
-		elseif state == "startMissedPressed" then
-			if end_result == "too early" then
-				self:switchState("startMissed")
-			elseif end_result == "early" or end_result == "late" then
-				self:switchState("endMissed")
-			elseif end_result == "exactly" then
-				self:switchState("endMissedPassed")
-			end
-		end
-	end
+	self.logic_info.rules:holdInput(self, value)
 end
 
 function HoldLogicNote:update()
-	local start_result = self:getStartResult()
-	local end_result = self:getEndResult()
-
-	if self.state == "clear" and start_result == "too late" then
-		self:switchState("startMissed")
-	end
-
-	if self:isActive() and end_result == "too late" then
-		self:switchState("endMissed")
-	end
+	self.logic_info.rules:holdUpdate(self)
 end
 
 ---@return number
@@ -126,12 +82,13 @@ function HoldLogicNote:getEndResult()
 end
 
 ---@param state rizu.HoldLogicNoteState
-function HoldLogicNote:switchState(state)
+---@param deadline number?
+function HoldLogicNote:switchState(state, deadline)
 	local old_state = self.state
 	self.state = state
 
 	local start_last_time = self.logic_info.timing_values:getMaxTime("LongNoteStart")
-	local end_last_time = self.logic_info.timing_values:getMaxTime("LongNoteEnd")
+	local end_last_time = deadline or self.logic_info.timing_values:getMaxTime("LongNoteEnd")
 
 	local delta_time = 0
 	local current_time = 0
@@ -139,11 +96,11 @@ function HoldLogicNote:switchState(state)
 		current_time = math.min(self.logic_info.time, self:getHeadEndTime())
 		delta_time = math.min(self:getDeltaTime(), start_last_time)
 	else
-		current_time = math.min(self.logic_info.time, self:getEndTime())
+		current_time = math.min(self.logic_info.time, self.linked_note:getEndTime() + end_last_time * self.logic_info.rate)
 		delta_time = math.min(self:getEndDeltaTime(), end_last_time)
 	end
 
-	local press_delta_time
+	local press_delta_time ---@type number?
 	if state == "startPassedPressed" or state == "startMissedPressed" then
 		press_delta_time = self.logic_info:sub(self.linked_note:getStartTime())
 	end
@@ -155,6 +112,9 @@ function HoldLogicNote:switchState(state)
 		time = current_time,
 		delta_time = delta_time,
 		press_delta_time = press_delta_time,
+		hold_end_time = press_delta_time and self.linked_note:getEndTime(),
+		hold_start_time = press_delta_time and self.linked_note:getStartTime(),
+		hold_rate = press_delta_time and self.logic_info.rate ~= 1 and self.logic_info.rate or nil,
 		old_state = old_state,
 		new_state = state,
 	})

@@ -2,6 +2,7 @@
 -- HP and score: osu!lazer, ManiaHealthProcessor, LegacyDrainingHealthProcessor and ManiaScoreProcessor
 
 local ScoreSystem = require("rizu.engine.ScoreEngine.ScoreSystem")
+local IComboSource = require("rizu.engine.ScoreEngine.IComboSource")
 local IAccuracySource = require("rizu.engine.ScoreEngine.IAccuracySource")
 local SimpleJudgesSource = require("rizu.engine.ScoreEngine.SimpleJudgesSource")
 local IHealthsSource = require("rizu.engine.ScoreEngine.IHealthsSource")
@@ -9,12 +10,12 @@ local IScoreSource = require("rizu.engine.ScoreEngine.IScoreSource")
 local JudgeAccuracy = require("rizu.engine.ScoreEngine.JudgeAccuracy")
 local JudgeCounter = require("rizu.engine.ScoreEngine.JudgeCounter")
 local JudgeWindows = require("rizu.engine.ScoreEngine.JudgeWindows")
-local OsuManiaV2Timings = require("sea.timings.osumania.OsuManiaV2Timings_v2")
+local OsuManiaV2Timings = require("sea.timings.osumania.OsuManiaV2Timings_v3")
 local osu_hp = require("rizu.engine.ScoreEngine.scores.osu_hp")
 local Timings = require("sea.chart.Timings")
 local Subtimings = require("sea.chart.Subtimings")
 
----@class rizu.OsuManiaV2Score: rizu.ScoreSystem, rizu.IAccuracySource, rizu.SimpleJudgesSource, rizu.IHealthsSource, rizu.IScoreSource
+---@class rizu.OsuManiaV2Score: rizu.ScoreSystem, rizu.IComboSource, rizu.IAccuracySource, rizu.SimpleJudgesSource, rizu.IHealthsSource, rizu.IScoreSource
 ---@operator call: rizu.OsuManiaV2Score
 ---@field health number 0..100
 ---@field combo integer
@@ -25,7 +26,7 @@ local Subtimings = require("sea.chart.Subtimings")
 ---@field hp_multiplier number
 ---@field judges integer Judgements of the whole chart, a long note has two.
 ---@field max_combo_portion number
-local OsuManiaV2Score = ScoreSystem + IAccuracySource + SimpleJudgesSource + IHealthsSource + IScoreSource
+local OsuManiaV2Score = ScoreSystem + IComboSource + IAccuracySource + SimpleJudgesSource + IHealthsSource + IScoreSource
 
 OsuManiaV2Score.accuracy_multiplier = 100
 OsuManiaV2Score.accuracy_format = "%0.02f%%"
@@ -150,6 +151,7 @@ function OsuManiaV2Score:new(od, healths)
 
 	self.health = 100
 	self.combo = 0
+	self.max_combo = 0
 	self.judged = 0
 	self.combo_portion = 0
 
@@ -210,6 +212,7 @@ function OsuManiaV2Score:judge(index, is_part)
 		self.combo = 0
 	else
 		self.combo = self.combo + 1
+		self.max_combo = math.max(self.max_combo, self.combo)
 	end
 	self.judged = self.judged + 1
 	self.combo_portion = self.combo_portion +
@@ -277,10 +280,22 @@ function OsuManiaV2Score:getAccuracy()
 	return self.judge_accuracy:get(self.judge_counter.judges)
 end
 
+---@return integer
+function OsuManiaV2Score:getCombo()
+	return self.combo
+end
+
+---@return integer
+function OsuManiaV2Score:getMaxCombo()
+	return self.max_combo
+end
+
 function OsuManiaV2Score:getSlice()
 	local input, judge_index = self:takeSliceJudge()
 	return {
 		input = input,
+		combo = self.combo,
+		max_combo = self.max_combo,
 		judge_index = judge_index,
 		accuracy = self:getAccuracy(),
 		score = self:getScore(),

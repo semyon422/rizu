@@ -14,4 +14,7 @@ function IComboSource:getMaxCombo()
 	error("not implemented")
 end
 
+---@return integer?
+function IComboSource:getMaxPossibleCombo() end
+
 return IComboSource

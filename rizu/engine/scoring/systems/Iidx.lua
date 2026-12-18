@@ -1,6 +1,6 @@
 local TimingSystem = require("rizu.engine.scoring.TimingSystem")
 local LunaticRave = require("rizu.engine.scoring.systems.LunaticRave")
-local IidxTimings = require("sea.timings.iidx.IidxTimings_v1")
+local IidxTimings = require("sea.timings.iidx.IidxTimings_v2")
 local IidxScore = require("rizu.engine.ScoreEngine.scores.IidxScore")
 
 ---beatmania IIDX.
@@ -13,6 +13,15 @@ Iidx.healths_name = "iidx"
 Iidx.label = "IIDX"
 Iidx.normalscore = false
 Iidx.grade_scale = "iidx"
+
+---@param subtimings sea.Subtimings?
+---@param windows sea.TimingValues
+---@return rizu.engine.logic.NoteRules?
+function Iidx:getNoteRules(subtimings, windows)
+	if IidxTimings:match(windows) then
+		return require("rizu.engine.scoring.systems.IidxRules")
+	end
+end
 
 function Iidx:newTimingValues()
 	return IidxTimings:getTimingValues()

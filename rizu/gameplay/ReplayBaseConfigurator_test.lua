@@ -44,7 +44,7 @@ function test.iidx_format_uses_iidx_timings(t)
 	local timing_values = replayBase.timing_values
 	t:eq(timing_values.ShortNote.hit[1], -0.25)
 	t:eq(timing_values.ShortNote.hit[2], 0.25)
-	t:eq(timing_values.LongNoteEnd.hit[2], 0.25)
+	t:eq(timing_values.LongNoteEnd.hit[2], 0.11667)
 end
 
 ---@param t testing.T
@@ -76,7 +76,7 @@ function test.picked_timings_replace_auto(t)
 
 	t:eq(replayBase.timings, Timings("osuod", 9))
 	t:eq(replayBase.subtimings, Subtimings("scorev", 2))
-	t:eq(replayBase.nearest, true)
+	t:eq(replayBase.nearest, false)
 
 	settings:setChoice(Settings.keys.timings.system, "quaver")
 	t:eq(assert(ReplayBaseConfigurator.getPickedTimings(settings)).timings, Timings("quaver"))

@@ -4,6 +4,10 @@ local class = require("class")
 
 ---@class rizu.LogicNote
 ---@operator call: rizu.LogicNote
+---@field previous_in_column rizu.LogicNote?
+---@field next_in_column rizu.LogicNote?
+---@field pressed_at number?
+---@field released_at number?
 local LogicNote = class()
 
 LogicNote.index = 0
@@ -18,6 +22,8 @@ function LogicNote:new(note, logic_info)
 end
 
 function LogicNote:reset()
+	self.pressed_at = nil
+	self.released_at = nil
 	self.state = "clear"
 end
 
@@ -42,6 +48,7 @@ function LogicNote:isEarly()
 end
 
 ---@param value any
+---@return "retry"?
 function LogicNote:input(value)
 	error("not implemented")
 end

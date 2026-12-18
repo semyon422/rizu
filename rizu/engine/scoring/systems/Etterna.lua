@@ -1,5 +1,5 @@
 local TimingSystem = require("rizu.engine.scoring.TimingSystem")
-local EtternaTimings = require("sea.timings.stepmania.EtternaTimings_v2")
+local EtternaTimings = require("sea.timings.stepmania.EtternaTimings_v3")
 local EtternaJudges = require("rizu.engine.ScoreEngine.scores.EtternaJudges")
 local EtternaAccuracy = require("rizu.engine.ScoreEngine.scores.EtternaAccuracy")
 
@@ -19,6 +19,15 @@ Etterna.default_value = 4
 ---@param value number
 function Etterna:formatValue(value)
 	return ("J%i"):format(value)
+end
+
+---@param subtimings sea.Subtimings?
+---@param windows sea.TimingValues
+---@return rizu.engine.logic.NoteRules?
+function Etterna:getNoteRules(subtimings, windows)
+	if EtternaTimings:match(windows) then
+		return require("rizu.engine.scoring.systems.EtternaRules")
+	end
 end
 
 function Etterna:isNearest()

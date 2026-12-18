@@ -7,6 +7,9 @@ local TimingValues = require("sea.chart.TimingValues")
 ---@field type "tap"|"hold"
 ---@field time number
 ---@field delta_time number
+---@field hold_end_time number? Chart time of the tail on a press.
+---@field hold_start_time number? Chart time of the head on a press.
+---@field hold_rate number? Playback rate on a hold press, omitted at 1x.
 ---@field press_delta_time number? -- head/re-press offset for a hold press
 ---@field old_state string
 ---@field new_state string
@@ -19,6 +22,8 @@ local TimingValues = require("sea.chart.TimingValues")
 ---@field note_changes rizu.LogicNoteChange[]
 ---@field on_note_change fun(change: rizu.LogicNoteChange)?
 local LogicInfo = class()
+
+LogicInfo.rules = require("rizu.engine.logic.NoteRules")()
 
 function LogicInfo:new()
 	self.time = 0
@@ -35,7 +40,12 @@ end
 ---@param time number
 ---@return number
 function LogicInfo:sub(time)
-	return (self:getTime() - time) / self.rate
+	local dt = (self:getTime() - time) / self.rate
+	if self.rules == LogicInfo.rules then
+		return dt
+	end
+	-- Keep exact millisecond boundaries inclusive after subtracting floating-point chart times.
+	return math.floor(dt * 1e9 + 0.5) / 1e9
 end
 
 ---@param key sea.TimingObjectKey

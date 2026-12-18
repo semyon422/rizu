@@ -141,12 +141,12 @@ function Result:getJudgeCounts()
 end
 
 ---@return integer max_combo
----@return integer possible A long note counts twice: its press and its release.
+---@return integer possible The score system’s total, falling back to the number of judgements.
 function Result:getMaxCombo()
 	local source = self.game.rhythm_engine.score_engine.comboSource
 	local chartdiff = self.game.computeContext.chartdiff
-	-- TODO: IComboSource:getMaxPossibleCombo() should provide this, so score systems can report their own total.
-	return source and source:getMaxCombo() or 0, chartdiff and chartdiff.judges_count or 0
+	local possible = source and source:getMaxPossibleCombo()
+	return source and source:getMaxCombo() or 0, possible or (chartdiff and chartdiff.judges_count or 0)
 end
 
 ---Accuracy the way Rizu counts it, whatever system judged the play.

@@ -38,11 +38,10 @@ end
 
 ---@param note rizu.InputNote
 ---@param value any
----@return rizu.InputNote?
----@return boolean? catched
+---@return "retry"?
 function InputEngine:input_note(note, value)
 	if not self.input_pauser.paused then
-		note:input(value)
+		return note:input(value)
 	end
 end
 
@@ -106,8 +105,9 @@ function InputEngine:receive_catched(event)
 	if not self.nearest then
 		for _, note in ipairs(notes) do
 			if not note.is_bottom and note:getPriority() == priority and note:match(event) and not catched_notes[note] then
-				self:input_note(note, value)
-				return note, not not value
+				if self:input_note(note, value) ~= "retry" then
+					return note, not not value
+				end
 			end
 		end
 		return

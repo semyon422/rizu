@@ -2,6 +2,10 @@ local class = require("class")
 local digest = require("digest")
 local valid = require("valid")
 local TimingValuesFactory = require("sea.chart.TimingValuesFactory")
+local EtternaV2 = require("sea.timings.stepmania.EtternaTimings_v2")
+local LazerV2 = require("sea.timings.osumania.OsuManiaV2Timings_v2")
+local LR2V2 = require("sea.timings.bmsrank.LunaticRaveTimings_v2")
+local V4 = require("sea.timings.osumania.OsuManiaV1Timings_v4")
 local TimingsDefiner = require("sea.timings.TimingsDefiner")
 local ComputeContext = require("sea.compute.ComputeContext")
 local ComputeRequest = require("sea.compute.ComputeRequest")
@@ -20,6 +24,21 @@ local ReplayComputer = class()
 ---@param subtimings sea.Subtimings?
 ---@return boolean
 function ReplayComputer:isOlderPreset(timing_values, timings, subtimings)
+	-- Several fractional ODs share one rounded preset, so compare the requested OD directly.
+	if timings.name == "osuod" and (not subtimings or subtimings.data == 1) and V4:getTimingValues(timings.data):equals(timing_values) then
+		return true
+	end
+	if timings.name == "osuod" and subtimings and subtimings.data == 2 then
+		if LazerV2:getTimingValues(timings.data):equals(timing_values) then
+			return true
+		end
+	end
+	if timings.name == "bmsrank" and not subtimings and LR2V2:match(timing_values) then
+		return true
+	end
+	if timings.name == "etternaj" and not subtimings and EtternaV2:match(timing_values) then
+		return true
+	end
 	local t, st = TimingsDefiner:match(timing_values)
 	return t ~= nil and t == timings and st == subtimings
 end

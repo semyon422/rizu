@@ -121,6 +121,7 @@ function test.import_submission_replay_mania(t)
 	))
 
 	t:eq(loaded.rate, 1.5)
+	t:eq(loaded.nearest, false)
 	t:eq(loaded.created_at, 123456)
 	t:eq(#loaded.frames, 4)
 	t:eq(loaded.frames[1].event.column, 1)

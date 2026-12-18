@@ -151,10 +151,10 @@ function OsuReplayConverter:fromOsr(replay_data, hash, index, od, inputmode)
 	replay.modifiers = self:getModifiers(osr.mods)
 	replay.rate = self:getRate(osr.mods)
 	replay.mode = "mania"
-	replay.nearest = true
 	replay.tap_only = false
 	replay.timings = Timings("osuod", od)
 	replay.subtimings = self:getSubtimings(osr.mods)
+	replay.nearest = false
 	replay.timing_values = assert(TimingValuesFactory:get(replay.timings, replay.subtimings))
 	replay.healths = nil
 	replay.columns_order, err = self:getColumnsOrder(osr.mods, inputmode)
@@ -195,10 +195,10 @@ function OsuReplayConverter:fromSubmissionReplay(replay_data, hash, index, od, i
 	replay.modifiers = self:getModifiers(mods)
 	replay.rate = self:getRate(mods)
 	replay.mode = "mania"
-	replay.nearest = true
 	replay.tap_only = false
 	replay.timings = Timings("osuod", od)
 	replay.subtimings = self:getSubtimings(mods)
+	replay.nearest = false
 	replay.timing_values = assert(TimingValuesFactory:get(replay.timings, replay.subtimings))
 	replay.healths = nil
 	replay.columns_order, err = self:getColumnsOrder(mods, inputmode)

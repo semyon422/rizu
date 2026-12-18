@@ -22,8 +22,8 @@ IidxScore.judge_names = {"pgreat", "great", "good", "bad", "poor"}
 
 -- Continuous-time thresholds in seconds. Input timestamps are not quantized.
 -- Excessive-POOR windows are not publicly known and are not implemented here.
-local windows = {0.01667, 0.03333, 0.11667, 0.25000}
-local charge_tail_window = 0.11667
+local windows = require("sea.timings.iidx.IidxTimings_v2").windows
+local charge_tail_window = windows[3]
 
 -- SOURCE: https://iidx.org/misc/iidx_lr2_beatoraja_diff
 -- Gauge changes by judge index: pgreat, great, good, bad, poor, then an empty poor. Percent of 0..100.
@@ -169,7 +169,7 @@ function IidxScore:chargeTail(event)
 	end
 
 	local delta_time = event.delta_time
-	if math.abs(delta_time) <= charge_tail_window then
+	if math.abs(delta_time) <= charge_tail_window and event.new_state ~= "endMissed" then
 		self:addJudge(1, event) -- Any valid release is PGREAT.
 	elseif delta_time < 0 then
 		self:addJudge(5, event) -- Premature release is POOR.

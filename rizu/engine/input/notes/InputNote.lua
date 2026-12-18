@@ -15,18 +15,20 @@ end
 
 ---@return integer
 function InputNote:getPriority()
-	return self.logic_note.state == "clear" and 0 or -1
+	return self.logic_note.logic_info.rules:getPriority(self.logic_note)
 end
 
 ---@param event rizu.VirtualInputEvent
 ---@return boolean
 function InputNote:match(event)
-	return self.logic_note:isPlayable() and self.input_map[self.logic_note:getColumn()] == event.column
+	local note = self.logic_note
+	return note:isPlayable() and self.input_map[note:getColumn()] == event.column and note.logic_info.rules:canPress(note)
 end
 
 ---@param value any
+---@return "retry"?
 function InputNote:input(value)
-	self.logic_note:input(value)
+	return self.logic_note:input(value)
 end
 
 ---@return number

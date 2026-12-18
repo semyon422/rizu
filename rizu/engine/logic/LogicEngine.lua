@@ -53,12 +53,22 @@ function LogicEngine:setNotes(notes, checkpoint)
 	---@type {[chart.Column]: rizu.LogicNote[]}
 	local column_notes = {}
 	self.column_notes = column_notes
+	local last_playable = {} ---@type {[chart.Column]: rizu.LogicNote}
 
 	for i, note in ipairs(notes) do
 		note.index = i
 
 		local column = note:getColumn()
 		column_notes[column] = column_notes[column] or {}
+		if note:isPlayable() then
+			local previous = last_playable[column]
+			note.previous_in_column = previous
+			note.next_in_column = nil
+			if previous then
+				previous.next_in_column = note
+			end
+			last_playable[column] = note
+		end
 		table.insert(column_notes[column], note)
 		if checkpoint and i % 256 == 0 then checkpoint() end
 	end

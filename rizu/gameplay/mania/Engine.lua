@@ -8,6 +8,7 @@ local LogicEngine = require("rizu.engine.logic.LogicEngine")
 
 local VisualEngine = require("rizu.engine.visual.VisualEngine")
 
+local Scoring = require("rizu.engine.scoring.Scoring")
 local ScoreEngine = require("rizu.engine.ScoreEngine")
 
 ---@class rizu.gameplay.mania.Engine : rizu.RhythmEngine
@@ -89,6 +90,7 @@ end
 function ManiaEngine:updateNotes()
 	self.input_engine:update()
 	self.logic_engine:update()
+	self.score_engine:update(self.logic_info.time)
 	self.visual_engine:update()
 end
 
@@ -127,6 +129,8 @@ end
 ---@param accuracy rizu.engine.scoring.Scoring? Counts the accuracy, judges and score instead of the timings' systems.
 function ManiaEngine:setTimings(timings, subtimings, healths, accuracy)
 	timings = assert(timings or self.chartmeta.timings)
+	self.scoring = Scoring(timings, subtimings)
+	self:setTimingValues(self.logic_info.timing_values)
 	self.score_engine:createByTimings(timings, subtimings, true, healths)
 	if accuracy then
 		self.score_engine:rescore(accuracy.timings, accuracy.subtimings)
@@ -136,6 +140,9 @@ end
 ---@param timing_values sea.TimingValues
 function ManiaEngine:setTimingValues(timing_values)
 	self.logic_info.timing_values = timing_values
+	local scoring = self.scoring
+	self.logic_info.rules = scoring and scoring.system:getNoteRules(scoring.subtimings, timing_values) or LogicInfo.rules
+	self:setNearest(self.input_engine.nearest)
 end
 
 ---@param rate number
@@ -146,6 +153,9 @@ end
 
 ---@param nearest boolean
 function ManiaEngine:setNearest(nearest)
+	if self.logic_info.rules ~= LogicInfo.rules then
+		nearest = self.scoring:isNearest()
+	end
 	self.input_engine.nearest = nearest
 end
 

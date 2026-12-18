@@ -17,9 +17,9 @@ function test.osu_defaults_to_score_v1(t)
 end
 
 ---@param t testing.T
-function test.nearest_for_etterna_and_osu_v2(t)
+function test.nearest_for_etterna(t)
 	t:assert(Scoring(Timings("etternaj", 4)):isNearest())
-	t:assert(Scoring(Timings("osuod", 8), Subtimings("scorev", 2)):isNearest())
+	t:assert(not Scoring(Timings("osuod", 8), Subtimings("scorev", 2)):isNearest())
 	t:assert(not Scoring(Timings("osuod", 8)):isNearest())
 	t:assert(not Scoring(Timings("quaver")):isNearest())
 end

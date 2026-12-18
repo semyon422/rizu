@@ -1,7 +1,7 @@
 local TimingSystem = require("rizu.engine.scoring.TimingSystem")
 local Subtimings = require("sea.chart.Subtimings")
-local OsuManiaV1Timings = require("sea.timings.osumania.OsuManiaV1Timings_v4")
-local OsuManiaV2Timings = require("sea.timings.osumania.OsuManiaV2Timings_v2")
+local OsuManiaV1Timings = require("sea.timings.osumania.OsuManiaV1Timings_v5")
+local OsuManiaV2Timings = require("sea.timings.osumania.OsuManiaV2Timings_v3")
 local OsuManiaV1Score = require("rizu.engine.ScoreEngine.scores.OsuManiaV1Score")
 local OsuManiaV2Score = require("rizu.engine.ScoreEngine.scores.OsuManiaV2Score")
 
@@ -31,10 +31,17 @@ function OsuMania:getName(timings, subtimings)
 	return ("osu!mania V%i OD%g"):format((subtimings or self.default_subtimings).data, timings.data)
 end
 
----ScoreV2 takes the nearest note, ScoreV1 the earliest.
 ---@param subtimings sea.Subtimings?
-function OsuMania:isNearest(subtimings)
-	return (subtimings or self.default_subtimings).data == 2
+---@param windows sea.TimingValues
+---@return rizu.engine.logic.NoteRules?
+function OsuMania:getNoteRules(subtimings, windows)
+	if (subtimings or self.default_subtimings).data == 2 then
+		if OsuManiaV2Timings:match(windows) then
+			return require("rizu.engine.scoring.systems.OsuLazerRules")
+		end
+	elseif OsuManiaV1Timings:match(windows) then
+		return require("rizu.engine.scoring.systems.OsuManiaV1Rules")
+	end
 end
 
 ---@param subtimings sea.Subtimings?

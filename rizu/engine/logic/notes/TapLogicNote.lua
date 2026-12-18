@@ -21,27 +21,13 @@ function TapLogicNote:isActive()
 end
 
 ---@param value any
+---@return "retry"?
 function TapLogicNote:input(value)
-	if not value then
-		return
-	end
-
-	local result = self:getResult()
-
-	if result == "too early" then
-		self:switchState("clear")
-	elseif result == "early" or result == "late" then
-		self:switchState("missed")
-	elseif result == "exactly" then
-		self:switchState("passed")
-	end
+	return self.logic_info.rules:tapInput(self, value)
 end
 
 function TapLogicNote:update()
-	local result = self:getResult()
-	if result == "too late" then
-		self:switchState("missed")
-	end
+	self.logic_info.rules:tapUpdate(self)
 end
 
 ---@return number

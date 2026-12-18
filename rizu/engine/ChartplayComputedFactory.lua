@@ -52,7 +52,7 @@ function ChartplayComputedFactory:getChartplayComputed()
 	c.pass = assert(score_engine.healthsSource):isPassed()
 	c.judges = judgesSource:getJudges()
 	c.accuracy = scores.soundsphere.accuracyAdjusted
-	c.max_combo = scores.base.maxCombo
+	c.max_combo = assert(score_engine.comboSource):getMaxCombo()
 	c.miss_count = scores.base.missCount
 	c.not_perfect_count = judgesSource:getNotPerfect()
 	c.rating = ns_score * chartdiff.enps_diff
