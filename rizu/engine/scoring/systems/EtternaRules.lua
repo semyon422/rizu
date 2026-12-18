@@ -6,7 +6,7 @@ local Rules = NoteRules + {}
 
 local epsilon = 1e-9
 
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 ---@return boolean
 function Rules:canPress(note)
 	if note.state ~= "clear" then
@@ -16,7 +16,7 @@ function Rules:canPress(note)
 	return math.abs(note:getDeltaTime()) <= window + epsilon
 end
 
----@param note rizu.TapLogicNote
+---@param note rizu_mania.logic.notes.TapLogicNote
 ---@param value any
 function Rules:tapInput(note, value)
 	if value and self:canPress(note) then
@@ -24,14 +24,14 @@ function Rules:tapInput(note, value)
 	end
 end
 
----@param note rizu.TapLogicNote
+---@param note rizu_mania.logic.notes.TapLogicNote
 function Rules:tapUpdate(note)
 	if note:getDeltaTime() > note.logic_info.timing_values.ShortNote.hit[2] + epsilon then
 		note:switchState("missed")
 	end
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 ---@param value any
 function Rules:holdInput(note, value)
 	if note.state == "clear" then
@@ -47,7 +47,7 @@ function Rules:holdInput(note, value)
 	end
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 function Rules:holdUpdate(note)
 	local info = note.logic_info
 	local windows = info.timing_values

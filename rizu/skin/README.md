@@ -8,7 +8,7 @@ Shared rendering infrastructure lives directly under `rizu/skin/`. Every skin fo
 - `TextureImage`: logical dimensions and drawing for standalone images and atlas regions.
 - `BitmapFont`: glyph sprites (`<prefix>-0.png` .. `<prefix>-9.png`, `dot`, `comma`, `percent`, `x`...) layout/drawing, independent of game mode.
 
-Mode-specific asset discovery and atlas membership stay in the mode package (for example, `pkg/rizu_mania/rizu/skin/osu/mania/OsuManiaBatchPlan.lua`). These helpers do not depend on columns, scrolling, or a gameplay engine. They are not a shared gameplay renderer.
+Mode-specific asset discovery and atlas membership stay in the mode package (for example, `pkg/rizu_mania/rizu_mania/osu/OsuManiaBatchPlan.lua`). These helpers do not depend on columns, scrolling, or a gameplay engine. They are not a shared gameplay renderer.
 
 ## Resource lifecycle
 

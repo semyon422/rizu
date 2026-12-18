@@ -2,6 +2,6 @@
   "name": "rizu_osu",
   "version": 1,
   "types": {
-    "gamemode": "rizu.gameplay.aim.Gamemode"
+    "gamemode": "rizu_osu.Gamemode"
   }
 }

@@ -2,6 +2,6 @@
   "name": "rizu_taiko",
   "version": 1,
   "types": {
-    "gamemode": "rizu.gameplay.taiko.Gamemode"
+    "gamemode": "rizu_taiko.Gamemode"
   }
 }

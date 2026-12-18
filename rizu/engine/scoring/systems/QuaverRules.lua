@@ -4,13 +4,13 @@ local ReleaseRules = require("rizu.engine.logic.ReleaseRules")
 ---@operator call: rizu.engine.scoring.systems.QuaverRules
 local Rules = ReleaseRules + {}
 
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 ---@return boolean
 function Rules:canPress(note)
 	return note:getDeltaTime() >= note.logic_info.timing_values.ShortNote.miss[1]
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 function Rules:holdUpdate(note)
 	-- Quaver awards Good at the end of the extended Okay window.
 	if note.state == "startPassedPressed" and note:getEndResult() == "too late" then

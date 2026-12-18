@@ -4,13 +4,13 @@ local ReleaseRules = require("rizu.engine.logic.ReleaseRules")
 ---@operator call: rizu.engine.scoring.systems.LunaticRaveRules
 local Rules = ReleaseRules + {}
 
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 ---@return boolean
 function Rules:canPress(note)
 	return note:getDeltaTime() > -1
 end
 
----@param note rizu.TapLogicNote
+---@param note rizu_mania.logic.notes.TapLogicNote
 ---@param value any
 ---@return "retry"?
 function Rules:tapInput(note, value)
@@ -32,7 +32,7 @@ function Rules:tapInput(note, value)
 	end
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 ---@param value any
 function Rules:holdInput(note, value)
 	if value and note.state == "clear" and note:getStartResult() == "early" then
@@ -42,7 +42,7 @@ function Rules:holdInput(note, value)
 	end
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 function Rules:holdUpdate(note)
 	if note.state == "startPassedPressed" and note:getEndDeltaTime() >= 0 then
 		note:switchState("endPassed")

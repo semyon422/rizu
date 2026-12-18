@@ -18,7 +18,7 @@ Gameplay and replay judgement use the engine clock directly. Universal, per-form
 
 ## Experimental Game Modes
 
-Mania, [Taiko](../../pkg/rizu_taiko/rizu/gameplay/taiko/spec.md), Standard, Catch and SDVX ship as [official packages](../pkg/spec.md). The engine is created when a play or replay starts. Their mechanics, renderers and tests live with the packages. The [original prototype plan](modes/spec.md) records the first implementations.
+Mania, [Taiko](../../pkg/rizu_taiko/rizu_taiko/spec.md), Standard, Catch and SDVX ship as [official packages](../pkg/spec.md). The engine is created when a play or replay starts. Their mechanics, renderers and tests live with the packages. The [original prototype plan](modes/spec.md) records the first implementations.
 
 The command palette’s **Open Chart** command opens an individual `.osu` or `.ksh` file through `api.play:start({path = path}, callback)`. The chart folder stays mounted through retries and is released on close or load failure. The decoder chooses the mode. These plays skip library import, score saving and submission. Modes with local replays keep their normal replay behavior.
 

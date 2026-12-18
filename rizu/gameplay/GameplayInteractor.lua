@@ -41,7 +41,9 @@ end
 function GameplayInteractor:loadGamemodes()
 	for mode, gamemode in pairs(Gamemodes) do
 		if gamemode.saves_scores then
-			self.score_saver = gamemode:createScoreSaver(self.game)
+			local ScoreSaver = require("rizu.gameplay.ScoreSaver")
+			local game = self.game
+			self.score_saver = ScoreSaver(game.fs, game.persistence.library, game.persistence.configModel, game.seaClient, game.computeContext)
 		elseif gamemode.ReplayBase.directory then
 			self.replay_stores[mode] = ReplayStore(self.game.fs, gamemode.ReplayBase)
 		end

@@ -4,7 +4,7 @@ local NoteRules = require("rizu.engine.logic.NoteRules")
 ---@operator call: rizu.engine.scoring.systems.OsuLazerRules
 local Rules = NoteRules + {}
 
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 ---@return boolean
 function Rules:canPress(note)
 	local info = note.logic_info
@@ -19,14 +19,14 @@ function Rules:canPress(note)
 	return info:sub(note.linked_note:getEndTime()) <= info.timing_values.ShortNote.hit[2]
 end
 
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 ---@return integer
 function Rules:getPriority(note)
 	return 0
 end
 
 -- OrderedHitPolicy forces earlier, non-overlapping objects to miss on a successful hit.
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 local function missEarlier(note)
 	local previous = note.previous_in_column
 	while previous and previous:isActive() and previous.linked_note:getEndTime() < note.linked_note:getStartTime() do
@@ -42,7 +42,7 @@ local function missEarlier(note)
 	end
 end
 
----@param note rizu.TapLogicNote
+---@param note rizu_mania.logic.notes.TapLogicNote
 ---@param value any
 function Rules:tapInput(note, value)
 	if value and note:getResult() == "exactly" then
@@ -51,7 +51,7 @@ function Rules:tapInput(note, value)
 	NoteRules.tapInput(self, note, value)
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 ---@param value any
 function Rules:holdInput(note, value)
 	if value and note.state == "clear" and note:getStartResult() == "exactly" then

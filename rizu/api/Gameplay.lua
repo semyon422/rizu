@@ -268,7 +268,7 @@ end
 ---@param column integer Index in getColumns().
 ---@return boolean
 function Gameplay:isColumnPressed(column)
-	local engine = self.game.rhythm_engine --[[@as rizu.gameplay.mania.Engine]]
+	local engine = self.game.rhythm_engine --[[@as rizu_mania.Engine]]
 	return engine.isColumnPressed ~= nil and engine:isColumnPressed(column)
 end
 

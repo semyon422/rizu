@@ -23,7 +23,7 @@ function VisualNote:getColumn()
 	return self.linked_note:getColumn()
 end
 
----@return rizu.LogicNote?
+---@return rizu_mania.logic.notes.LogicNote?
 function VisualNote:getInputNote()
 	return self.visual_info.logic_notes[self.linked_note]
 end

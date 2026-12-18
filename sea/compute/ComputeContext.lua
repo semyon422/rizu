@@ -150,7 +150,7 @@ function ComputeContext:computeReplay(replay)
 	local chartmeta = assert(self.chartmeta)
 	local chartdiff = assert(self.chartdiff)
 	local state = assert(self.state)
-	local rhythm_engine = require("rizu.gameplay.mania.Engine")()
+	local rhythm_engine = require("rizu_mania.Engine")()
 
 	rhythm_engine:setChart(self.chart, chartmeta, chartdiff)
 	rhythm_engine:load()

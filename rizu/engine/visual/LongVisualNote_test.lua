@@ -1,6 +1,6 @@
 local LongVisualNote = require("rizu.engine.visual.LongVisualNote")
 local VisualInfo = require("rizu.engine.visual.VisualInfo")
-local HoldLogicNote = require("rizu.engine.logic.notes.HoldLogicNote")
+local HoldLogicNote = require("rizu_mania.logic.notes.HoldLogicNote")
 local LinkedNote = require("chart.model.notes.LinkedNote")
 local Note = require("chart.model.notes.Note")
 local Visual = require("chart.model.visual.Visual")

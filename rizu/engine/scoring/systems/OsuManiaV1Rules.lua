@@ -6,7 +6,7 @@ local Rules = NoteRules + {}
 
 local epsilon = 1e-9
 
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 ---@return integer
 function Rules:getPriority(note)
 	-- A broken hold can be picked back up before the next note in its column.
@@ -16,14 +16,14 @@ function Rules:getPriority(note)
 	return NoteRules.getPriority(self, note)
 end
 
----@param note rizu.TapLogicNote
+---@param note rizu_mania.logic.notes.TapLogicNote
 function Rules:tapUpdate(note)
 	if note:getDeltaTime() >= note.logic_info.timing_values.ShortNote.hit[2] - epsilon then
 		note:switchState("missed")
 	end
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 ---@param value any
 function Rules:holdInput(note, value)
 	-- Stable checks the timeout before reading the key, even on a release frame.
@@ -52,7 +52,7 @@ function Rules:holdInput(note, value)
 	end
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 function Rules:holdUpdate(note)
 	local windows = note.logic_info.timing_values
 	if note.state == "clear" and note:getDeltaTime() > windows.LongNoteStart.hit[2] + epsilon then

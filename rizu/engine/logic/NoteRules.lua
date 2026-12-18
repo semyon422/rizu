@@ -5,19 +5,19 @@ local class = require("class")
 ---@operator call: rizu.engine.logic.NoteRules
 local NoteRules = class()
 
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 ---@return boolean
 function NoteRules:canPress(note)
 	return true
 end
 
----@param note rizu.LogicNote
+---@param note rizu_mania.logic.notes.LogicNote
 ---@return integer
 function NoteRules:getPriority(note)
 	return note.state == "clear" and 0 or -1
 end
 
----@param note rizu.TapLogicNote
+---@param note rizu_mania.logic.notes.TapLogicNote
 ---@param value any
 ---@return "retry"?
 function NoteRules:tapInput(note, value)
@@ -34,14 +34,14 @@ function NoteRules:tapInput(note, value)
 	end
 end
 
----@param note rizu.TapLogicNote
+---@param note rizu_mania.logic.notes.TapLogicNote
 function NoteRules:tapUpdate(note)
 	if note:getResult() == "too late" then
 		note:switchState("missed")
 	end
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 ---@param value any
 function NoteRules:holdInput(note, value)
 	local state = note.state
@@ -70,7 +70,7 @@ function NoteRules:holdInput(note, value)
 	end
 end
 
----@param note rizu.HoldLogicNote
+---@param note rizu_mania.logic.notes.HoldLogicNote
 function NoteRules:holdUpdate(note)
 	if note.state == "clear" and note:getStartResult() == "too late" then
 		note:switchState("startMissed")

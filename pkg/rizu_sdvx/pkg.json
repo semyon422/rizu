@@ -2,6 +2,6 @@
   "name": "rizu_sdvx",
   "version": 1,
   "types": {
-    "gamemode": "rizu.gameplay.sdvx.Gamemode"
+    "gamemode": "rizu_sdvx.Gamemode"
   }
 }

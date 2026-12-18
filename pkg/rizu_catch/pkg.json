@@ -2,6 +2,6 @@
   "name": "rizu_catch",
   "version": 1,
   "types": {
-    "gamemode": "rizu.gameplay.catch.Gamemode"
+    "gamemode": "rizu_catch.Gamemode"
   }
 }
