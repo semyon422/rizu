@@ -3,7 +3,8 @@ local simplify_notechart = require("chart.transform.simplify_notechart")
 local GameplayChart = require("rizu.gameplay.GameplayChart")
 local ReplayLoader = require("sea.replays.ReplayLoader")
 local ReplayBase = require("sea.replays.ReplayBase")
-local RhythmEngineLoader = require("rizu.gameplay.RhythmEngineLoader")
+local Gameplay = require("rizu.gameplay.Gameplay")
+local Gamemodes = require("rizu.gameplay.Gamemodes")
 local Settings = require("rizu.config.Settings")
 
 ---@class sphere.ResultController
@@ -61,9 +62,8 @@ function ResultController:replayNoteChartAsync(mode, chartplay)
 	-- The fresh engine remains unloaded, so its score sources are nil until a
 	-- replay is successfully loaded below.
 	if mode == "result" then
-		local mania = require("rizu.gameplay.Gamemodes").mania
-		if not mania or not mania.saves_scores then return end
-		game:recreateRhythmEngine("mania")
+		if not Gamemodes.mania then return end
+		game.gameplayInteractor:replaceEngine(Gamemodes.mania)
 	end
 
 	if not chartplay or not game.chartSelector:chartExists() then
@@ -119,13 +119,13 @@ function ResultController:replayNoteChartAsync(mode, chartplay)
 	end
 	GameplayChart(game.settings, game.fs, chartview):load(replayBase, game.computeContext)
 
-	RhythmEngineLoader(
-		replay,
-		game.computeContext,
-		game.settings,
-		game.resource_loader.resources,
-		game.resource_loader.file_paths
-	):load(game.rhythm_engine)
+	Gameplay.loadEngine(game.rhythm_engine, Gamemodes.mania, {
+		chart = computeContext.chart, chartmeta = computeContext.chartmeta, chartdiff = computeContext.chartdiff,
+	}, replay, game.settings, {
+		audio_disabled = true,
+		resources = game.resource_loader.resources,
+		resource_paths = game.resource_loader.file_paths,
+	})
 
 	game.computeContext:computePlay(game.rhythm_engine, replay.frames)
 

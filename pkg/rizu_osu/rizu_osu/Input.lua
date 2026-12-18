@@ -5,7 +5,11 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@operator call: rizu_osu.Input
 local Input = class()
 
-function Input:new()
+Input.bindings = {z = 1, x = 2, [1] = 3, [2] = 4}
+
+---@param bindings table?
+function Input:new(bindings)
+	self.bindings = bindings or Input.bindings
 	self.x, self.y = 256, 192
 end
 
@@ -20,14 +24,12 @@ end
 ---@param event {name: string, [integer]: any}
 ---@return rizu.VirtualInputEvent?
 function Input:transform(event)
-	local id, pressed
+	local id, pressed ---@type integer?, boolean?
 	if event.name == "inputchanged" and event[1] == "keyboard" then
-		if event[3] == "z" then id = 1 end
-		if event[3] == "x" then id = 2 end
+		id = self.bindings[event[3]]
 		pressed = event[4]
 	elseif event.name == "mousepressed" or event.name == "mousereleased" then
-		if event[3] == 1 then id = 3 end
-		if event[3] == 2 then id = 4 end
+		id = self.bindings[event[3]]
 		pressed = event.name == "mousepressed"
 	end
 	if id then

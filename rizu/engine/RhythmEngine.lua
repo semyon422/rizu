@@ -13,7 +13,7 @@ local PauseCounter = require("rizu.engine.PauseCounter")
 ---@operator call: rizu.RhythmEngine
 ---@field chart chart.Chart
 ---@field chartmeta sea.Chartmeta
----@field chartdiff sea.Chartdiff
+---@field chartdiff sea.Chartdiff|rizu.gameplay.Gameplay.Bounds
 ---@field score_engine rizu.ScoreEngine?
 ---@field mode string
 ---@field marks_paused_input boolean Inputs received while paused are recorded on column 2.
@@ -182,7 +182,7 @@ end
 
 ---@param chart chart.Chart
 ---@param chartmeta sea.Chartmeta
----@param chartdiff sea.Chartdiff
+---@param chartdiff sea.Chartdiff|rizu.gameplay.Gameplay.Bounds
 function RhythmEngine:setChart(chart, chartmeta, chartdiff)
 	self.chart = chart
 	self.chartmeta = chartmeta

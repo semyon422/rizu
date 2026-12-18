@@ -10,6 +10,7 @@ local stbl = require("stbl")
 ---@field files sphere.FilesConfig
 ---@field filters sphere.FiltersConfig
 ---@field input sphere.InputConfig
+---@field gamemodes {[string]: {bindings: table?, settings: table?}}
 ---@field judgements sphere.JudgementsConfig
 ---@field online sphere.OnlineConfig
 ---@field play sphere.PlayConfig

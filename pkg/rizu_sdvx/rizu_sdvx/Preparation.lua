@@ -1,33 +1,31 @@
 local Objects = require("rizu_sdvx.Objects")
-local Chartdiff = require("sea.chart.Chartdiff")
-local DiffcalcContext = require("chart.difficulty.DiffcalcContext")
-local ModifiersMetaState = require("sea.compute.ModifiersMetaState")
 local Rules = require("rizu_sdvx.Rules")
 
 local Preparation = {}
 
----@param ctx sea.ComputeContext
+---@param chart chart.Chart
 ---@param base rizu_sdvx.ReplayBase
-function Preparation.compute(ctx, base)
+---@return rizu.gameplay.Gameplay.Bounds
+function Preparation.compute(chart, base)
 	assert(base.rate >= 0.25 and base.rate <= 4, "SDVX prototype: supported rates are 0.25x–4x.")
-	local chart = assert(ctx.chart)
 	local buttons, lasers = Objects.get(chart)
 	Rules(chart) -- Validate bounded simulation before entering gameplay.
-	local bounds = Chartdiff()
-	bounds.mode, bounds.rate, bounds.inputmode = "sdvx", base.rate, tostring(chart.inputMode)
+	---@type number, number
 	local start, ending = math.huge, -math.huge
 	for _, object in ipairs(buttons) do
-		start, ending = math.min(start, object.time), math.max(ending, object.end_time)
+		if object.time < start then start = object.time end
+		if object.end_time > ending then ending = object.end_time end
 	end
 	for _, chain in ipairs(lasers) do
-		start = math.min(start, chain.segments[1].time)
-		ending = math.max(ending, chain.segments[#chain.segments].end_time)
+		---@type chart.ksm.SdvxLaserSegment[]
+		local segments = chain.segments
+		if segments[1].time < start then start = segments[1].time end
+		if segments[#segments].end_time > ending then ending = segments[#segments].end_time end
 	end
-	bounds.start_time, bounds.duration = start, ending - start
-	ctx.chartdiff = bounds
-	ctx.state = ModifiersMetaState(chart.inputMode)
-	ctx.diffcalc_context = DiffcalcContext(bounds, chart, base.rate)
-	ctx.diffcalc_context.notes = {}
+	return {
+		mode = "sdvx", rate = base.rate, inputmode = tostring(chart.inputMode),
+		start_time = start, duration = ending - start,
+	}
 end
 
 return Preparation

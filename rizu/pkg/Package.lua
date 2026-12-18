@@ -13,7 +13,7 @@ local Version = require("rizu.pkg.Version")
 ---@field types {[string]: any}
 local Package = class()
 
-Package.official = false
+Package.bundled = false
 
 ---@param v any
 ---@return string?

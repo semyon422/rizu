@@ -62,7 +62,7 @@ function PackageLoader:getPackages()
 		table.insert(pkgs, pkg)
 	end
 	table.sort(pkgs, function(a, b)
-		if a.official ~= b.official then return a.official end
+		if a.bundled ~= b.bundled then return a.bundled end
 		return a.name < b.name
 	end)
 	return pkgs
@@ -84,9 +84,9 @@ end
 ---@param root_path string
 ---@param real_path string?
 ---@param data string
----@param official boolean
+---@param bundled boolean
 ---@private
-function PackageLoader:register(root_path, real_path, data, official)
+function PackageLoader:register(root_path, real_path, data, bundled)
 	local metadata_path = path_util.join(root_path, "pkg.json")
 
 	local tbl, err = json.decode_safe(data)
@@ -96,7 +96,7 @@ function PackageLoader:register(root_path, real_path, data, official)
 	end
 
 	local pkg = Package(tbl)
-	pkg.official = official
+	pkg.bundled = bundled
 	local name = pkg.name
 
 	local existing_pkg = self.packages[name]

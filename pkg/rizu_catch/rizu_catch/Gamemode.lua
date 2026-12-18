@@ -1,4 +1,5 @@
 local Gamemode = require("rizu.gameplay.Gamemode")
+local Input = require("rizu_catch.Input")
 local Preparation = require("rizu_catch.Preparation")
 local ReplayBase = require("rizu_catch.ReplayBase")
 
@@ -7,18 +8,20 @@ local CatchGamemode = Gamemode + {}
 
 CatchGamemode.name = "catch"
 CatchGamemode.ReplayBase = ReplayBase
+CatchGamemode.bindings = Input.bindings
 CatchGamemode.renderer = "rizu_catch.osu.OsuFruitsRenderer"
 CatchGamemode.osu_skin_key = "osu/1fruits"
 
----@param ctx sea.ComputeContext
----@param replay_base rizu_catch.ReplayBase
-function CatchGamemode:prepare(ctx, replay_base)
-	Preparation.compute(ctx, replay_base)
+---@param chart chart.Chart
+---@param base rizu_catch.ReplayBase
+function CatchGamemode:prepare(chart, base, meta)
+	return Preparation.compute(chart, base, meta)
 end
 
+---@param bindings table?
 ---@return rizu_catch.Input
-function CatchGamemode:createInput()
-	return require("rizu_catch.Input")()
+function CatchGamemode:createInput(bindings)
+	return Input(bindings)
 end
 
 ---@return rizu_catch.Engine

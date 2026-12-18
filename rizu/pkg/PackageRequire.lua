@@ -13,15 +13,14 @@ local function registerGamemode(pkg, directory)
 	if modes[mode.name] == mode then return end
 	assert(type(mode.name) == "string" and not modes[mode.name], "Invalid or duplicate gamemode name")
 	if mode.name == "mania" then
-		assert(pkg.official and pkg.name == "rizu_mania", "Mania requires the official package")
+		assert(pkg.bundled and pkg.name == "rizu_mania", "Mania requires the official package")
 	end
 	assert(type(mode.renderer) == "string" or type(mode.createRenderer) == "function" and mode.builtin_skin, "Missing renderer")
-	assert(type(mode.ReplayBase) == "table", "Missing replay base")
+	assert(type(mode.prepare) == "function", "Missing chart preparation")
 	if mode.hitsounds then
 		mode.resource_paths = {unpack(mode.resource_paths)}
 		table.insert(mode.resource_paths, directory .. "/" .. mode.hitsounds)
 	end
-	mode.saves_scores = mode.name == "mania"
 	modes[mode.name] = mode
 end
 

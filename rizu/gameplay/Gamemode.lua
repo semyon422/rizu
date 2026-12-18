@@ -15,13 +15,16 @@ local table_util = require("table_util")
 ---@field osu_skin_per_input boolean?
 ---@field createRenderer (fun(self: rizu.gameplay.Gamemode, game: rizu.game.GameController, skin: rizu.skin.Skin?, input_mode: string, screen: rizu.skin.Screen, config: rizu.skin.SkinConfig, config_path: string): rizu.gameplay.views.PlayfieldRenderer)?
 ---@field renderer string? Renderer module loaded on the main thread.
----@field saves_scores boolean Set by the core at registration. Plays produce a chartplay, a result screen and a server submission.
 ---@field deferred_input boolean Inputs carry their own timestamps and are resolved before deadlines.
 ---@field uses_pointer boolean
 ---@field resource_paths string[] Searched for chart resources after the chart directory.
 local Gamemode = class()
 
-Gamemode.saves_scores = false
+Gamemode.ReplayBase = require("rizu.gameplay.ReplayBase")
+---@type table
+Gamemode.bindings = {}
+---@type table
+Gamemode.settings = {}
 Gamemode.deferred_input = true
 Gamemode.uses_pointer = false
 Gamemode.resource_paths = {"userdata/hitsounds"}
@@ -49,11 +52,16 @@ function Gamemode:getReplayBase(source)
 	return self:createReplayBase(source)
 end
 
----Turns a decoded chart into a playable one: fills ctx.chartdiff, ctx.state and ctx.diffcalc_context.
----@param ctx sea.ComputeContext
+---@param chart chart.Chart
 ---@param replay_base rizu.gameplay.ReplayBase|sea.ReplayBase
+---@param meta sea.Chartmeta
 ---@param config rizu.GameplayChartConfig
-function Gamemode:prepare(ctx, replay_base, config) end
+---@return rizu.gameplay.Gameplay.Bounds bounds
+---@return sea.ModifiersMetaState? state
+---@return chart.DiffcalcContext? difficulty
+function Gamemode:prepare(chart, replay_base, meta, config)
+	error("not implemented")
+end
 
 ---@param replay_base (rizu.gameplay.ReplayBase|sea.ReplayBase)?
 ---@return rizu.RhythmEngine
@@ -77,6 +85,7 @@ end
 ---@param engine rizu.RhythmEngine
 ---@param replay_base rizu.gameplay.ReplayBase|sea.ReplayBase
 ---@param settings rizu.config.Config
-function Gamemode:configureEngine(engine, replay_base, settings) end
+---@param mode_settings table
+function Gamemode:configureEngine(engine, replay_base, settings, mode_settings) end
 
 return Gamemode

@@ -94,7 +94,7 @@ end
 ---@return boolean
 function Playfield:isExperimental()
 	local gamemode = self:getGamemode()
-	return not not (gamemode and not gamemode.saves_scores)
+	return gamemode ~= Gamemodes.mania
 end
 
 function Playfield:unload()

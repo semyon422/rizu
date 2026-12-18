@@ -388,8 +388,10 @@ end
 ---@return string? err
 function Gameplay:watchLocalReplay()
 	local interactor = self.game.gameplayInteractor
-	local meta = self.game.rhythm_engine.chartmeta
-	local ok, err = interactor:loadLocalReplay(meta.hash, meta.index, meta.mode)
+	local engine = self.game.rhythm_engine
+	if not engine then return false, "No chart loaded." end
+	local meta = engine.chartmeta
+	local ok, err = interactor:loadLocalReplay(meta.hash, meta.index, engine.mode)
 	if not ok then return false, err end
 	interactor:retry()
 	return true

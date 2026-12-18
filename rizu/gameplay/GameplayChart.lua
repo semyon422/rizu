@@ -10,7 +10,6 @@ local Chartdiff = require("sea.chart.Chartdiff")
 local Chartmeta = require("sea.chart.Chartmeta")
 local DiffcalcContext = require("chart.difficulty.DiffcalcContext")
 local SnapshotRestorer = require("chart.refchart.SnapshotRestorer")
-local Settings = require("rizu.config.Settings")
 
 ---@class rizu.GameplayChartviewData
 ---@field standalone boolean?
@@ -35,8 +34,8 @@ local Settings = require("rizu.config.Settings")
 ---@field gameplay_mode string
 ---@field snapshot refchart.ChartSnapshot
 ---@field chartmeta sea.Chartmeta
----@field chartdiff sea.Chartdiff
----@field state sea.ModifiersMetaState
+---@field chartdiff sea.Chartdiff|rizu.gameplay.Gameplay.Bounds
+---@field state sea.ModifiersMetaState?
 ---@field replay_base rizu.GameplayChartReplayBaseData
 
 ---@class rizu.GameplayChart
@@ -67,13 +66,7 @@ end
 
 ---@return rizu.GameplayChartConfig
 function GameplayChart:getConfig()
-	local keys = Settings.keys.gameplay
-	return {
-		tempoFactor = self.settings:getChoice(keys.tempo_factor),
-		primaryTempo = self.settings:getNumber(keys.primary_tempo),
-		autoKeySound = self.settings:getBoolean(keys.auto_key_sound),
-		swapVelocityType = self.settings:getBoolean(keys.swap_velocity_type),
-	}
+	return require("rizu.gameplay.Gameplay").getConfig(self.settings)
 end
 
 ---@param chartview_data rizu.GameplayChartviewData
@@ -143,15 +136,16 @@ function GameplayChart.compute(chartview_data, data, context, replay_base_data, 
 	if not gamemode then return {error = ("No gamemode installed for %s."):format(mode)} end
 	-- Class instances do not survive the trip into this thread.
 	local replay_base = gamemode:createReplayBase(replay_base_data)
-	local prepared, prepare_error = pcall(gamemode.prepare, gamemode, compute_context, replay_base, gameplay_config)
-	if not prepared then return {error = tostring(prepare_error)} end
+	local prepared, bounds, state = pcall(gamemode.prepare, gamemode, compute_context.chart, replay_base,
+		compute_context.chartmeta, gameplay_config)
+	if not prepared then return {error = tostring(bounds)} end
 
 	return {
 		gameplay_mode = gamemode.name,
 		snapshot = ChartSnapshotAsync(assert(compute_context.chart)),
 		chartmeta = compute_context.chartmeta,
-		chartdiff = compute_context.chartdiff,
-		state = compute_context.state,
+		chartdiff = bounds,
+		state = state,
 		replay_base = {
 			modifiers = replay_base.modifiers,
 			columns_order = replay_base.columns_order,
@@ -188,7 +182,9 @@ function GameplayChart:computeLoaded(replayBase, ctx)
 	local mode = assert(ctx.chartmeta.mode)
 	ModeNotes.validate(ctx.chart, mode)
 	local gamemode = assert(Gamemodes[mode], ("No gamemode installed for %s."):format(mode))
-	gamemode:prepare(ctx, gamemode:getReplayBase(replayBase), self:getConfig())
+	ctx.chartdiff, ctx.state, ctx.diffcalc_context = gamemode:prepare(
+		ctx.chart, gamemode:getReplayBase(replayBase), ctx.chartmeta, self:getConfig()
+	)
 end
 
 ---@param replayBase rizu.gameplay.ReplayBase|sea.ReplayBase
@@ -250,15 +246,13 @@ end
 local function apply_computed(replayBase, ctx, result, chart)
 	ctx.chart = chart
 	ctx.chartmeta = setmetatable(result.chartmeta, Chartmeta)
-	ctx.chartdiff = setmetatable(result.chartdiff, Chartdiff)
+	ctx.chartdiff = result.chartdiff
 	ctx.state = result.state
 
-	local diffcalc_context = DiffcalcContext()
-	diffcalc_context:new(ctx.chartdiff, ctx.chart, replayBase.rate)
-	ctx.diffcalc_context = diffcalc_context
-
-	-- Preparation rewrites the base of its own gamemode only; a base of another one stays as it was.
-	if Gamemodes[result.gameplay_mode].ReplayBase * replayBase then
+	ctx.diffcalc_context = nil
+	if result.gameplay_mode == "mania" then
+		setmetatable(ctx.chartdiff, Chartdiff)
+		ctx.diffcalc_context = DiffcalcContext(ctx.chartdiff, chart, replayBase.rate)
 		replayBase.modifiers = result.replay_base.modifiers
 		replayBase.columns_order = result.replay_base.columns_order
 	end

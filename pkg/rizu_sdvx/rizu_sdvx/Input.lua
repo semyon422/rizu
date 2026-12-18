@@ -7,10 +7,11 @@ local Knob = require("rizu_sdvx.Knob")
 ---@field knobs rizu_sdvx.Knob[]
 local Input = class()
 ---@type {[string]: integer}
---local keys = {d = 1, f = 2, j = 3, k = 4, c = 5, m = 6, w = 7, e = 8, o = 9, p = 10}
-local keys = {a = 1, s = 2, l = 3, [";"] = 4, lalt = 5, ralt = 6, q = 7, w = 8, p = 9, ["["] = 10}
+Input.bindings = {a = 1, s = 2, l = 3, [";"] = 4, lalt = 5, ralt = 6, q = 7, w = 8, p = 9, ["["] = 10}
 
-function Input:new()
+---@param bindings table?
+function Input:new(bindings)
+	self.bindings = bindings or Input.bindings
 	self.knobs = {Knob(1, false, 0), Knob(1, false, 0)}
 end
 
@@ -18,7 +19,7 @@ end
 ---@return rizu.VirtualInputEvent?
 function Input:transform(event)
 	if event.name ~= "keypressed" and event.name ~= "keyreleased" then return end
-	local id = keys[event[2] or event[1]] -- Prefer scancode when provided by LÖVE.
+	local id = self.bindings[event[2] or event[1]] -- Prefer scancode when provided by LÖVE.
 	if not id then return end
 	return VirtualInputEvent(id, event.name == "keypressed", 1)
 end

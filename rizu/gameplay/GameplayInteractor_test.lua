@@ -188,9 +188,10 @@ function test.retry_request_starts_one_fresh_attempt(t)
 				global_timer = {getTime = function() return 10 end},
 				multiplayerModel = {client = {isInRoom = function() return false end}},
 			},
-			load = function(self, autoplay)
+			loadAttempt = function(self, autoplay)
 				t:eq(autoplay, true)
 				attempts = attempts + 1
+				self.playfield:load()
 				self.gameplay_session = {update = function() end, play = function()
 					plays = plays + 1
 				end}
@@ -218,7 +219,7 @@ function test.taiko_deadlines_wait_for_queued_input_and_score_is_never_saved(t)
 	local session = {
 		rhythm_engine = re, play_type = "manual",
 		update = function() updates = updates + 1 end,
-		hasResult = function() return false end,
+		hasResult = function() return true end,
 	}
 	local interactor = setmetatable({
 		loaded = true, load_generation = 0, gameplay_session = session, gamemode = Gamemodes.taiko,
@@ -230,10 +231,11 @@ function test.taiko_deadlines_wait_for_queued_input_and_score_is_never_saved(t)
 		replay_stores = {taiko = {save = function() saves = saves + 1 return "local.json" end}},
 		score_saver = {saveScore = function() error("must not save/submit a Taiko score") end},
 	}, {__index = GameplayInteractor})
-	interactor:update(0.25)
+	interactor:update(0.25, false)
 	t:eq(updates, 0)
 	interactor:update(0.25, true)
 	t:eq(updates, 1)
+	t:eq(interactor:hasResult(), false)
 	interactor:unloadGameplay()
 	t:eq(saves, 1)
 	t:eq(interactor.loaded, false)
@@ -314,7 +316,7 @@ function test.after_input_pass_does_not_update_playfield_twice(t)
 		global_timer = {getTime = function() return 10 end},
 		pauseModel = {update = function() calls[#calls + 1] = "pause" end},
 	}}, {__index = GameplayInteractor})
-	interactor:update(0.25)
+	interactor:update(0.25, false)
 	t:tdeq(calls, {"runtime", "background", "hud"})
 	interactor:update(0.25, true)
 	t:tdeq(calls, {"runtime", "background", "hud", "session", "pause"})
@@ -339,7 +341,7 @@ function test.unload_is_idempotent_for_loading_failed_and_ready_gameplay(t)
 		local replay_base = ReplayBase()
 		local interactor = setmetatable({load_state = state, loaded = state == "ready", replay_stores = {},
 			replay_base = replay_base,
-			load_generation = 0, gameplay_session = session,
+			load_generation = 0, gameplay_session = session, gamemode = Gamemodes.mania,
 			game = {
 				rhythm_engine = {
 					setTime = function() calls.skip = calls.skip + 1 end,
@@ -391,7 +393,7 @@ function test.partial_play_is_not_saved_until_chart_end(t)
 		local saves = 0
 		local interactor = setmetatable({load_state = "ready", loaded = true, replay_stores = {},
 			replay_base = ReplayBase(),
-			load_generation = 0, gameplay_session = {hasResult = function() return true end},
+			load_generation = 0, gamemode = Gamemodes.mania, gameplay_session = {hasResult = function() return true end},
 			game = {
 				rhythm_engine = {
 					getTime = function() return time end,
@@ -514,6 +516,37 @@ function test.dead_gauge_stops_a_manual_play_and_is_saved_at_the_end(t)
 	local replay = make_interactor("replay", false)
 	t:eq(replay.fail_stopped, nil)
 	t:eq(replay:isFailed(), false)
+end
+
+---@param t testing.T
+function test.mania_attempt_binds_the_new_engine_and_input(t)
+	local chart = TestChartFactory():create("4key", {{time = 1, column = 1}})
+	---@type rizu.RhythmEngine?, rizu.RhythmEngine?
+	local bound, calibrated
+	local game = {
+		computeContext = chart,
+		global_timer = require("rizu.game.GlobalTimer")(),
+		settings = Settings.createConfig(FakeFilesystem()),
+		configModel = {configs = {gamemodes = {}, input = {["4key"] = {{{"a", "keyboard", 1}}}}}},
+		resource_loader = {resources = {}},
+		resultController = {clearReplay = function() end},
+		pauseModel = {setRhythmEngine = function(_, engine) bound = engine end},
+		offsetController = {
+			setRhythmEngine = function(_, engine) calibrated = engine end,
+			updateAudioOffset = function() end,
+		},
+	}
+	local play = GameplayInteractor(game --[[@as any]])
+	play.audio_disabled = true
+	play.gamemode = Gamemodes.mania
+	play:setReplayBase(ReplayBase())
+	play:loadAttempt(false)
+	play:play()
+	t:eq(bound, game.rhythm_engine)
+	t:eq(calibrated, game.rhythm_engine)
+	play:receive({name = "inputchanged", "keyboard", 1, "a", true})
+	t:eq(#assert(play.gameplay_session).replay_recorder.frames, 1)
+	play:unload()
 end
 
 return test

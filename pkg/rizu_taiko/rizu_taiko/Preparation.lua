@@ -1,26 +1,23 @@
 local Objects = require("chart.format.osu.Objects")
-local Chartdiff = require("sea.chart.Chartdiff")
-local DiffcalcContext = require("chart.difficulty.DiffcalcContext")
-local ModifiersMetaState = require("sea.compute.ModifiersMetaState")
 
 local Preparation = {}
 
----@param ctx sea.ComputeContext
+---@param chart chart.Chart
 ---@param base rizu_taiko.ReplayBase
-function Preparation.compute(ctx, base)
+---@return rizu.gameplay.Gameplay.Bounds
+function Preparation.compute(chart, base)
 	assert(base.rate >= 0.25 and base.rate <= 4, "Taiko prototype: supported rates are 0.25x–4x.")
-	local chart = assert(ctx.chart)
+	---@type chart.osu.TaikoObject[]
 	local objects = Objects.get(chart, "taiko")
-	local bounds = Chartdiff()
-	bounds.mode, bounds.rate, bounds.inputmode = "taiko", base.rate, "1taiko"
-	bounds.start_time = objects[1].time
-	local ending = bounds.start_time
-	for _, object in ipairs(objects) do ending = math.max(ending, object.end_time) end
-	bounds.duration = ending - bounds.start_time
-	ctx.chartdiff = bounds
-	ctx.state = ModifiersMetaState(chart.inputMode)
-	ctx.diffcalc_context = DiffcalcContext(bounds, chart, base.rate)
-	ctx.diffcalc_context.notes = {}
+	---@type number
+	local ending = objects[1].time
+	for _, object in ipairs(objects) do
+		if object.end_time > ending then ending = object.end_time end
+	end
+	return {
+		mode = "taiko", rate = base.rate, inputmode = "1taiko",
+		start_time = objects[1].time, duration = ending - objects[1].time,
+	}
 end
 
 return Preparation

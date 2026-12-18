@@ -39,10 +39,13 @@ function ManiaGamemode:createReplayBase(source)
 	return base
 end
 
----@param ctx sea.ComputeContext
+---@param chart chart.Chart
+---@param meta sea.Chartmeta
 ---@param replay_base sea.ReplayBase
 ---@param config rizu.GameplayChartConfig
-function ManiaGamemode:prepare(ctx, replay_base, config)
+function ManiaGamemode:prepare(chart, replay_base, meta, config)
+	local ctx = require("sea.compute.ComputeContext")()
+	ctx.chart, ctx.chartmeta = chart, meta
 	ctx:applyModifierReorder(replay_base)
 	ctx:computeBase(replay_base)
 	ctx:applyTempo(config.tempoFactor, config.primaryTempo)
@@ -52,6 +55,7 @@ function ManiaGamemode:prepare(ctx, replay_base, config)
 	if config.swapVelocityType then
 		ctx:swapVelocityType()
 	end
+	return ctx.chartdiff, ctx.state, ctx.diffcalc_context
 end
 
 ---@param input_config table

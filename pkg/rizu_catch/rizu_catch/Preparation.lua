@@ -1,28 +1,22 @@
 local Objects = require("chart.format.osu.Objects")
-local Chartdiff = require("sea.chart.Chartdiff")
-local DiffcalcContext = require("chart.difficulty.DiffcalcContext")
-local ModifiersMetaState = require("sea.compute.ModifiersMetaState")
 
 local Preparation = {}
 
----@param ctx sea.ComputeContext
+---@param chart chart.Chart
 ---@param base rizu_catch.ReplayBase
-function Preparation.compute(ctx, base)
+---@param chartmeta sea.Chartmeta
+---@return rizu.gameplay.Gameplay.Bounds
+function Preparation.compute(chart, base, chartmeta)
 	assert(base.rate >= 0.25 and base.rate <= 4, "Catch prototype: supported rates are 0.25x–4x.")
-	local chart = assert(ctx.chart)
 	local catch = chart
+	---@type chart.osu.CatchObject[]
 	local objects = Objects.get(catch, "catch")
 	assert(#objects > 0, "Catch prototype: empty chart.")
-	local bounds = Chartdiff()
-	local chartmeta = assert(ctx.chartmeta)
 	assert(chartmeta.mode == "catch", "Catch preparation requires native Catch metadata.")
-	bounds.mode, bounds.rate, bounds.inputmode = chartmeta.mode, base.rate, "1fruits"
-	bounds.start_time = objects[1].time
-	bounds.duration = objects[#objects].time - bounds.start_time
-	ctx.chartdiff = bounds
-	ctx.state = ModifiersMetaState(chart.inputMode)
-	ctx.diffcalc_context = DiffcalcContext(bounds, chart, base.rate)
-	ctx.diffcalc_context.notes = {}
+	return {
+		mode = "catch", rate = base.rate, inputmode = "1fruits",
+		start_time = objects[1].time, duration = objects[#objects].time - objects[1].time,
+	}
 end
 
 return Preparation

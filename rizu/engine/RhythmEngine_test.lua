@@ -124,32 +124,20 @@ end
 
 ---@param t testing.T
 function test.loader_order(t)
-	local RhythmEngineLoader = require("rizu.gameplay.RhythmEngineLoader")
-local Settings = require("rizu.config.Settings")
-local FakeFilesystem = require("fs.FakeFilesystem")
-	local TimingValues = require("sea.chart.TimingValues")
+	local Gameplay = require("rizu.gameplay.Gameplay")
+	local Settings = require("rizu.config.Settings")
+	local FakeFilesystem = require("fs.FakeFilesystem")
 	local re = RhythmEngine()
-
 	local res = tcf:create("4key", {
 		{time = 1, column = 1},
 		{time = 2, column = 2},
 	})
 	res.chartdiff.start_time = 10
 	res.chartdiff.duration = 2
-
 	local settings = Settings.createConfig(FakeFilesystem())
-
 	re.audio_engine.getStartTime = function() return 100 end
-
-	local loader = RhythmEngineLoader(
-		{rate = 1, timings = {name = "sphere"}, subtimings = nil, timing_values = TimingValues(), nearest = false, const = false},
-		{chart = res.chart, chartmeta = res.chartmeta, chartdiff = res.chartdiff, state = {}},
-		settings,
-		{}
-	)
-
-	loader:load(re)
-
+	local mode = require("rizu.gameplay.Gamemodes").mania
+	Gameplay.loadEngine(re, mode, res, mode.ReplayBase(), settings, {audio_disabled = true})
 	t:eq(re:getTime(), 8)
 end
 

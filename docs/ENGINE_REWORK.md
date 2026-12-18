@@ -1,5 +1,7 @@
 # Engine rework
 
+See [the gameplay runtime](../rizu/gameplay/spec.md) for the current package contract and Mania integration. The notes below describe the earlier API design.
+
 Written on 2026-10-14, branch `refactor2025`, while adding `rizu.api.Gameplay`. These are the places where the
 gameplay core could not be exposed through the API cleanly. Each one is worked around in `rizu/api/Gameplay.lua`
 today; the workaround is named so it can be deleted when the core is fixed.
@@ -115,7 +117,7 @@ own preview tables, not the engine. Note states are mania logic strings (`"start
 - Saving the score is a side effect of `GameplayInteractor:unloadGameplay` ("got far enough" is checked there).
   `Gameplay:close()` inherits it silently.
 - `changePlayState` does nothing in multiplayer, with no way for the UI to know.
-- `game.rhythm_engine` is recreated per play (`recreateRhythmEngine`), so nothing may hold it; the API re-reads
+- `game.rhythm_engine` is recreated per play (`Gameplay:replaceEngine`), so nothing may hold it; the API re-reads
   it on every call. Fine, but Lua skins still receive `game` and can hold it.
 - Skin editor properties are closures with a type per renderer (step 11 of `rizu/skin/REVIEW.md`).
 

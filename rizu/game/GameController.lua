@@ -60,7 +60,6 @@ local ResourceLoader = require("rizu.files.ResourceLoader")
 local ResourceFinder = require("rizu.files.ResourceFinder")
 local SkinRegistry = require("rizu.skin.SkinRegistry")
 
-local Gamemodes = require("rizu.gameplay.Gamemodes")
 
 local GlobalTimer = require("rizu.game.GlobalTimer")
 
@@ -70,7 +69,7 @@ local Settings = require("rizu.config.Settings")
 
 local DlcManager = require("rizu.dlc.DlcManager")
 
----@class rizu.game.GameController
+---@class rizu.game.GameController : rizu.gameplay.Gameplay.Host
 ---@operator call: rizu.game.GameController
 ---@field rhythm_engine rizu.RhythmEngine? Created on the first play or replay.
 ---@field aiToolFailureLog rizu.ai.ToolFailureLog?
@@ -315,7 +314,7 @@ function GameController:update(dt)
 	self.joystickModel:update(dt)
 
 	self.multiplayerController:update()
-	self.gameplayInteractor:update(dt)
+	self.gameplayInteractor:update(dt, false)
 	self.dlcManager:update()
 
 	self.library:update()
@@ -324,18 +323,6 @@ function GameController:update(dt)
 	self.backgroundModel:update()
 	self.previewModel:update(dt)
 	self.ui:update(dt)
-end
-
----@param mode string
----@param replay_base (rizu.gameplay.ReplayBase|sea.ReplayBase)?
-function GameController:recreateRhythmEngine(mode, replay_base)
-	self.resultController:clearReplay()
-	if self.rhythm_engine then
-		self.rhythm_engine:unload()
-	end
-	self.rhythm_engine = Gamemodes[mode]:createEngine(replay_base)
-	self.pauseModel:setRhythmEngine(self.rhythm_engine)
-	self.offsetController:setRhythmEngine(self.rhythm_engine)
 end
 
 ---@param ui gui.UserInterface

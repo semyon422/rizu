@@ -20,6 +20,8 @@ local ReplayPlayer = require("rizu.engine.replay.ReplayPlayer")
 ---@field chart chart.Chart?
 ---@field chartmeta sea.Chartmeta?
 ---@field chartdiff sea.Chartdiff?
+---@field state sea.ModifiersMetaState?
+---@field diffcalc_context chart.DiffcalcContext?
 ---@field chartplay sea.Chartplay?
 ---@field score_engine rizu.ScoreEngine? Of the last computeReplay(), to score its events with other systems.
 local ComputeContext = class()

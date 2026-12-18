@@ -67,7 +67,7 @@ SliderTickRate:1
 	t:eq(ctx.chartdiff.duration, 3)
 	t:eq(ctx.chartdiff.osu_diff, nil)
 	ModeNotes.read(ctx.chart, "osu").objects[1].slider.length = 0
-	t:has_error(function() Preparation.compute(ctx, base) end)
+	t:has_error(function() Preparation.compute(ctx.chart, base) end)
 end
 
 ---@param t testing.T
@@ -90,7 +90,7 @@ OverallDifficulty:5
 	t:eq(ctx.chartdiff.duration, 4)
 	t:eq(ctx.chartdiff.osu_diff, nil)
 	ModeNotes.read(ctx.chart, "osu").objects[1].end_time = 0
-	t:has_error(function() Preparation.compute(ctx, base) end)
+	t:has_error(function() Preparation.compute(ctx.chart, base) end)
 end
 
 ---@param t testing.T

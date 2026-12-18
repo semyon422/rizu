@@ -5,13 +5,18 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@operator call: rizu_taiko.Input
 local Input = class()
 ---@type {[string]: integer}
-local ids = {f = 1, j = 2, d = 3, k = 4}
+Input.bindings = {f = 1, j = 2, d = 3, k = 4}
+
+---@param bindings table?
+function Input:new(bindings)
+	self.bindings = bindings or Input.bindings
+end
 
 ---@param event table
 ---@return rizu.VirtualInputEvent?
 function Input:transform(event)
 	if event.name ~= "keypressed" and event.name ~= "keyreleased" then return end
-	local id = ids[event[1]]
+	local id = self.bindings[event[1]]
 	if not id then return end
 	return VirtualInputEvent(id, event.name == "keypressed", 1)
 end

@@ -1,4 +1,5 @@
 local Gamemode = require("rizu.gameplay.Gamemode")
+local Input = require("rizu_osu.Input")
 local Preparation = require("rizu_osu.Preparation")
 local ReplayBase = require("rizu_osu.ReplayBase")
 
@@ -7,20 +8,22 @@ local AimGamemode = Gamemode + {}
 
 AimGamemode.name = "osu"
 AimGamemode.ReplayBase = ReplayBase
+AimGamemode.bindings = Input.bindings
 AimGamemode.renderer = "rizu_osu.osu.OsuAimRenderer"
 AimGamemode.osu_skin_key = "osu/1osu"
 AimGamemode.hitsounds = "resources/aim/hitsounds"
 AimGamemode.uses_pointer = true
 
----@param ctx sea.ComputeContext
----@param replay_base rizu_osu.ReplayBase
-function AimGamemode:prepare(ctx, replay_base)
-	Preparation.compute(ctx, replay_base)
+---@param chart chart.Chart
+---@param base rizu_osu.ReplayBase
+function AimGamemode:prepare(chart, base)
+	return Preparation.compute(chart, base)
 end
 
+---@param bindings table?
 ---@return rizu_osu.Input
-function AimGamemode:createInput()
-	return require("rizu_osu.Input")()
+function AimGamemode:createInput(bindings)
+	return Input(bindings)
 end
 
 ---@param replay_base rizu_osu.ReplayBase?
