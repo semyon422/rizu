@@ -26,7 +26,8 @@ end
 
 ---@param rhythm_engine rizu.RhythmEngine
 ---@param checkpoint (fun())?
-function RhythmEngineLoader:load(rhythm_engine, checkpoint)
+---@param gamemode rizu.gameplay.Gamemode?
+function RhythmEngineLoader:load(rhythm_engine, checkpoint, gamemode)
 	local computeContext = self.computeContext
 	local replayBase = self.replayBase
 	local settings = self.settings
@@ -36,7 +37,9 @@ function RhythmEngineLoader:load(rhythm_engine, checkpoint)
 	local chartmeta = assert(computeContext.chartmeta)
 	local chartdiff = assert(computeContext.chartdiff)
 
+	gamemode = gamemode or Gamemodes[chartmeta.mode]
 	rhythm_engine:setChart(chart, chartmeta, chartdiff)
+	rhythm_engine.mode = gamemode.name
 	rhythm_engine:setAutoKeySound(settings:getBoolean(keys.gameplay.auto_key_sound))
 	rhythm_engine:setAudioEnabled(self.audioEnabled)
 	rhythm_engine:load(checkpoint)
@@ -53,7 +56,7 @@ function RhythmEngineLoader:load(rhythm_engine, checkpoint)
 	end
 
 	rhythm_engine:setRate(replayBase.rate)
-	Gamemodes[chartmeta.mode]:configureEngine(rhythm_engine, replayBase, settings)
+	gamemode:configureEngine(rhythm_engine, replayBase, settings)
 	if checkpoint then checkpoint() end
 
 	rhythm_engine:setPlayTime(chartdiff.start_time, chartdiff.duration + rhythm_engine:getPlayPadding())

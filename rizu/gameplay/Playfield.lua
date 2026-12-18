@@ -21,7 +21,7 @@ function Playfield:new(game)
 end
 
 ---Every gamemode gets its renderer from the registry, which falls back to the built-in skin of the mode.
----@param gamemode sea.Gamemode
+---@param gamemode string
 ---@param input_mode string
 ---@param generation integer
 ---@return rizu.gameplay.views.PlayfieldRenderer?
@@ -55,7 +55,7 @@ function Playfield:load()
 	self.load_generation = self.load_generation + 1
 	local generation = self.load_generation
 	local engine = self.game.rhythm_engine
-	local mode = engine and engine.chartmeta and engine.chartmeta.mode
+	local mode = engine and engine.mode
 	local renderer ---@type rizu.gameplay.views.PlayfieldRenderer?
 	if mode then
 		local input_mode = assert(engine.chart and engine.chart.inputMode, "Chart input mode is required")
@@ -88,7 +88,7 @@ end
 ---@return rizu.gameplay.Gamemode?
 function Playfield:getGamemode()
 	local engine = self.game.rhythm_engine
-	return engine and engine.chartmeta and Gamemodes[engine.chartmeta.mode]
+	return engine and Gamemodes[engine.mode]
 end
 
 ---@return boolean

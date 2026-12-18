@@ -4,7 +4,7 @@ Preserve native osu! source data and provide deterministic, bounded slider geome
 
 ## User Experience
 
-Circles, sliders, and spinners can be played through ordinary Aim loading, with hold/checkpoint and rotation rules, primitive rendering, autoplay, and local replay. See [../../../rizu/gameplay/aim/spec.md](../../../rizu/gameplay/aim/spec.md) for gameplay rules.
+Circles, sliders, and spinners can be played through ordinary Aim loading, with hold/checkpoint and rotation rules, primitive rendering, autoplay, and local replay. See the Standard plugin documentation for gameplay rules.
 
 ## Architecture Decisions
 

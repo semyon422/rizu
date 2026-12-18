@@ -41,11 +41,11 @@ Consolidate chart-related infrastructure — data model, format parsers, scoring
 
 ## Experimental Aim Data
 
-Native osu! Mode=0 decoding stores objects in ordinary chart notes, with geometry and sounds in `Note.data` and CS/AR/OD in `Chart.data`. `RefChart` and `Restorer` deeply copy both data fields. Separate visual points preserve simultaneous objects and their ordering. This is an additive in-memory/thread-snapshot contract, not a change to SPH or other persistent chart formats. The gameplay implementation accepts circles, sliders, and spinners; spinner end times and slider source geometry/timing inputs are preserved, with separate path/timing helpers described in [format/osu/spec.md](format/osu/spec.md). See [../rizu/gameplay/aim/spec.md](../rizu/gameplay/aim/spec.md).
+Native osu! Mode=0 decoding stores objects in ordinary chart notes, with geometry and sounds in `Note.data` and CS/AR/OD in `Chart.data`. `RefChart` and `Restorer` deeply copy both data fields. Separate visual points preserve simultaneous objects and their ordering. This is an additive in-memory/thread-snapshot contract, not a change to SPH or other persistent chart formats. The gameplay implementation accepts circles, sliders, and spinners; spinner end times and slider source geometry/timing inputs are preserved, with separate path/timing helpers described in [format/osu/spec.md](format/osu/spec.md). See the Standard plugin documentation.
 
 ## Experimental Catch Data
 
-Native Mode=2 charts store deterministic fruits, droplets, tiny droplets and bananas as ordinary notes with object-specific data, preserved by the common refchart path. See [../rizu/gameplay/catch/spec.md](../rizu/gameplay/catch/spec.md) for prototype generation, input and replay contracts.
+Native Mode=2 charts store deterministic fruits, droplets, tiny droplets and bananas as ordinary notes with object-specific data, preserved by the common refchart path. See the Catch plugin documentation for prototype generation, input and replay contracts.
 
 ## Migration Plan
 

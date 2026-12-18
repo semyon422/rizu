@@ -243,6 +243,7 @@ end
 
 function GameController:load()
 	self.packageManager:load()
+	self.gameplayInteractor:loadReplayStores()
 
 	self.persistence:load()
 	-- After a calculator change every difficulty and pattern is computed again in the background.
@@ -325,7 +326,7 @@ function GameController:update(dt)
 	self.ui:update(dt)
 end
 
----@param mode sea.Gamemode?
+---@param mode string?
 ---@param replay_base (rizu.gameplay.ReplayBase|sea.ReplayBase)?
 function GameController:recreateRhythmEngine(mode, replay_base)
 	self.resultController:clearReplay()

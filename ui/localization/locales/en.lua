@@ -380,6 +380,7 @@ return {
 	["song_select.mods"] = "MODS",
 	["song_select.mutators"] = "MUTATORS",
 	["song_select.inputs"] = "INPUTS",
+	["command.open_chart"] = "Open Chart",
 	["song_select.skins"] = "SKINS",
 	["song_select.play"] = "PLAY",
 	["song_select.collection"] = "COLLECTION",

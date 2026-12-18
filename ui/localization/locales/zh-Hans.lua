@@ -364,6 +364,7 @@ return {
 	["song_select.mods"] = "模组",
 	["song_select.mutators"] = "谱面变换",
 	["song_select.inputs"] = "输入",
+	["command.open_chart"] = "打开谱面",
 	["song_select.skins"] = "皮肤",
 	["song_select.play"] = "开始",
 	["song_select.collection"] = "收藏夹",

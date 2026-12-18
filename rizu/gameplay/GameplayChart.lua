@@ -13,6 +13,7 @@ local SnapshotRestorer = require("chart.refchart.SnapshotRestorer")
 local Settings = require("rizu.config.Settings")
 
 ---@class rizu.GameplayChartviewData
+---@field standalone boolean?
 ---@field location_path string
 ---@field location_prefix string?
 ---@field chartfile_name string
@@ -31,6 +32,7 @@ local Settings = require("rizu.config.Settings")
 ---@field columns_order integer[]?
 
 ---@class rizu.GameplayChartComputeResult
+---@field gameplay_mode string
 ---@field snapshot refchart.ChartSnapshot
 ---@field chartmeta sea.Chartmeta
 ---@field chartdiff sea.Chartdiff
@@ -55,6 +57,7 @@ end
 function GameplayChart:getChartviewData()
 	local chartview = self.chartview
 	return {
+		standalone = chartview.standalone,
 		location_path = chartview.location_path,
 		location_prefix = chartview.location_prefix,
 		chartfile_name = chartview.chartfile_name,
@@ -123,16 +126,28 @@ function GameplayChart.compute(chartview_data, data, context, replay_base_data, 
 		return {error = assert(decode_error)}
 	end
 
-	local mode = compute_context.chartmeta.mode
+	local mode = assert(compute_context.chartmeta.mode)
 	local mode_ok, mode_error = pcall(ModeNotesAsync.validate, compute_context.chart, mode)
 	if not mode_ok then return {error = tostring(mode_error)} end
 	local gamemode = GamemodesAsync[mode]
+	if chartview_data.standalone then
+		local matched ---@type rizu.gameplay.Gamemode?
+		for _, candidate in pairs(GamemodesAsync) do
+			if candidate.matchesFile and candidate:matchesFile(chartview_data.chartfile_name, compute_context.chartmeta) then
+				if matched then return {error = "Multiple gamemodes match this chart."} end
+				matched = candidate
+			end
+		end
+		gamemode = matched or gamemode
+	end
+	if not gamemode then return {error = ("No gamemode installed for %s."):format(mode)} end
 	-- Class instances do not survive the trip into this thread.
 	local replay_base = gamemode:createReplayBase(replay_base_data)
 	local prepared, prepare_error = pcall(gamemode.prepare, gamemode, compute_context, replay_base, gameplay_config)
 	if not prepared then return {error = tostring(prepare_error)} end
 
 	return {
+		gameplay_mode = gamemode.name,
 		snapshot = ChartSnapshotAsync(assert(compute_context.chart)),
 		chartmeta = compute_context.chartmeta,
 		chartdiff = compute_context.chartdiff,
@@ -170,9 +185,9 @@ local compute_async = thread.async(GameplayChart.computePacked)
 ---@param replayBase rizu.gameplay.ReplayBase|sea.ReplayBase
 ---@param ctx sea.ComputeContext
 function GameplayChart:computeLoaded(replayBase, ctx)
-	local mode = ctx.chartmeta.mode
+	local mode = assert(ctx.chartmeta.mode)
 	ModeNotes.validate(ctx.chart, mode)
-	local gamemode = Gamemodes[mode]
+	local gamemode = assert(Gamemodes[mode], ("No gamemode installed for %s."):format(mode))
 	gamemode:prepare(ctx, gamemode:getReplayBase(replayBase), self:getConfig())
 end
 
@@ -244,7 +259,7 @@ local function apply_computed(replayBase, ctx, result, chart)
 	ctx.diffcalc_context = diffcalc_context
 
 	-- Preparation rewrites the base of its own gamemode only; a base of another one stays as it was.
-	if Gamemodes[ctx.chartmeta.mode].ReplayBase * replayBase then
+	if Gamemodes[result.gameplay_mode].ReplayBase * replayBase then
 		replayBase.modifiers = result.replay_base.modifiers
 		replayBase.columns_order = result.replay_base.columns_order
 	end

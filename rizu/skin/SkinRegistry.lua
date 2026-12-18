@@ -31,7 +31,7 @@ local Settings = require("rizu.config.Settings")
 ---@field listeners {[fun()]: true}
 local SkinRegistry = class()
 
-local OSU_GAMEMODES = {mania = true, osu = true, taiko = true, catch = true}
+local Gamemodes = require("rizu.gameplay.Gamemodes")
 
 ---Which settings key stores the skin for a gamemode.
 ---@param gamemode string
@@ -39,7 +39,8 @@ local OSU_GAMEMODES = {mania = true, osu = true, taiko = true, catch = true}
 ---@return string
 local function settingKey(gamemode, input_mode)
 	if gamemode == "mania" then return "mania/" .. input_mode end
-	return ({osu = "osu/1osu", taiko = "osu/1taiko", catch = "osu/1fruits"})[gamemode] or gamemode
+	local mode = Gamemodes[gamemode]
+	return mode and mode.osu_skin_key or gamemode
 end
 
 ---@param path string?
@@ -53,7 +54,10 @@ end
 ---@param input_mode string
 ---@return boolean
 local function supports(skin, gamemode, input_mode)
-	if skin.format == "osu" then return OSU_GAMEMODES[gamemode] == true end
+	if skin.format == "osu" then
+		local mode = Gamemodes[gamemode]
+		return gamemode == "mania" or not not (mode and mode.osu_skin_key)
+	end
 	if skin.gamemode ~= gamemode then return false end
 	if not skin.input_modes then return true end
 	for _, supported in ipairs(skin.input_modes) do
@@ -186,7 +190,6 @@ end
 function SkinRegistry:load()
 	local builtin = {
 		{path = "builtin/mania", name = "Rizu Default", author = "Rizu", format = "builtin", gamemode = "mania"},
-		{path = "builtin/sdvx", name = "Rizu SDVX", author = "Rizu", format = "builtin", gamemode = "sdvx"},
 	}
 	local lua_skins, osu_skins = {}, {}
 	self:scan(self.skins_rizu_path, self.readLuaSkin, lua_skins)
@@ -271,18 +274,10 @@ end
 ---@return string? config_path
 function SkinRegistry:createRenderer(skin, game, gamemode, input_mode, screen)
 	if gamemode ~= "mania" and not (skin and skin.format == "lua") then
-		local renderer
-		if gamemode == "osu" then
-			renderer = require("rizu.skin.osu.OsuAimRenderer")(game, skin)
-		elseif gamemode == "taiko" then
-			renderer = require("rizu.skin.osu.OsuTaikoRenderer")(game, skin)
-		elseif gamemode == "catch" then
-			renderer = require("rizu.skin.osu.OsuFruitsRenderer")(game, skin)
-		else
-			assert(gamemode == "sdvx", "no renderer for gamemode " .. tostring(gamemode))
-			renderer = require("rizu.skin.base.SdvxRenderer")(game)
-		end
-		return renderer
+		local mode = assert(Gamemodes[gamemode], "No gamemode installed for " .. gamemode .. ".")
+		---@type fun(game: rizu.game.GameController, skin: rizu.skin.Skin?): rizu.gameplay.views.PlayfieldRenderer
+		local Renderer = require(assert(mode.renderer))
+		return Renderer(game, skin)
 	end
 
 	local config = SkinConfig()

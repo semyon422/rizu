@@ -1,3 +1,4 @@
+local path_util = require("path_util")
 local delay = require("delay")
 local Gamemodes = require("rizu.gameplay.Gamemodes")
 local ReplayStore = require("rizu.gameplay.ReplayStore")
@@ -12,12 +13,13 @@ local Playfield = require("rizu.gameplay.Playfield")
 local ScrollSpeed = require("rizu.gameplay.ScrollSpeed")
 
 ---@class rizu.GameplayInteractor
+---@field file_directory string? Mounted for a standalone play.
 ---@field playfield rizu.gameplay.Playfield
 ---@field load_state "empty"|"loading"|"ready"|"failed"
 ---@field load_error string?
 ---@field replay_base (rizu.gameplay.ReplayBase|sea.ReplayBase)? Of the play loaded or loading: the watched replay's, or a new one from the game's rizu.gameplay.ReplayBaseConfigurator.
 ---@field replay_chart {hash: string, index: integer}? Chart a local replay was loaded for.
----@field replay_stores {[sea.Gamemode]: rizu.gameplay.ReplayStore} For gamemodes that do not save scores.
+---@field replay_stores {[string]: rizu.gameplay.ReplayStore} For gamemodes that do not save scores.
 ---@field complete boolean? The attempt ended and waits on its summary.
 ---@field fail_stopped boolean? The gauge died and the play stopped, it waits on retry or quit.
 ---@field gamemode rizu.gameplay.Gamemode Of the loaded chart.
@@ -35,11 +37,6 @@ function GameplayInteractor:new(game)
 	self.load_state = "empty"
 	self.playfield = Playfield(game)
 	self.replay_stores = {}
-	for mode, gamemode in pairs(Gamemodes) do
-		if not gamemode.saves_scores then
-			self.replay_stores[mode] = ReplayStore(game.fs, gamemode.ReplayBase)
-		end
-	end
 
 	self.score_saver = ScoreSaver(
 		game.fs,
@@ -48,6 +45,14 @@ function GameplayInteractor:new(game)
 		game.seaClient,
 		game.computeContext
 	)
+end
+
+function GameplayInteractor:loadReplayStores()
+	for mode, gamemode in pairs(Gamemodes) do
+		if not gamemode.saves_scores and gamemode.ReplayBase.directory then
+			self.replay_stores[mode] = ReplayStore(self.game.fs, gamemode.ReplayBase)
+		end
+	end
 end
 
 ---@param chart chart.Chart
@@ -102,6 +107,35 @@ function GameplayInteractor:getPreparationBase()
 	return assert(self.replay_base, "no play is loading")
 end
 
+---@param path string
+---@return boolean
+function GameplayInteractor:loadFileAsync(path)
+	local game = self.game
+	assert(not game.multiplayerModel.client:isInRoom(), "Leave multiplayer to open a chart.")
+	---@type string?, string
+	local directory, name = path_util.fix_separators(path):match("^(.+/)([^/]+)$")
+	local ext = directory and path_util.ext(name, true)
+	assert(ext == "osu" or ext == "ksh", "Choose an .osu or .ksh chart.")
+	-- Keep this mount distinct even if the same folder is a library location.
+	local source = directory .. "."
+	assert(game.fs:mount(source, "standalone_chart"))
+	self.file_directory = source
+	return self:loadGameplayAsync({
+		standalone = true,
+		location_dir = "standalone_chart",
+		location_path = "standalone_chart/" .. name,
+		chartfile_name = name,
+		index = 1,
+	})
+end
+
+function GameplayInteractor:unmountFile()
+	if self.file_directory then
+		self.game.fs:unmount(self.file_directory)
+		self.file_directory = nil
+	end
+end
+
 ---@param chartview table
 ---@return boolean loaded
 function GameplayInteractor:loadGameplayAsync(chartview)
@@ -130,6 +164,7 @@ function GameplayInteractor:loadGameplayAsync(chartview)
 		end
 		self.loaded = false
 		self.load_state = "failed"
+		self:unmountFile()
 		self.load_error = tostring(loaded)
 		error(loaded)
 	end
@@ -149,7 +184,13 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 	assert(game.remoteChartFiles:ensure(chartview))
 	if load_generation ~= self.load_generation then return false end
 
-	if not self.replaying then
+	if self.file_directory then
+		-- The selected song's column order and modifiers may be incompatible with this file.
+		local base = require("sea.replays.ReplayBase")()
+		base.rate = game.replayBaseConfigurator.rate
+		base.rate_type = game.replayBaseConfigurator.rate_type
+		self.replay_base = base
+	elseif not self.replaying then
 		self.replay_base = game.replayBaseConfigurator:createReplayBase(game.modifierCoordinator.state.inputMode)
 	end
 
@@ -170,7 +211,8 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 
 	local chart = assert(game.computeContext.chart)
 	local chartmeta = assert(game.computeContext.chartmeta)
-	local gamemode = Gamemodes[chartmeta.mode]
+	local gamemode = assert(Gamemodes[compute_result.gameplay_mode], "Gamemode unavailable.")
+	self.gamemode = gamemode
 	local replay_chart = self.replay_chart
 	assert(not self.replaying or gamemode.saves_scores or gamemode.ReplayBase * preparation_base,
 		"This replay was recorded in another gamemode.")
@@ -178,7 +220,7 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 		and replay_chart.hash == chartmeta.hash and replay_chart.index == chartmeta.index,
 		"Local replay does not match the selected chart.")
 
-	if not self.replaying and chartmeta.mode == "mania" then
+	if not self.replaying and gamemode.name == "mania" then
 		game.replayBaseConfigurator:applyChart(preparation_base --[[@as sea.ReplayBase]], chartmeta)
 	end
 
@@ -208,7 +250,7 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 
 	game.pauseModel:load()
 
-	game.multiplayerModel.client:setPlaying(gamemode.saves_scores)
+	game.multiplayerModel.client:setPlaying(gamemode.saves_scores and not self.file_directory)
 
 	game.windowModel:setVsyncOnSelect(false)
 	self:play()
@@ -223,11 +265,9 @@ function GameplayInteractor:load(autoplay, checkpoint)
 	local game = self.game
 
 	self:unloadVolume()
-	local mode = game.computeContext.chartmeta.mode
-	local gamemode = Gamemodes[mode]
-	self.gamemode = gamemode
+	local gamemode = self.gamemode
 	local replay_base = gamemode:getReplayBase(self:getPreparationBase())
-	game:recreateRhythmEngine(mode, replay_base)
+	game:recreateRhythmEngine(gamemode.name, replay_base)
 
 	local loader = RhythmEngineLoader(
 		replay_base,
@@ -237,7 +277,7 @@ function GameplayInteractor:load(autoplay, checkpoint)
 		game.resource_loader.file_paths
 	)
 	loader:setAudioEnabled(not self.audio_disabled)
-	loader:load(game.rhythm_engine, checkpoint)
+	loader:load(game.rhythm_engine, checkpoint, gamemode)
 	game.offsetController:setRhythmEngine(game.rhythm_engine)
 	self:loadVolume()
 
@@ -367,6 +407,7 @@ function GameplayInteractor:unloadGameplay()
 		end
 	end
 
+	self:unmountFile()
 	if should_save_score then
 		self:saveScore(assert(replay_base) --[[@as sea.ReplayBase]])
 	end
@@ -434,6 +475,7 @@ end
 
 ---@return boolean
 function GameplayInteractor:hasResult()
+	if self.file_directory or (self.gamemode and not self.gamemode.saves_scores) then return false end
 	return self.gameplay_session and self.gameplay_session:hasResult() or false
 end
 

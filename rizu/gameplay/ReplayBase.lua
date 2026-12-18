@@ -4,7 +4,7 @@ local class = require("class")
 ---Mania keeps sea.ReplayBase, which the server stores; both have `mode` and `rate`.
 ---@class rizu.gameplay.ReplayBase
 ---@operator call: rizu.gameplay.ReplayBase
----@field mode sea.Gamemode
+---@field mode string
 ---@field rate number
 ---@field rate_type sea.RateType
 ---@field format string Version of the recorded frames, one of `formats`.

@@ -262,6 +262,10 @@ function Gameplay:observeCompletion()
 		self.summary:setVisible(true)
 		return
 	end
+	if self.ui.play_options and self.ui.play_options.path then
+		self.ui:setScreen(self.ui.song_select)
+		return
+	end
 	local _, misses = gameplay:getHitCounts()
 	local failed, passed = gameplay:getGaugeStatus()
 	if failed then

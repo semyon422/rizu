@@ -140,8 +140,7 @@ thread.setInitFunc(function(packageLoader)
 	setmetatable(packageLoader, PackageLoader)
 	---@cast packageLoader rizu.PackageLoader
 	local packageRequire = PackageRequire()
-	local pkgs = packageLoader:getPackagesByType("require")
-	packageRequire:require(pkgs)
+	packageRequire:require(packageLoader)
 end, function()
 	return {game and game.packageManager.loader}
 end)

@@ -348,6 +348,7 @@ return {
 	["song_select.mods"] = "МОДЫ",
 	["song_select.mutators"] = "МУТАТОРЫ",
 	["song_select.inputs"] = "КНОПКИ",
+	["command.open_chart"] = "Открыть чарт",
 	["song_select.skins"] = "СКИНЫ",
 	["song_select.play"] = "ИГРАТЬ",
 	["song_select.collection"] = "КОЛЛЕКЦИЯ",

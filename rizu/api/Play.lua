@@ -65,6 +65,7 @@ How the next play will go: the music speed, the mods, the mutators, how hits are
 
 ---Where a play starts and what it plays. `replay` is only for gamemodes without scoring, see hasLocalReplays().
 ---@class rizu.api.Play.StartOptions
+---@field path string? Open a standalone .osu or .ksh file without saving a score.
 ---@field autoplay boolean? The game plays the chart by itself.
 ---@field replay boolean? Watch the kept replay of the selected chart instead of playing it.
 
@@ -492,6 +493,7 @@ function Play:start(options, f)
 
 	interactor.replaying = false
 	interactor.autoplay = options.autoplay or false
+	if options.path and options.replay then return failed("Choose a library chart to watch a replay.") end
 	if options.replay then
 		local chartview = game.chartSelector.chartview
 		if not chartview or not self:hasLocalReplays() then
@@ -501,7 +503,13 @@ function Play:start(options, f)
 		if not ok then return failed(err) end
 	end
 	thread.coro(function()
-		local ok, loaded = pcall(game.gameInteractor.loadGameplaySelectedChartAsync, game.gameInteractor)
+		---@type boolean, boolean|string
+		local ok, loaded
+		if options.path then
+			ok, loaded = pcall(interactor.loadFileAsync, interactor, options.path)
+		else
+			ok, loaded = pcall(game.gameInteractor.loadGameplaySelectedChartAsync, game.gameInteractor)
+		end
 		if ok and loaded then
 			return f(true)
 		end

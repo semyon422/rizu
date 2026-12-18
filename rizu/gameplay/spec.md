@@ -18,9 +18,11 @@ Gameplay and replay judgement use the engine clock directly. Universal, per-form
 
 ## Experimental Game Modes
 
-Requirements for the Aim, Catch, Taiko, and SDVX prototypes are tracked in [modes/spec.md](modes/spec.md). The Aim implementation and its limitations are documented in [aim/spec.md](aim/spec.md), and the native prototypes in [catch/spec.md](catch/spec.md), [taiko/spec.md](taiko/spec.md) and [sdvx/spec.md](sdvx/spec.md). The work covers core mechanics, ordinary chart selection, autoplay/replays, and investigation for future skinning work without mode-specific scoring or score submission.
+Mania and [Taiko](taiko/spec.md) ship with the game. Standard, Catch and SDVX are separate [gamemode packages](../pkg/spec.md). Their mechanics, renderers and tests live with the packages. The [original prototype plan](modes/spec.md) records the first implementations.
 
-- Experimental mode playfields live in `rizu.gameplay`: `rizu.gameplay.Playfield` selects the Aim, Catch, Taiko, or SDVX renderer from the loaded engine. Renderers are not `gui.View`s; their `draw(width, height, transform)` contract uses drawable-pixel viewport dimensions plus a `love.Transform` which maps viewport coordinates to drawable pixels and may include translation, rotation, scale, or skew. The application UI owns the `gui.View` bridge, cancels its UI scale, and supplies the configured gameplay viewport. Renderers use only Love2D drawing primitives, so they do not depend on `ui.Resources` or screen implementation details.
+The command palette’s **Open Chart** command opens an individual `.osu` or `.ksh` file through `api.play:start({path = path}, callback)`. The chart folder stays mounted through retries and is released on close or load failure. The decoder chooses the mode. These plays skip library import, score saving and submission. Modes with local replays keep their normal replay behavior.
+
+- `rizu.gameplay.Playfield` requests the registered mode’s renderer from the skin registry. Renderers are not `gui.View`s; their `draw(width, height, transform)` contract uses drawable-pixel viewport dimensions plus a `love.Transform` which maps viewport coordinates to drawable pixels and may include translation, rotation, scale, or skew. The application UI owns the `gui.View` bridge, cancels its UI scale, and supplies the configured gameplay viewport. Renderers use only Love2D drawing primitives, so they do not depend on `ui.Resources` or screen implementation details.
 
 ## Core Components
 

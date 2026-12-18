@@ -7,7 +7,7 @@ local function maniaGame(renderer)
 	local settings = Settings.createConfig(FakeFilesystem())
 	local skin = {}
 	return {
-		rhythm_engine = {chartmeta = {mode = "mania"}, chart = {inputMode = "4key"}},
+		rhythm_engine = {mode = "mania", chart = {inputMode = "4key"}},
 		settings = settings,
 		skinRegistry = {
 			resolve = function() return skin end,
@@ -19,8 +19,8 @@ local test = {}
 
 ---@param t testing.T
 function test.asks_the_registry_for_a_skin_of_the_chart_gamemode(t)
-	for _, case in ipairs({{"osu", "1osu", true}, {"catch", "1fruits", false}, {"taiko", "1taiko", false},
-		{"sdvx", "4bt2fx2laserleft2laserright", false}, {"mania", "4key", false}}) do
+	for _, case in ipairs({{"taiko", "1taiko", false},
+		{"mania", "4key", false}}) do
 		local renderer = PlayfieldRenderer({})
 		local game = maniaGame(renderer)
 		local requested ---@type string[]
@@ -28,7 +28,7 @@ function test.asks_the_registry_for_a_skin_of_the_chart_gamemode(t)
 			requested = {gamemode, input_mode}
 			return {}
 		end
-		game.rhythm_engine = {chartmeta = {mode = case[1]}, chart = {inputMode = case[2]}}
+		game.rhythm_engine = {mode = case[1], chart = {inputMode = case[2]}}
 		local playfield = Playfield(game)
 		playfield:load()
 		t:eq(playfield.renderer, renderer)
@@ -146,7 +146,7 @@ function test.retry_reuses_renderer_and_dirty_config_after_engine_recreation(t)
 	local playfield = Playfield(game)
 	playfield:load()
 	playfield:unload()
-	game.rhythm_engine = {chartmeta = {mode = "mania"}, chart = {inputMode = "4key"}}
+	game.rhythm_engine = {mode = "mania", chart = {inputMode = "4key"}}
 	playfield:load()
 	t:eq(creates, 1)
 	t:eq(loads, 2)

@@ -7,7 +7,8 @@ local TaikoGamemode = Gamemode + {}
 
 TaikoGamemode.name = "taiko"
 TaikoGamemode.ReplayBase = ReplayBase
-TaikoGamemode.resource_paths = {"userdata/hitsounds", "resources/aim/hitsounds"}
+TaikoGamemode.renderer = "rizu.skin.osu.OsuTaikoRenderer"
+TaikoGamemode.osu_skin_key = "osu/1taiko"
 
 ---@param ctx sea.ComputeContext
 ---@param replay_base rizu.gameplay.taiko.ReplayBase

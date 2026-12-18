@@ -297,6 +297,7 @@ return {
 	["song_select.mods"] = "MODIFICADORES",
 	["song_select.mutators"] = "MUTADORES",
 	["song_select.inputs"] = "CONTROLES",
+	["command.open_chart"] = "Abrir mapa",
 	["song_select.skins"] = "APARIENCIAS",
 	["song_select.play"] = "JUGAR",
 	["song_select.collection"] = "COLECCIÓN",

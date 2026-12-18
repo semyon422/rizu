@@ -14,7 +14,7 @@ local PauseCounter = require("rizu.engine.PauseCounter")
 ---@field chart chart.Chart
 ---@field chartmeta sea.Chartmeta
 ---@field chartdiff sea.Chartdiff
----@field mode sea.Gamemode
+---@field mode string
 ---@field marks_paused_input boolean Inputs received while paused are recorded on column 2.
 local RhythmEngine = class()
 

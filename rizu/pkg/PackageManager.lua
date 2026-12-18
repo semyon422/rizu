@@ -27,7 +27,7 @@ function PackageManager:load()
 	self.loader:load(self.mounter.paths, self.mounter.real_paths)
 	self.loader:addLua()
 	self.packages = self.loader:getPackages()
-	self.packageRequire:require(self:getPackagesByType("require"))
+	self.packageRequire:require(self.loader)
 end
 
 ---@return rizu.Package[]

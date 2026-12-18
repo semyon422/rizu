@@ -46,7 +46,7 @@ function test.manual_actions_persist_and_replay_with_rate(t)
 	t:eq(manual:hasResult(), false)
 	t:has_error(function() ScoreSaver.saveScore({}, manual) end)
 	local fs = FakeFilesystem()
-	local store = ReplayStore(fs, require("rizu.gameplay." .. "taiko" .. ".ReplayBase"))
+	local store = ReplayStore(fs, require("rizu.gameplay.taiko.ReplayBase"))
 	local path = store:save(manual)
 	t:eq(path, "userdata/replays/taiko/" .. engine.chartmeta.hash .. "_1.json")
 	local data, frames = store:load(engine.chartmeta.hash, 1)
@@ -58,12 +58,9 @@ function test.manual_actions_persist_and_replay_with_rate(t)
 		for time = step, 5 + step, step do replay:update(time) end
 		t:tdeq(re.rules.events, engine.rules.events)
 	end
-	for _, mode in ipairs({"aim", "catch"}) do
-		local wrong = ReplayStore(fs, require("rizu.gameplay." .. mode .. ".ReplayBase"))
-		fs:createDirectory(wrong.directory)
-		fs:write(wrong:path(engine.chartmeta.hash, 1), assert(fs:read(path)))
-		t:has_error(function() wrong:load(engine.chartmeta.hash, 1) end)
-	end
+	local incompatible = assert(fs:read(path)):gsub("rizu%-taiko%-1", "unknown-format")
+	fs:write(path, incompatible)
+	t:has_error(function() store:load(engine.chartmeta.hash, 1) end)
 end
 
 ---@param t testing.T
