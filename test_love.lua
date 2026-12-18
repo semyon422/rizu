@@ -1,4 +1,8 @@
 return function(luacov_runner)
+	local loader = require("rizu.pkg.PackageLoader")()
+	loader:load(require("fs.LoveFilesystem")(), {})
+	loader:addLua()
+	require("rizu.pkg.PackageRequire")():require(loader)
 	local stbl = require("stbl")
 	local utf8validate = require("utf8validate")
 	local typecheck = require("typecheck")

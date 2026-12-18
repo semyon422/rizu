@@ -72,6 +72,7 @@ local DlcManager = require("rizu.dlc.DlcManager")
 
 ---@class rizu.game.GameController
 ---@operator call: rizu.game.GameController
+---@field rhythm_engine rizu.RhythmEngine? Created on the first play or replay.
 ---@field aiToolFailureLog rizu.ai.ToolFailureLog?
 ---@field aiProviderManager rizu.ai.ProviderManager?
 ---@field aiChatModel rizu.ai.ChatModel?
@@ -85,7 +86,6 @@ local GameController = class()
 function GameController:new(network)
 	self.fs = LoveFilesystem()
 
-	self.rhythm_engine = Gamemodes.mania:createEngine()
 	self.network = network or NetworkService()
 	self.avatar_cache = AvatarCache(self.network)
 
@@ -119,7 +119,7 @@ function GameController:new(network)
 
 	self.skinRegistry = SkinRegistry(self.fs, self.settings)
 	self.inputModel = InputModel(self.configModel)
-	self.pauseModel = PauseModel(self.settings, self.rhythm_engine)
+	self.pauseModel = PauseModel(self.settings)
 	self.editorInput = EditorInput()
 	self.editorModel = EditorModel({
 		settings = self.settings,
@@ -158,7 +158,6 @@ function GameController:new(network)
 
 	self.multiplayerModel = MultiplayerModel(
 		self.library,
-		self.rhythm_engine,
 		self.configModel,
 		self.chartSelector,
 		self.onlineModel,
@@ -243,15 +242,16 @@ end
 
 function GameController:load()
 	self.packageManager:load()
-	self.gameplayInteractor:loadReplayStores()
+	self.gameplayInteractor:loadGamemodes()
 
 	self.persistence:load()
 	-- After a calculator change every difficulty and pattern is computed again in the background.
 	self.library:updateDifficulties(self.settings)
 	-- After an update every score is computed again in the background, and it stores the hits too.
-	self.library:updateScores(self.settings)
-	-- Scores saved before their hits were stored get them in the background.
-	self.library:updateHits(self.settings)
+	if self.gameplayInteractor.score_saver then
+		self.library:updateScores(self.settings)
+		self.library:updateHits(self.settings)
+	end
 	self.network:setProxy(self.configModel.configs.network.socks5)
 
 	GameAi.load(self)
@@ -326,14 +326,14 @@ function GameController:update(dt)
 	self.ui:update(dt)
 end
 
----@param mode string?
+---@param mode string
 ---@param replay_base (rizu.gameplay.ReplayBase|sea.ReplayBase)?
 function GameController:recreateRhythmEngine(mode, replay_base)
 	self.resultController:clearReplay()
 	if self.rhythm_engine then
 		self.rhythm_engine:unload()
 	end
-	self.rhythm_engine = Gamemodes[mode or "mania"]:createEngine(replay_base)
+	self.rhythm_engine = Gamemodes[mode]:createEngine(replay_base)
 	self.pauseModel:setRhythmEngine(self.rhythm_engine)
 	self.offsetController:setRhythmEngine(self.rhythm_engine)
 end

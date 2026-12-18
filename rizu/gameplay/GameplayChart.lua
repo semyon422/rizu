@@ -22,7 +22,7 @@ local Settings = require("rizu.config.Settings")
 ---@class rizu.GameplayChartview: rizu.GameplayChartviewData
 
 ---@class rizu.GameplayChartConfig
----@field tempoFactor number
+---@field tempoFactor string
 ---@field primaryTempo number
 ---@field autoKeySound boolean
 ---@field swapVelocityType boolean
@@ -252,7 +252,6 @@ local function apply_computed(replayBase, ctx, result, chart)
 	ctx.chartmeta = setmetatable(result.chartmeta, Chartmeta)
 	ctx.chartdiff = setmetatable(result.chartdiff, Chartdiff)
 	ctx.state = result.state
-	ctx.chartdiff_fast = false
 
 	local diffcalc_context = DiffcalcContext()
 	diffcalc_context:new(ctx.chartdiff, ctx.chart, replayBase.rate)

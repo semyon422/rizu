@@ -102,8 +102,9 @@ end
 ---or a gamemode that has no scoring.
 ---@return boolean
 function Result:hasScore()
-	local score_engine = self.game.rhythm_engine.score_engine
-	return score_engine.judgesSource ~= nil and score_engine.accuracySource ~= nil
+	local engine = self.game.rhythm_engine
+	local score_engine = engine and engine.score_engine
+	return score_engine ~= nil and score_engine.judgesSource ~= nil and score_engine.accuracySource ~= nil
 end
 
 -- The functions below need hasScore().
@@ -203,12 +204,13 @@ end
 ---@return rizu.api.Result.Hit[]
 function Result:getHits()
 	local score_engine = self.game.rhythm_engine.score_engine
+	if not score_engine then return {} end
 	local judges_source = score_engine.judgesSource
 	local key = judges_source and judges_source:getKey()
 	local hits = {} ---@type rizu.api.Result.Hit[]
 	for i, slice in ipairs(score_engine.sequence) do
 		local base, normalscore = slice.base, slice.soundsphere or {}
-		local judges = slice[key]
+		local judges = slice[key] ---@type table?
 		local is_hit = not base.isMiss and not base.isEarlyHit
 		hits[i] = {
 			time = base.currentTime,

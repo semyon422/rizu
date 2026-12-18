@@ -17,13 +17,20 @@ function PackageLoader:new()
 	self.real_paths = {}
 end
 
+---@param fs fs.IFilesystem
 ---@param paths string[]
 ---@param real_paths {[string]: string}?
-function PackageLoader:load(paths, real_paths)
+function PackageLoader:load(fs, paths, real_paths)
 	self:new()
+	for _, name in ipairs(fs:getDirectoryItems("pkg")) do
+		local root = path_util.join("pkg", name)
+		local data = fs:read(root .. "/pkg.json")
+		if data then self:register(root, root, data, true) end
+	end
 	for _, path in ipairs(paths) do
-		local real_path = real_paths and real_paths[path]
-		self:loadPackage(path, real_path)
+		local root = self:lookupRootDir(fs, path)
+		local data = root and fs:read(root .. "/pkg.json")
+		if root and data then self:register(root, real_paths and real_paths[path], data, false) end
 	end
 end
 
@@ -34,7 +41,7 @@ function PackageLoader:addLua()
 		aqua_pkg.add(path)
 	end
 	aqua_pkg.export_lua()
-	aqua_pkg.export_love()
+	if love and love.filesystem.setRequirePath then aqua_pkg.export_love() end
 end
 
 function PackageLoader:removeLua()
@@ -44,7 +51,7 @@ function PackageLoader:removeLua()
 		aqua_pkg.remove(path)
 	end
 	aqua_pkg.export_lua()
-	aqua_pkg.export_love()
+	if love and love.filesystem.setRequirePath then aqua_pkg.export_love() end
 end
 
 ---@return rizu.Package[]
@@ -55,6 +62,7 @@ function PackageLoader:getPackages()
 		table.insert(pkgs, pkg)
 	end
 	table.sort(pkgs, function(a, b)
+		if a.official ~= b.official then return a.official end
 		return a.name < b.name
 	end)
 	return pkgs
@@ -65,7 +73,7 @@ end
 function PackageLoader:getPackagesByType(_type)
 	---@type rizu.Package[]
 	local pkgs = {}
-	for _, pkg in pairs(self:getPackages()) do
+	for _, pkg in ipairs(self:getPackages()) do
 		if pkg.types[_type] then
 			table.insert(pkgs, pkg)
 		end
@@ -73,17 +81,13 @@ function PackageLoader:getPackagesByType(_type)
 	return pkgs
 end
 
----@param path string
+---@param root_path string
 ---@param real_path string?
+---@param data string
+---@param official boolean
 ---@private
-function PackageLoader:loadPackage(path, real_path)
-	local root_path = self:lookupRootDir(path)
-	if not root_path then
-		return
-	end
-
+function PackageLoader:register(root_path, real_path, data, official)
 	local metadata_path = path_util.join(root_path, "pkg.json")
-	local data = love.filesystem.read(metadata_path)
 
 	local tbl, err = json.decode_safe(data)
 	if not tbl then
@@ -92,11 +96,12 @@ function PackageLoader:loadPackage(path, real_path)
 	end
 
 	local pkg = Package(tbl)
+	pkg.official = official
 	local name = pkg.name
 
 	local existing_pkg = self.packages[name]
 	if existing_pkg then
-		error(("package '%s' duplicate:\n%s\n%s"):format(
+		print(("package '%s' duplicate:\n%s\n%s"):format(
 			name,
 			real_path,
 			self.real_paths[name]
@@ -107,27 +112,27 @@ function PackageLoader:loadPackage(path, real_path)
 	self.packages[name] = pkg
 	self.dirs[name] = root_path
 	self.real_paths[name] = real_path
-
-	print("package loaded: " .. name)
 end
 
+---@param fs fs.IFilesystem
 ---@param dir string
 ---@return string?
 ---@private
-function PackageLoader:lookupRootDir(dir)
+function PackageLoader:lookupRootDir(fs, dir)
 	local path = path_util.join(dir, "pkg.json")
-	if love.filesystem.getInfo(path, "file") then
+	local info = fs:getInfo(path)
+	if info and info.type == "file" then
 		return dir
 	end
 
 	---@type string[]
-	local items = love.filesystem.getDirectoryItems(dir)
+	local items = fs:getDirectoryItems(dir)
 	for _, item in ipairs(items) do
 		local _dir = path_util.join(dir, item)
 		local _path = path_util.join(dir, item, "pkg.json")
-		local dir_info = love.filesystem.getInfo(_dir, "directory")
-		local file_info = love.filesystem.getInfo(_path, "file")
-		if dir_info and file_info then
+		local dir_info = fs:getInfo(_dir)
+		local file_info = fs:getInfo(_path)
+		if dir_info and dir_info.type == "directory" and file_info and file_info.type == "file" then
 			return _dir
 		end
 	end

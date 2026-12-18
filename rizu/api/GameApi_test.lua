@@ -386,6 +386,7 @@ function test.result(t)
 	}
 	local result = Result(game --[[@as any]])
 
+	t:eq(Result({} --[[@as any]]):hasScore(), false)
 	t:eq(result:hasScore(), false)
 	score_engine.judgesSource = judges
 	score_engine.accuracySource = {}

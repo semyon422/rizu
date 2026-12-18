@@ -11,7 +11,11 @@ local table_util = require("table_util")
 ---@field ReplayBase rizu.gameplay.ReplayBase|sea.ReplayBase Class of this gamemode's replay base.
 ---@field osu_skin_key string? Settings key for imported osu! skins.
 ---@field hitsounds string? Fallback samples relative to the package root.
+---@field builtin_skin rizu.skin.Skin?
+---@field osu_skin_per_input boolean?
+---@field createRenderer (fun(self: rizu.gameplay.Gamemode, game: rizu.game.GameController, skin: rizu.skin.Skin?, input_mode: string, screen: rizu.skin.Screen, config: rizu.skin.SkinConfig, config_path: string): rizu.gameplay.views.PlayfieldRenderer)?
 ---@field renderer string? Renderer module loaded on the main thread.
+---@field createScoreSaver (fun(self: rizu.gameplay.Gamemode, game: rizu.game.GameController): rizu.ScoreSaver)?
 ---@field saves_scores boolean Plays produce a chartplay, a result screen and a server submission.
 ---@field deferred_input boolean Inputs carry their own timestamps and are resolved before deadlines.
 ---@field uses_pointer boolean

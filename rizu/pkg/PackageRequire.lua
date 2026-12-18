@@ -12,8 +12,12 @@ local function registerGamemode(pkg, directory)
 	local mode = require(pkg.types.gamemode)
 	if modes[mode.name] == mode then return end
 	assert(type(mode.name) == "string" and not modes[mode.name], "Invalid or duplicate gamemode name")
-	assert(not mode.saves_scores, "Plugin gamemodes cannot submit scores")
-	assert(type(mode.renderer) == "string" and type(mode.ReplayBase) == "table", "Missing renderer or replay base")
+	if mode.saves_scores then
+		assert(pkg.official and pkg.name == "rizu_mania" and mode.name == "mania", "Only official Mania can submit scores")
+		assert(type(mode.createScoreSaver) == "function", "Missing score saver")
+	end
+	assert(type(mode.renderer) == "string" or type(mode.createRenderer) == "function" and mode.builtin_skin, "Missing renderer")
+	assert(type(mode.ReplayBase) == "table", "Missing replay base")
 	if mode.hitsounds then
 		mode.resource_paths = {unpack(mode.resource_paths)}
 		table.insert(mode.resource_paths, directory .. "/" .. mode.hitsounds)

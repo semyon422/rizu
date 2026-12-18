@@ -186,6 +186,7 @@ function RepoAssembler:build()
 	---@type string[]
 	local to_delete = {}
 	fs_util.find(gamedir, self.ctx.fs, function(path)
+		if path:find(gamedir .. "/pkg/", 1, true) then return end
 		if not path:match("%.lua$") and not path:match("%.c$") and not path:match("%.sql$") and not runtime_assets[path] then
 			table.insert(to_delete, path)
 		end

@@ -220,7 +220,7 @@ Native `1fruits` charts now skip mania difficulty generation like Aim; historica
 
 ## Native Taiko Metadata
 
-New native Mode=1 decoding uses `1taiko`, not the legacy `2key`, and skips mania difficulty generation. Existing cached chartmeta rows are not rewritten; they remain searchable as `2key` until reimport/reindex. Ordinary gameplay re-decodes these files as Taiko; old competitive 2K replays are not migrated. Do not classify every `2key` osu! file as Taiko, since native osu!mania can also be 2K. See [../gameplay/taiko/spec.md](../gameplay/taiko/spec.md).
+New native Mode=1 decoding uses `1taiko`, not the legacy `2key`, and skips mania difficulty generation. Existing cached chartmeta rows are not rewritten; they remain searchable as `2key` until reimport/reindex. Ordinary gameplay re-decodes these files as Taiko; old competitive 2K replays are not migrated. Do not classify every `2key` osu! file as Taiko, since native osu!mania can also be 2K. See [../../pkg/rizu_taiko/rizu/gameplay/taiko/spec.md](../../pkg/rizu_taiko/rizu/gameplay/taiko/spec.md).
 
 ## Native SDVX
 

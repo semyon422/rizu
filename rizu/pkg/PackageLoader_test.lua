@@ -1,34 +1,31 @@
+local FakeFilesystem = require("fs.FakeFilesystem")
 local PackageLoader = require("rizu.pkg.PackageLoader")
 
 local test = {}
 
 ---@param t testing.T
-function test.skips_package_with_invalid_json(t)
-	local old_love = love ---@type table?
-	local old_print = print ---@type function
-	local files = {
-		["good/pkg.json"] = '{"name": "good"}',
-		["bad/pkg.json"] = '{"name": "bad", 5: 1}',
-	}
-	love = {
-		filesystem = {
-			getInfo = function(path)
-				return files[path] and {type = "file"}
-			end,
-			read = function(path)
-				return files[path]
-			end,
-		},
-	}
-	print = function() end
-
+function test.official_packages_win_over_user_copies(t)
+	local fs = FakeFilesystem()
 	local loader = PackageLoader()
-	local ok, err = pcall(loader.load, loader, {"good", "bad"})
+	loader:load(fs, {})
+	t:eq(#loader:getPackages(), 0)
 
-	love = old_love
-	print = old_print
-	t:assert(ok, err)
-	t:assert(loader.packages.good)
+	for path, data in pairs({
+		["pkg/example"] = '{"name":"example"}',
+		["mounted/copy"] = '{"name":"example"}',
+		["mounted/good"] = '{"name":"another","official":true}',
+		["mounted/bad"] = '{"name":"bad", 5: 1}',
+	}) do
+		fs:createDirectory(path)
+		fs:write(path .. "/pkg.json", data)
+	end
+	loader:load(fs, {"mounted/good", "mounted/copy", "mounted/bad"})
+	local packages = loader:getPackages()
+	t:eq(#packages, 2)
+	t:eq(packages[1].name, "example")
+	t:eq(loader.dirs.example, "pkg/example")
+	t:eq(packages[2].name, "another")
+	t:eq(packages[2].official, false)
 	t:assert(not loader.packages.bad)
 end
 

@@ -11,7 +11,7 @@ through the rework.
 
 There are two implementations, not five:
 
-- **Mania**: `rizu/gameplay/mania/Engine.lua`, `RhythmEngine + {}`. Logic, input, visual and score engines;
+- **Mania**: `pkg/rizu_mania/rizu/gameplay/mania/Engine.lua`, `RhythmEngine + {}`. Logic, input, visual and score engines;
   notes in `visual_engine.visible_notes`; scoring in `score_engine`.
 - **Everything else**: aim, taiko, catch and sdvx are all `RulesEngine + {}` (`rizu/engine/RulesEngine.lua`).
   One `rules` object per mode, with `hits` and `misses` only, no score engine, no visible-note list.

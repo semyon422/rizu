@@ -11,6 +11,34 @@ ManiaGamemode.saves_scores = true
 ManiaGamemode.deferred_input = false
 ManiaGamemode.resource_paths = {"userdata/hitsounds", "userdata/hitsounds/midi"}
 
+ManiaGamemode.builtin_skin = {
+	path = "builtin/mania", name = "Rizu Default", author = "Rizu", format = "builtin",
+	gamemode = "mania", config_path = "base/rizu_mania.skin-config.json",
+}
+
+ManiaGamemode.osu_skin_per_input = true
+
+---@param game rizu.game.GameController
+---@return rizu.ScoreSaver
+function ManiaGamemode:createScoreSaver(game)
+	local ScoreSaver = require("rizu.gameplay.ScoreSaver")
+	return ScoreSaver(game.fs, game.persistence.library, game.persistence.configModel, game.seaClient, game.computeContext)
+end
+
+---@param game rizu.game.GameController
+---@param skin rizu.skin.Skin?
+---@param input_mode string
+---@param screen rizu.skin.Screen
+---@param config rizu.skin.SkinConfig
+---@param config_path string
+---@return rizu.gameplay.views.PlayfieldRenderer
+function ManiaGamemode:createRenderer(game, skin, input_mode, screen, config, config_path)
+	if skin and skin.format == "osu" then
+		return require("rizu.skin.osu.OsuManiaRenderer")(game, skin, input_mode, config, config_path)
+	end
+	return require("rizu.skin.base.ManiaPlayfieldRenderer")(game, input_mode, screen, config, config_path)
+end
+
 ---@param source sea.ReplayBase
 ---@return sea.ReplayBase
 function ManiaGamemode:createReplayBase(source)

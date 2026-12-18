@@ -17,6 +17,12 @@ local ManiaEngine = RhythmEngine + {}
 
 ManiaEngine.logic_offset = 0
 
+---@param next_time number
+function ManiaEngine:updateAutoplay(next_time)
+	self.autoplay = self.autoplay or require("rizu.engine.autoplay.AutoplayPlayer")()
+	self.autoplay:update(self, next_time)
+end
+
 function ManiaEngine:new()
 	RhythmEngine.new(self)
 

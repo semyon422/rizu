@@ -14,6 +14,7 @@ local PauseCounter = require("rizu.engine.PauseCounter")
 ---@field chart chart.Chart
 ---@field chartmeta sea.Chartmeta
 ---@field chartdiff sea.Chartdiff
+---@field score_engine rizu.ScoreEngine?
 ---@field mode string
 ---@field marks_paused_input boolean Inputs received while paused are recorded on column 2.
 local RhythmEngine = class()
@@ -67,6 +68,9 @@ end
 ---@param healths sea.Healths?
 ---@param accuracy rizu.engine.scoring.Scoring?
 function RhythmEngine:setTimings(timings, subtimings, healths, accuracy) end
+
+---@param next_time number
+function RhythmEngine:updateAutoplay(next_time) end
 
 ---Scripted inputs for modes that autoplay through the replay player.
 ---@return rizu.ReplayFrame[]?

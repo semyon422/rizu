@@ -16,6 +16,7 @@ pkg.addc("tree/lib/lua/5.1")
 pkg.add() -- Root folder
 pkg.add("3rd-deps/lua")
 pkg.add("aqua")
+if not love then pkg.add("pkg/rizu_mania") end
 pkg.add("tree/share/lua/5.1")
 
 local or_root = os.getenv("OR_ROOT")

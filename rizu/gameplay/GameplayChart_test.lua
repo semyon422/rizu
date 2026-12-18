@@ -66,7 +66,11 @@ OverallDifficulty:5
 	local view = {chartfile_name = "test.osu", index = 1}
 	local result = compute(view, data, nil, ReplayBase(), config)
 	t:assert(result.error:find("invalid general sample set", 1, true))
+	local modes = require("rizu.gameplay.Gamemodes")
+	local osu = modes.osu
+	rawset(modes, "osu", nil)
 	local valid = compute(view, data:gsub("SampleSet:Invalid", "SampleSet: None"), nil, ReplayBase(), config)
+	modes.osu = osu
 	t:eq(valid.error, "No gamemode installed for osu.")
 	view.index = 999
 	local invalid_index = compute(view, data:gsub("SampleSet:Invalid", "SampleSet: None"), nil, ReplayBase(), config)

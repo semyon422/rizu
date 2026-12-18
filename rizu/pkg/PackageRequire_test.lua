@@ -6,7 +6,7 @@ local Gamemodes = require("rizu.gameplay.Gamemodes")
 local test = {}
 
 ---@param t testing.T
-function test.registers_playable_modes_without_overriding_builtins(t)
+function test.registers_playable_modes_without_overriding_official_modes(t)
 	local loader = PackageLoader()
 	local taiko = Gamemodes.taiko
 	rawset(Gamemodes, "taiko", nil)
@@ -23,6 +23,19 @@ function test.registers_playable_modes_without_overriding_builtins(t)
 	rawset(package.loaded, "example.Duplicate", nil)
 	t:eq(Gamemodes.taiko, taiko)
 	t:eq(Gamemodes.mania, mania)
+end
+
+---@param t testing.T
+function test.user_package_cannot_enable_score_submission(t)
+	local loader = PackageLoader()
+	local mode = Gamemodes.mania
+	rawset(Gamemodes, "mania", nil)
+	loader.packages.rizu_mania = Package({name = "rizu_mania", types = {gamemode = "rizu.gameplay.mania.Gamemode"}})
+	loader.dirs.rizu_mania = "pkg_mount/1"
+	PackageRequire():require(loader)
+	local registered = Gamemodes.mania
+	Gamemodes.mania = mode
+	t:eq(registered, nil)
 end
 
 return test

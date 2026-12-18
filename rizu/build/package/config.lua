@@ -28,6 +28,7 @@ return {
 			"game-win64.bat",
 		},
 		include = {
+			"pkg",
 			"rizu",
 			"sphere",
 			"sea",

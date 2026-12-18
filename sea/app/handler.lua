@@ -1,3 +1,5 @@
+require("pkg_config")
+
 local pprint = require("pprint")
 pprint.colored = false
 pprint.export()

@@ -61,7 +61,9 @@ function ResultController:replayNoteChartAsync(mode, chartplay)
 	-- The fresh engine remains unloaded, so its score sources are nil until a
 	-- replay is successfully loaded below.
 	if mode == "result" then
-		game:recreateRhythmEngine()
+		local mania = require("rizu.gameplay.Gamemodes").mania
+		if not mania or not mania.saves_scores then return end
+		game:recreateRhythmEngine("mania")
 	end
 
 	if not chartplay or not game.chartSelector:chartExists() then

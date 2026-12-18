@@ -1,0 +1,7 @@
+{
+  "name": "rizu_mania",
+  "version": 1,
+  "types": {
+    "gamemode": "rizu.gameplay.mania.Gamemode"
+  }
+}

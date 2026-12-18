@@ -4,7 +4,7 @@ The `rizu/pkg/` module owns local package discovery, mounting, Lua path injectio
 
 ## User Experience
 
-- Installed packages should be discovered from `userdata/pkg` and mounted before game systems need packaged resources.
+- Official packages live in `pkg/<name>/` and ship inside `game.love`. User packages and downloads live in `userdata/pkg/`. A user copy with the same package name is skipped.
 - Packages that expose Lua modules should be available in the main thread and worker threads.
 
 ## Architecture Decisions
@@ -21,12 +21,14 @@ The `rizu/pkg/` module owns local package discovery, mounting, Lua path injectio
 
 ## Gamemode packages
 
-Set `types.gamemode` in `pkg.json` to a module such as `my_plugin.Gamemode`. It returns a [Gamemode](../gameplay/Gamemode.lua) subclass. See [Taiko](../gameplay/taiko/Gamemode.lua) for the built-in equivalent.
+Set `types.gamemode` in `pkg.json` to a module such as `my_plugin.Gamemode`. It returns a [Gamemode](../gameplay/Gamemode.lua) subclass. See [Taiko](../../pkg/rizu_taiko/rizu/gameplay/taiko/Gamemode.lua) for an example.
 
-- By default the descriptor's `name` matches the decoded chart mode. Each name has one provider. Built-ins take precedence and packages load in name order.
+- By default the descriptor's `name` matches the decoded chart mode. Each name has one provider. Official packages register first, followed by user packages, in name order within each group. The game can start with an empty registry.
 - For a new mode, use a unique name and implement `function Mode:matchesFile(filename, meta)` to recognize your charts by filename or decoded metadata. This runs only for disk plays after native chart validation. Return true to select your mode. Multiple matches produce an error. The chart keeps its native mode, while the engine uses your mode's name.
 - Chart workers load the descriptor and run `prepare`. Keep graphics imports inside the module named by `renderer`, which runs on the main thread. Its constructor takes the game and an optional skin.
 - Set `osu_skin_key` to opt into imported osu! skins. Set `hitsounds` to a directory relative to the package root for fallback samples.
-- Plugins leave `saves_scores` false. A replay base with a `directory` enables local replay storage.
+- Only the official Mania package can enable `saves_scores`. A replay base with a `directory` enables local replay storage.
+
+Both test runners load only the official packages. Add the Lua path of a new official package to `.luarc.json` for editor resolution. Server replay verification uses the Mania package directly.
 
 Restart after adding or removing a package. A chart whose mode is missing stays in the library and reports the missing mode when opened.

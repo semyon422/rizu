@@ -6,7 +6,6 @@ local class = require("class")
 local GameplayChart = require("rizu.gameplay.GameplayChart")
 local RhythmEngineLoader = require("rizu.gameplay.RhythmEngineLoader")
 local GameplaySession = require("rizu.gameplay.GameplaySession")
-local ScoreSaver = require("rizu.gameplay.ScoreSaver")
 local IidxResourcePaths = require("rizu.library.iidx.ResourcePaths")
 local Settings = require("rizu.config.Settings")
 local Playfield = require("rizu.gameplay.Playfield")
@@ -37,19 +36,13 @@ function GameplayInteractor:new(game)
 	self.load_state = "empty"
 	self.playfield = Playfield(game)
 	self.replay_stores = {}
-
-	self.score_saver = ScoreSaver(
-		game.fs,
-		game.persistence.library,
-		game.persistence.configModel,
-		game.seaClient,
-		game.computeContext
-	)
 end
 
-function GameplayInteractor:loadReplayStores()
+function GameplayInteractor:loadGamemodes()
 	for mode, gamemode in pairs(Gamemodes) do
-		if not gamemode.saves_scores and gamemode.ReplayBase.directory then
+		if gamemode.saves_scores then
+			self.score_saver = gamemode:createScoreSaver(self.game)
+		elseif gamemode.ReplayBase.directory then
 			self.replay_stores[mode] = ReplayStore(self.game.fs, gamemode.ReplayBase)
 		end
 	end
@@ -220,7 +213,7 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 		and replay_chart.hash == chartmeta.hash and replay_chart.index == chartmeta.index,
 		"Local replay does not match the selected chart.")
 
-	if not self.replaying and gamemode.name == "mania" then
+	if not self.replaying and gamemode.saves_scores then
 		game.replayBaseConfigurator:applyChart(preparation_base --[[@as sea.ReplayBase]], chartmeta)
 	end
 
