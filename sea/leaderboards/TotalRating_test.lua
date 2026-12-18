@@ -33,7 +33,7 @@ function test.sums_each_rating_on_its_own(t)
 	t:eq(tr.rating_rizu, (55 + 30) / 2, "the best two overall plays average 55 and each skillset averages 30")
 	t:eq(tr:get("rizu"), 42.5, "rizu is selectable as a rating calc")
 	t:eq(RatingCalc:column("rizu"), "rating_rizu")
-	t:eq(RatingCalc:postfix("rizu"), "rizu")
+	t:eq(RatingCalc:postfix("rizu"), "rr")
 end
 
 ---@param t testing.T

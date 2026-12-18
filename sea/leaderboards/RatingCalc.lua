@@ -28,7 +28,7 @@ local postfixes = {
 	difftable = "lvl",
 	enps = "enps",
 	pp = "pp",
-	rizu = "rizu",
+	rizu = "rr",
 }
 
 ---@param rating_calc sea.RatingCalc
