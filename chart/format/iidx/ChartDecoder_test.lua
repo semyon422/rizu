@@ -8,7 +8,7 @@ local test = {}
 
 ---@param chart chart.Chart
 ---@param sample_id string
----@return notechart.Note?
+---@return chart.Note?
 local function find_sound_note(chart, sample_id)
 	for _, note in chart.notes:iter() do
 		local sounds = note.data.sounds
@@ -315,6 +315,37 @@ function test.note_duration_is_not_a_keysound_id(t)
 	end
 	assert(hold)
 	t:eq(hold.startNote.data.sounds, nil)
+end
+
+---@param t testing.T
+function test.missing_intro_barlines(t)
+	local charts = assert(ChartFactory:getCharts("01234/01234.1", Fixtures.chart1({
+		SPN = {
+			{tick = 0, type = 4, lane = 1, value = 182},
+			{tick = 10549, type = 7, lane = 0, value = 1},
+			{tick = 21099, type = 12, lane = 0, value = 0},
+			{tick = 22417, type = 12, lane = 0, value = 0},
+		},
+	}), nil, {song_id = 1234}))
+
+	t:aeq(assert(find_sound_note(charts[1].chart, "1")):getTime(), 10.549, 0.001)
+end
+
+---@param t testing.T
+function test.tempo_divisor_changes(t)
+	local charts = assert(ChartFactory:getCharts("01234/01234.1", Fixtures.chart1({
+		SPN = {
+			{tick = 0, type = 4, lane = 100, value = 18500},
+			{tick = 0, type = 12, lane = 0, value = 0},
+			{tick = 1297, type = 4, lane = 10, value = 925},
+			{tick = 1297, type = 12, lane = 0, value = 0},
+			{tick = 3892, type = 12, lane = 0, value = 0},
+			{tick = 3892, type = 7, lane = 0, value = 1},
+		},
+	}), nil, {song_id = 1234}))
+
+	t:eq(charts[1].chartmeta.tempo, 185)
+	t:aeq(assert(find_sound_note(charts[1].chart, "1")):getTime(), 3.892, 0.001)
 end
 
 ---@param t testing.T
