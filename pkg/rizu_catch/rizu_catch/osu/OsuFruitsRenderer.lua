@@ -1,3 +1,7 @@
+local BitmapFont = require("rizu.skin.BitmapFont")
+local OsuHpBar = require("rizu.skin.hud.elements.OsuHpBar")
+local OsuRadialProgress = require("rizu.skin.hud.elements.OsuRadialProgress")
+local SkinTextures = require("rizu.skin.SkinTextures")
 local FruitsRenderer = require("rizu_catch.render.FruitsRenderer")
 local OsuFruitsGraphics = require("rizu_catch.osu.OsuFruitsGraphics")
 local TextureImage = require("rizu.skin.TextureImage")
@@ -7,6 +11,8 @@ local fruits = {"pear", "grapes", "apple", "orange"}
 ---@class rizu_catch.osu.OsuFruitsRenderer : rizu_catch.render.FruitsRenderer
 ---@operator call: rizu_catch.osu.OsuFruitsRenderer
 ---@field skin rizu.skin.Skin?
+---@field hp_bar rizu.skin.hud.elements.OsuHpBar
+---@field progress rizu.skin.hud.elements.OsuRadialProgress
 ---@field skin_graphics rizu_catch.osu.OsuFruitsGraphics
 ---@field hyperdash_color number[]
 ---@field hyperdash_fruit_color number[]
@@ -18,6 +24,9 @@ function OsuFruitsRenderer:new(game, skin)
 	FruitsRenderer.new(self, game)
 	self.skin = skin
 	self.skin_graphics = OsuFruitsGraphics(game.fs)
+	self.hud_textures = SkinTextures(game.fs)
+	self.hp_bar = OsuHpBar(nil, self.hud_textures)
+	self.progress = OsuRadialProgress({texture = "circularmetre"}, self.hud_textures)
 	self.hyperdash_color = {1, 0, 0}
 	self.hyperdash_fruit_color = {1, 0, 0}
 end
@@ -38,18 +47,30 @@ end
 
 function OsuFruitsRenderer:load()
 	local skin = self.skin
-	if self.skin_graphics.skin ~= skin then
-		self.skin_graphics:setSkin(skin)
-		self.skin_graphics:load()
-	elseif not self.skin_graphics.loaded then
-		self.skin_graphics:load()
-	end
+	if self.skin_graphics.loaded and self.skin_graphics.skin == skin then return end
+	self.skin_graphics:setSkin(skin)
+	self.skin_graphics:load()
+	local textures = self.hud_textures
+	textures:setSkin(skin)
+	textures:setFallbackArchive("resources/osu_default_assets.zip")
+	local fonts = skin and skin.skin_ini.Fonts or {}
+	local score, combo = fonts.ScorePrefix or "score", fonts.ComboPrefix or "score"
+	textures:load(BitmapFont.getAssets(score))
+	if combo ~= score then textures:load(BitmapFont.getAssets(combo)) end
+	self.score_font = BitmapFont(textures, score, tonumber(fonts.ScoreOverlap))
+	self.combo_font = BitmapFont(textures, combo, tonumber(fonts.ComboOverlap))
+	self.hp_bar:load(self.api)
+	self.hp_bar.display, self.hp_bar.initial = 1, false
+	self.progress:load(self.api)
 	local catch = skin and skin.skin_ini.CatchTheBeat
 	self.hyperdash_color = parseColor(catch and catch.HyperDash, {1, 0, 0})
 	self.hyperdash_fruit_color = parseColor(catch and catch.HyperDashFruit, self.hyperdash_color)
 end
 
 function OsuFruitsRenderer:unload()
+	self.hp_bar:unload(self.api)
+	self.progress:unload(self.api)
+	self.hud_textures:unload()
 	self.skin_graphics:unload()
 end
 
@@ -167,8 +188,9 @@ end
 ---@param transform love.Transform Maps viewport coordinates to drawable pixels
 function OsuFruitsRenderer:draw(width, height, transform)
 	local re = self.game.rhythm_engine
-	local rules = re and re.rules
-	if not rules then return end
+	---@cast re rizu_catch.Engine?
+	if not re or not re.rules then return end
+	local rules = re.rules
 	self:load()
 	local scale, ox, oy = self:getField(width, height)
 	local time = re.visual_info.time
@@ -210,6 +232,24 @@ function OsuFruitsRenderer:draw(width, height, transform)
 		love.graphics.setLineWidth(10)
 		love.graphics.line(rules.x - rules.half_width, 340, rules.x + rules.half_width, 340)
 	end
+	love.graphics.pop()
+end
+
+---@param width number
+---@param height number
+---@param transform love.Transform
+function OsuFruitsRenderer:drawHud(width, height, transform)
+	local re = self.game.rhythm_engine
+	---@cast re rizu_catch.Engine?
+	if not re or not re.rules then return end
+	self:load()
+	local scale = self:getField(width, height)
+	love.graphics.push("all")
+	love.graphics.applyTransform(transform)
+	love.graphics.scale(scale)
+	self.hp_bar:draw()
+	self:drawScore(re.rules, width / scale - 6, 0, self.score_font)
+	self:drawCombo(re.rules, re.visual_info.time, 2, height / scale - 8, self.combo_font)
 	love.graphics.pop()
 end
 

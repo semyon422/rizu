@@ -1,3 +1,4 @@
+local Health = require("rizu_catch.Health")
 local Objects = require("chart.format.osu.Objects")
 local class = require("class")
 local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
@@ -11,6 +12,9 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@class rizu_catch.Rules
 ---@operator call: rizu_catch.Rules
 ---@field chart chart.Chart
+---@field objects chart.osu.CatchObject[]
+---@field combo_time number?
+---@field previous_combo integer?
 ---@field buttons {[integer]: boolean}
 ---@field states ("hit"|"miss")[]
 ---@field events rizu_catch.Judgement[]
@@ -22,21 +26,25 @@ Rules.window = 0
 
 ---@param chart chart.Chart
 function Rules:new(chart)
-	assert(#Objects.get(chart, "catch") > 0, "Catch prototype: empty chart.")
 	self.chart = chart
 	self.objects = Objects.get(chart, "catch")
-	self.half_width = (54.4 - 4.48 * chart.data.circle_size) * 0.8
-	local ar = chart.data.approach_rate
+	assert(#self.objects > 0, "Catch prototype: empty chart.")
+	local data = chart.data ---@type chart.osu.CatchData
+	self.half_width = (54.4 - 4.48 * data.circle_size) * 0.8
+	local ar = data.approach_rate
 	self.preempt = ar < 5 and 1.8 - 0.12 * ar or 1.2 - 0.15 * (ar - 5)
 	self.x, self.time = 256, math.min(0, self.objects[1].time - self.preempt)
 	self.motion_x, self.motion_time = self.x, self.time
 	self.buttons, self.states, self.events, self.hyper_targets = {}, {}, {}, {}
 	self.next_index, self.hits, self.misses = 1, 0, 0
 	self.bonus_hits, self.bonus_misses = 0, 0
+	self.score, self.combo, self.max_combo = 0, 0, 0
+	self.judged, self.caught, self.accuracy = 0, 0, 1
+	self.health = Health(self)
 	self.hyper_until, self.hyper_speed = -math.huge, self.dash_speed
 	---@type integer?
 	local previous
-	for i, object in ipairs(Objects.get(chart, "catch")) do
+	for i, object in ipairs(self.objects) do
 		if object.kind == "fruit" or object.kind == "droplet" then
 			if previous then
 				local from = self.objects[previous]
@@ -78,6 +86,40 @@ function Rules:moveTo(time)
 	self.time = time
 end
 
+---@param index integer
+---@param hit boolean
+function Rules:judge(index, hit)
+	local object = self.objects[index]
+	local kind = object.kind
+	self.health:judge(index, object, hit)
+	if kind ~= "banana" then
+		self.judged = self.judged + 1
+		if hit then self.caught = self.caught + 1 end
+		self.accuracy = self.caught / self.judged
+	end
+	if kind == "banana" or kind == "tiny" then
+		if hit then
+			self.bonus_hits = self.bonus_hits + 1
+			self.score = self.score + (kind == "banana" and 1100 or 10)
+		else
+			self.bonus_misses = self.bonus_misses + 1
+		end
+		return
+	end
+	if hit then
+		self.hits = self.hits + 1
+		local bonus = math.max(0, self.combo - 1) * 12 * (self.chart.data.peppy_stars or 0)
+		self.score = self.score + (kind == "fruit" and 300 + bonus or 100)
+	else
+		self.misses = self.misses + 1
+	end
+	if hit or self.combo > 0 then
+		self.previous_combo, self.combo_time = self.combo, object.time
+		self.combo = hit and self.combo + 1 or 0
+		self.max_combo = math.max(self.max_combo, self.combo)
+	end
+end
+
 ---@param time number
 function Rules:update(time)
 	if time < self.time and not self.input_started and self.next_index == 1 then
@@ -91,11 +133,7 @@ function Rules:update(time)
 		local hit = math.abs(object.x - self.x) <= self.half_width + 1e-7
 		self.states[i] = hit and "hit" or "miss"
 		self.events[#self.events + 1] = {index = i, time = object.time, hit = hit, x = self.x}
-		if object.kind == "banana" or object.kind == "tiny" then
-			if hit then self.bonus_hits = self.bonus_hits + 1 else self.bonus_misses = self.bonus_misses + 1 end
-		else
-			if hit then self.hits = self.hits + 1 else self.misses = self.misses + 1 end
-		end
+		self:judge(i, hit)
 		local target_index = self.hyper_targets[i]
 		if hit and target_index then
 			local target = self.objects[target_index]
@@ -105,6 +143,7 @@ function Rules:update(time)
 		end
 		self.next_index = i + 1
 	end
+	self.health:update(time)
 	self:moveTo(time)
 end
 
@@ -133,7 +172,7 @@ function Rules.autoplay(chart)
 		rules:receive(event, time)
 	end
 	add(rules.time, 3, true)
-	for _, object in ipairs(Objects.get(chart, "catch")) do
+	for _, object in ipairs(rules.objects) do
 		if object.time >= rules.time then
 			local start = rules.time
 			local direction = object.x > rules.x and 2 or 1

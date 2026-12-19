@@ -26,7 +26,7 @@ local OsuFruitsGraphics = class()
 function OsuFruitsGraphics:new(fs, skin)
 	self.fs = fs
 	self.skin = skin
-	self.images = {fruits = {}, catcher = {}}
+	self.images = {fruits = {}, catcher = {idle = {}, fail = {}, kiai = {}}}
 	self.animation_framerate = nil
 	self.loaded = false
 end
@@ -143,7 +143,7 @@ end
 
 function OsuFruitsGraphics:unload()
 	releaseImages(self.images, {})
-	self.images = {fruits = {}, catcher = {}}
+	self.images = {fruits = {}, catcher = {idle = {}, fail = {}, kiai = {}}}
 	self.animation_framerate = nil
 	self.loaded = false
 end

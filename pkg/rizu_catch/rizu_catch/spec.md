@@ -6,13 +6,15 @@ Provide a playable native osu!catch prototype with deterministic derived objects
 
 - Search `1fruits` and select a native Mode=2 `.osu` chart. Use normal Play/Autoplay; modifiers and multiplayer are rejected.
 - Left/Right or A/D move the catcher; either Shift enables dash. Opposite directions cancel, and physical sources are independent. The catcher is clamped to 0–512.
-- Fruit/droplet catches have hit/miss counters; tiny droplets and bananas have separate extra counters. Attempts are no-fail. Completion remains on the local summary; Enter returns, R replays. The palette has **Select: Watch Local Catch Replay**.
+- Fruit/droplet catches have hit/miss counters; tiny droplets and bananas have separate extra counters. The HUD shows animated score, accuracy, combo, HP and song progress using the selected skin or bundled defaults. Completion remains on the local summary; Enter returns, R replays. The palette has **Select: Watch Local Catch Replay**.
 - Primitive rendering shows the catcher, fall line, object types and hyperdash markers. No skin is needed.
 
 ## Architecture Decisions
 
 - Native Mode=2 decoding stores each derived object as a note, with mechanic parameters in `Chart.data`; both use common RefChart/Restorer transport. The existing native osu source reader and bounded slider path/timing helpers are reused; Mode=0 charts are not converted into Catch.
 - Circles become fruits. Slider heads/repeats/tails become fruits, ticks become droplets; gaps are subdivided in powers of two until <=100 ms, yielding tiny droplets. Spinners generate banana showers at a similarly subdivided interval, with deterministic Park–Miller positions seeded at 1337 per chart. Generation is capped at 100000 objects. This is a prototype, not exact stable/lazer RNG/jitter compatibility.
+- ScoreV1 awards 300 per fruit plus 12 times the map difficulty multiplier for each combo step above one before the hit. Droplets give 100, tiny droplets 10 and bananas 1100. Fruit and droplets build or break combo. Accuracy counts all catches and misses except bananas.
+- HP starts full and drains from approach to the last object, pausing during breaks. A perfect run calibrates drain and recovery. Catches restore HP, with a bonus for ending an unbroken chart combo on a fruit. Only missed fruits and droplets cost HP. An empty gauge stays failed until retry.
 - Catch rules are independent of Aim scoring/rules, while reusing shared clock/audio/session and queued-input-before-update scheduling. UI and interactor currently reuse the experimental summary/replay helpers with their historical Aim names; explicit Catch flags select mechanics and persistence.
 - Walk/dash speeds are 500/1000 chart units per chart second. Catch half-width is `(54.4 - 4.48 * CS) * 0.8`; fall preempt follows AR. A catch tests object centre within that horizontal width at its timestamp.
 - Hyperdash links successive fruits/droplets when distance exceeds dash travel plus half-width. Catching the source grants enough speed to reach the target centre before its timestamp; speed expires at the target time. Bonuses do not grant hyperdash. This simplified rule omits stable's excess-distance and direction-history details.

@@ -1,3 +1,4 @@
+local FakeFilesystem = require("fs.FakeFilesystem")
 local OsuFruitsRenderer = require("rizu_catch.osu.OsuFruitsRenderer")
 
 local test = {}
@@ -27,10 +28,10 @@ end
 ---@param t testing.T
 function test.parses_catch_colors_from_the_given_skin(t)
 	local skin = {
-		path = "skins/fruit",
+		path = "skins/fruit", files = {},
 		skin_ini = {CatchTheBeat = {HyperDash = "12, 34, 56", HyperDashFruit = "78,90,123"}},
 	}
-	local renderer = OsuFruitsRenderer({fs = {}}, skin)
+	local renderer = OsuFruitsRenderer({fs = FakeFilesystem()}, skin)
 	renderer.skin_graphics.load = function(graphics) graphics.loaded = true end
 	renderer:load()
 	t:eq(renderer.skin_graphics.skin, skin)

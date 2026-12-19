@@ -51,11 +51,12 @@ end
 
 ---@param t testing.T
 function test.recorded_actions_replay_at_different_frame_rates(t)
-	---@return rizu.RhythmEngine
+	---@return rizu_catch.Engine
 	---@return rizu.GameplaySession
 	local function session()
 		local res = TestChartFactory():create("4key", {{time = 1, column = 1}})
-		ModeNotes.write(res.chart, res.chart.layers.main, res.chart.layers.main.visuals[""], "catch", chart())
+		local layer = res.chart.layers.main --[[@as chart.AbsoluteLayer]]
+		ModeNotes.write(res.chart, layer, layer.visuals[""], "catch", chart())
 		res.chart:compute()
 		res.chartmeta.mode = "catch"
 		local re = RhythmEngine()
@@ -75,6 +76,9 @@ function test.recorded_actions_replay_at_different_frame_rates(t)
 		for time = step, 5 + step, step do replay:update(time) end
 		t:eq(engine.rules.hits, re.rules.hits)
 		t:eq(engine.rules.misses, re.rules.misses)
+		t:eq(engine.rules.score, re.rules.score)
+		t:eq(engine.rules.accuracy, re.rules.accuracy)
+		t:aeq(assert(engine.healthsSource):getHealths(), assert(re.healthsSource):getHealths(), 1e-8)
 		for i, e in ipairs(engine.rules.events) do
 			t:eq(e.hit, re.rules.events[i].hit)
 			t:aeq(e.x, re.rules.events[i].x, 1e-7)
@@ -133,6 +137,63 @@ function test.equal_time_objects_keep_autoplay_frames_ordered(t)
 	rules:update(4)
 	t:eq(rules.hits, 3)
 	t:eq(rules.bonus_hits, 2)
+end
+
+---@param t testing.T
+function test.fruit_combo_bonus_and_bonus_object_accuracy(t)
+	local rules = Rules(TestChart.create({circle_size = 5, approach_rate = 5, peppy_stars = 4, objects = {
+		{time = 1, x = 256, kind = "fruit"},
+		{time = 2, x = 256, kind = "droplet"},
+		{time = 3, x = 256, kind = "tiny"},
+		{time = 4, x = 0, kind = "tiny"},
+		{time = 5, x = 256, kind = "banana"},
+		{time = 6, x = 0, kind = "banana"},
+		{time = 7, x = 256, kind = "fruit", new_combo = true},
+		{time = 8, x = 0, kind = "droplet"},
+	}}, "catch"))
+	t:eq(rules.accuracy, 1)
+	rules:update(7.5)
+	t:eq(rules.score, 300 + 100 + 10 + 1100 + 300 + 48)
+	t:eq(rules.accuracy, 4 / 5)
+	t:eq(rules.combo, 3)
+	rules:update(9)
+	t:eq(rules.combo, 0)
+	t:eq(rules.max_combo, 3)
+	t:eq(rules.accuracy, 4 / 6)
+end
+
+---@param t testing.T
+function test.hp_drain_breaks_and_combo_recovery(t)
+	local rules = Rules(TestChart.create({circle_size = 5, approach_rate = 5, hp_drain_rate = 5,
+		breaks = {{start = 2, finish = 5}}, objects = {
+		{time = 1, x = 0, kind = "fruit"},
+		{time = 6, x = 256, kind = "fruit"},
+		{time = 7, x = 256, kind = "fruit", new_combo = true},
+	}}, "catch"))
+	local health = rules.health
+	t:eq(health.hp, 200)
+	rules:update(2)
+	local hp = 200 - 2.2 * health.drain - 25
+	t:aeq(health.hp, hp, 1e-8)
+	rules:update(6)
+	t:aeq(health.hp, hp, 1e-8)
+	rules:update(7)
+	hp = hp + 6 * health.normal - health.drain
+	t:aeq(health.hp, hp, 1e-8)
+	rules:update(8)
+	t:aeq(health.hp, math.min(200, hp + 6 * health.normal + 14 * health.combo), 1e-8)
+end
+
+---@param t testing.T
+function test.empty_gauge_stays_failed_after_a_catch(t)
+	local objects = {} ---@type table[]
+	for i = 1, 10 do objects[i] = {time = i, x = 0, kind = "fruit"} end
+	objects[11] = {time = 11, x = 256, kind = "fruit"}
+	local rules = Rules(TestChart.create({circle_size = 5, approach_rate = 5, objects = objects}, "catch"))
+	rules:update(12)
+	t:eq(rules.hits, 1)
+	t:eq(rules.health:isFailed(), true)
+	t:eq(rules.health.hp, 0)
 end
 
 return test

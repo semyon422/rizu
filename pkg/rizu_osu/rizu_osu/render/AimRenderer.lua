@@ -1,5 +1,4 @@
-local PlayfieldRenderer = require("rizu.gameplay.views.PlayfieldRenderer")
-local Animations = require("rizu.skin.hud.Animations")
+local OsuHudRenderer = require("rizu.gameplay.views.OsuHudRenderer")
 local CircleRenderer = require("rizu_osu.render.CircleRenderer")
 local SliderRenderer = require("rizu_osu.render.SliderRenderer")
 local SliderOverlayRenderer = require("rizu_osu.render.SliderOverlayRenderer")
@@ -7,14 +6,9 @@ local SpinnerRenderer = require("rizu_osu.render.SpinnerRenderer")
 local SliderGraphics = require("rizu_osu.render.SliderGraphics")
 local OsuSpriteRenderer = require("rizu_osu.osu.OsuSpriteRenderer")
 
----@class rizu_osu.render.AimRenderer : rizu.gameplay.views.PlayfieldRenderer
+---@class rizu_osu.render.AimRenderer : rizu.gameplay.views.OsuHudRenderer
 ---@operator call: rizu_osu.render.AimRenderer
----@field score_state rizu.skin.hud.Animations.NumberState
----@field accuracy_state rizu.skin.hud.Animations.NumberState
----@field hud_rules rizu_osu.CircleRules?
----@field hp_bar rizu.skin.hud.elements.OsuHpBar?
----@field progress rizu.skin.hud.elements.OsuRadialProgress?
-local AimRenderer = PlayfieldRenderer + {}
+local AimRenderer = OsuHudRenderer + {}
 
 local judgement_colors = {
 	[0] = {1, 0.42, 0.48},
@@ -25,30 +19,9 @@ local judgement_colors = {
 
 ---@param game rizu.game.GameController
 function AimRenderer:new(game)
-	PlayfieldRenderer.new(self, game)
+	OsuHudRenderer.new(self, game)
 	self.slider_graphics = SliderGraphics()
-	self.score_state, self.accuracy_state = {}, {}
 	self.prepared_rules = nil
-end
-
----@param dt number
-function AimRenderer:updateHud(dt)
-	local re = self.game.rhythm_engine
-	---@cast re rizu_osu.Engine?
-	if not re or not re.rules then return end
-	local rules = re.rules
-	if self.hud_rules ~= rules then
-		self.hud_rules = rules
-		self.score_state.value, self.accuracy_state.value = nil, nil
-		if self.hp_bar then
-			self.hp_bar.display, self.hp_bar.initial, self.hp_bar.time = 1, false, 0
-		end
-	end
-	Animations.number.osu.update(self.score_state, dt, rules.score, 0.75, 0.5)
-	local percent = math.floor(rules.accuracy * 10000 + 0.5) / 100
-	Animations.number.osu.update(self.accuracy_state, dt, percent, 0.5, 0.005)
-	if self.hp_bar then self.hp_bar:update(dt, self.api) end
-	if self.progress then self.progress:update(dt, self.api) end
 end
 
 function AimRenderer:load()
@@ -152,71 +125,6 @@ function AimRenderer:drawHealth(rules, x, y)
 	end
 	love.graphics.rectangle("fill", x + 2, y + 2, 200 * fraction, 6)
 	love.graphics.setColor(1, 1, 1)
-end
-
----@param rules rizu_osu.CircleRules
----@param right number
----@param top number
----@param font rizu.skin.BitmapFont?
-function AimRenderer:drawScore(rules, right, top, font)
-	local score = ("%08d"):format(math.floor((self.score_state.value or rules.score) + 0.5))
-	local accuracy = ("%05.2f%%"):format(self.accuracy_state.value or rules.accuracy * 100)
-	if font and font:getImage("5") and font:getImage("dot") and font:getImage("percent") then
-		local height = font:draw(score, 0.6, top, right)
-		local y = top + height + 3
-		font:draw(accuracy, 0.36, y, right)
-		local pie = self.progress
-		if pie then
-			-- Stable reserves two integer digits even when accuracy reaches 100%.
-			local w, h = font:measure("00.00%")
-			love.graphics.push("all")
-			love.graphics.translate(right - w * 0.36 - 24 - pie.width / 2, y + h * 0.18 - pie.height / 2)
-			pie:draw()
-			love.graphics.pop()
-		end
-		return
-	end
-
-	love.graphics.setColor(1, 1, 1)
-	local text_font = love.graphics.getFont()
-	love.graphics.print(score, right - text_font:getWidth(score) * 1.5, top, 0, 1.5, 1.5)
-	love.graphics.print(accuracy, right - text_font:getWidth(accuracy), top + text_font:getHeight() * 1.5 + 3)
-end
-
----@param rules rizu_osu.CircleRules
----@param time number
----@param x number
----@param bottom number
----@param font rizu.skin.BitmapFont?
-function AimRenderer:drawCombo(rules, time, x, bottom, font)
-	if not rules.combo_time then return end
-	local age = math.max(0, time - rules.combo_time)
-	local combo = rules.combo
-	local alpha = 1
-	if combo == 0 then
-		alpha = math.max(0, 1 - age / 0.12)
-		combo = math.ceil((rules.previous_combo or 0) * alpha)
-	end
-	if combo == 0 then return end
-
-	local text = ("%dx"):format(combo)
-	if font and (not font:getImage("5") or not font:getImage("x")) then font = nil end
-	local pulse = rules.combo > 0 and math.max(0, 1 - age / 0.3) or 0
-	if font then
-		local width, height = font:measure(text)
-		local origin = height * 0.625 + 9
-		local bump = rules.combo > 0 and math.max(0, 1 - math.abs(age - 0.05) / 0.05) or 0
-		local scale = 0.8 + 0.075 * bump ^ 2
-		if pulse > 0 then
-			local echo_scale = 0.8 + 0.45 * pulse
-			font:draw(text, echo_scale, bottom - origin * echo_scale, x + (width - 3) * echo_scale, {1, 1, 1, 0.6 * pulse})
-		end
-		font:draw(text, scale, bottom - origin * scale, x + width * scale, {1, 1, 1, alpha})
-	else
-		local scale = (1 + pulse ^ 2 * 0.2) * 1.6
-		love.graphics.setColor(1, 1, 1, alpha)
-		love.graphics.print(text, x, bottom - love.graphics.getFont():getHeight() * scale, 0, scale, scale)
-	end
 end
 
 ---@param rules rizu_osu.CircleRules

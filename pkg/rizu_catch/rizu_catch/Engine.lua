@@ -8,7 +8,9 @@ local CatchEngine = RulesEngine + {}
 
 function CatchEngine:createRules()
 	self.sound_index = 0
-	return Rules(self.chart)
+	local rules = Rules(self.chart)
+	self.healthsSource = rules.health
+	return rules
 end
 
 function CatchEngine:updateNotes()

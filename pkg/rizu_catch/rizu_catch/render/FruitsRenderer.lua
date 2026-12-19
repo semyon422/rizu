@@ -1,21 +1,17 @@
-local PlayfieldRenderer = require("rizu.gameplay.views.PlayfieldRenderer")
+local OsuHudRenderer = require("rizu.gameplay.views.OsuHudRenderer")
 
----@class rizu_catch.render.FruitsRenderer : rizu.gameplay.views.PlayfieldRenderer
+---@class rizu_catch.render.FruitsRenderer : rizu.gameplay.views.OsuHudRenderer
 ---@operator call: rizu_catch.render.FruitsRenderer
-local FruitsRenderer = PlayfieldRenderer + {}
-
----@param game rizu.game.GameController
-function FruitsRenderer:new(game)
-	PlayfieldRenderer.new(self, game)
-end
+local FruitsRenderer = OsuHudRenderer + {}
 
 ---@param width number Gameplay viewport width in drawable pixels
 ---@param height number Gameplay viewport height in drawable pixels
 ---@param transform love.Transform Maps viewport coordinates to drawable pixels
 function FruitsRenderer:draw(width, height, transform)
 	local re = self.game.rhythm_engine
-	local rules = re and re.rules
-	if not rules then return end
+	---@cast re rizu_catch.Engine?
+	if not re or not re.rules then return end
+	local rules = re.rules
 	love.graphics.push("all")
 	love.graphics.setColor(0.04, 0.05, 0.08)
 	love.graphics.applyTransform(transform)
