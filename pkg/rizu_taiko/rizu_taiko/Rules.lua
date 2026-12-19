@@ -7,6 +7,7 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@field result "hit"|"miss"|"single"|"double"?
 ---@field count integer
 ---@field preempt number
+---@field beat_duration number
 ---@field visible_from number
 ---@field first_time number?
 ---@field first_id integer?
@@ -28,6 +29,8 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@field buttons {[integer]: boolean}
 ---@field events rizu_taiko.Judgement[]
 ---@field sounds integer[] Object indices, one per successful action.
+---@field note_hits {index: integer, time: number}[]
+---@field health number
 local Rules = class()
 Rules.second_window = 0.03
 local BASE_PREEMPT = 1.5
@@ -45,16 +48,29 @@ function Rules:new(chart)
 	self.judged, self.earned = 0, 0
 	self.last_gain, self.gain_time = 0, -math.huge
 	self.buttons, self.states, self.events, self.sounds = {}, {}, {}, {}
+	self.note_hits, self.health = {}, 0
 	self.hits, self.misses, self.doubles, self.singles = 0, 0, 0, 0
-	self.first_index = 1
+	self.first_index, self.timing_index = 1, 1
+	local note_count = 0
 	for _, note in chart.notes:iter() do
 		if NativeNoteTypes[note.type] == "taiko" then
 			local i = #self.objects + 1
-			self.objects[i] = note.data
+			local object = note.data --[[@as chart.osu.TaikoObject]]
+			self.objects[i] = object
 			local preempt = BASE_PREEMPT / note.visualPoint.localSpeed
-			self.states[i] = {count = 0, preempt = preempt, visible_from = note:getTime() - preempt}
+			local beat = note:getBeatDuration()
+			self.states[i] = {count = 0, preempt = preempt, visible_from = note:getTime() - preempt,
+				beat_duration = beat > 0 and beat < math.huge and beat or 0.5}
+			if object.kind == "note" then
+				note_count = (note_count + 1) --[[@as integer]]
+			end
 		end
 	end
+	local hp = chart.data.hp_drain_rate or 5
+	local gauge_factor = hp < 5 and 0.5 + 0.05 * hp or 0.75 + 0.046 * (hp - 5)
+	self.health_great = 1 / (math.max(1, note_count) * gauge_factor)
+	self.health_good = self.health_great * (2.2 + 15.4 * math.max(0, 1 - hp / 5)) / 6
+	self.health_miss = (hp < 5 and 6 + 3.8 * hp or 25 + 3 * (hp - 5)) * 0.06 / 200
 	-- A slower note can enter the lane before an earlier, faster note.
 	for i = #self.states - 1, 1, -1 do
 		local state = self.states[i]
@@ -87,6 +103,7 @@ function Rules:finish(index, time, result)
 	assert(not state.result)
 	state.result = result
 	if result == "miss" and self.objects[index].kind == "note" then
+		self.health = math.max(0, self.health - self.health_miss)
 		self.combo = 0
 		self.judged = self.judged + 1
 		self.accuracy = self.earned / self.judged
@@ -99,6 +116,9 @@ end
 
 ---@param time number
 function Rules:update(time)
+	while self.objects[self.timing_index + 1] and self.objects[self.timing_index + 1].time <= time do
+		self.timing_index = self.timing_index + 1
+	end
 	-- Resolve deadlines chronologically, not according to source interval lengths.
 	while true do
 		---@type integer?
@@ -167,6 +187,8 @@ function Rules:receive(event, time, paused)
 			self.judged = self.judged + 1
 			self.earned = self.earned + (great and 1 or 0.5)
 			self.accuracy = self.earned / self.judged
+			self.health = math.min(1, self.health + (great and self.health_great or self.health_good))
+			self.note_hits[#self.note_hits + 1] = {index = i, time = time}
 			self.sounds[#self.sounds + 1] = i
 			if object.big then
 				state.first_time, state.first_id = time, event.id

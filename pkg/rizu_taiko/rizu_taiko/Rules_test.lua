@@ -76,6 +76,27 @@ function test.paused_press_never_hits_on_resume(t)
 end
 
 ---@param t testing.T
+function test.health_and_flight_start_on_the_first_successful_strike(t)
+	local data = chart()
+	-- A later miss should drain health without creating a flight.
+	data.objects[3] = {time = 3, end_time = 3, kind = "note", color = "don"}
+	local rules = Rules(TestChart.create(data, "taiko"))
+	t:eq(rules.health, 0)
+	tap(rules, 1, 1.035)
+	local good_health = (2.2 / 6) / (3 * 0.75)
+	t:aeq(rules.health, good_health, 1e-9)
+	rules:receive(VirtualInputEvent(3, true, 1), 2)
+	t:tdeq(rules.note_hits[2], {index = 2, time = 2})
+	local great_health = good_health + 1 / (3 * 0.75)
+	t:aeq(rules.health, great_health, 1e-9)
+	rules:receive(VirtualInputEvent(4, true, 1), 2.01)
+	t:aeq(rules.health, great_health, 1e-9)
+	rules:update(3.2)
+	t:aeq(rules.health, great_health - 25 * 0.06 / 200, 1e-9)
+	t:eq(#rules.note_hits, 2)
+end
+
+---@param t testing.T
 function test.autoplay_is_identical_across_update_partitions(t)
 	---@type rizu_taiko.Judgement[]?
 	local expected

@@ -28,6 +28,7 @@ function TaikoDecoder.decode(osu, chart, layer, visual)
 	local od = chart.data.overall_difficulty
 	local hp, cs = tonumber(raw.Difficulty.HPDrainRate), tonumber(raw.Difficulty.CircleSize)
 	assert(hp and hp >= 0 and hp <= 10 and cs and cs >= 0 and cs <= 10, "Taiko: invalid HP or CS.")
+	chart.data.hp_drain_rate = hp
 	local objects = raw.HitObjects
 	local drain = math.floor((objects[#objects].time - objects[1].time - raw.Events.break_time) / 1000)
 	local density = drain > 0 and math.min(16, #objects * 8 / drain) or 16
