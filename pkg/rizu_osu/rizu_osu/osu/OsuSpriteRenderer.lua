@@ -18,12 +18,12 @@ function OsuSpriteRenderer.getWidth(sprite)
 	return (TextureImage.dimensions(sprite))
 end
 
----Like osu!lazer, an overlay keeps its own logical size inside the 128px object, whatever size the circle texture is.
----@param overlay rizu.skin.SkinTextures.Image?
+---Circle layers share a 128px reference diameter, including any transparent padding.
+---@param sprite rizu.skin.SkinTextures.Image?
 ---@param size number Drawn diameter of the circle
 ---@return number
-function OsuSpriteRenderer.getOverlayWidth(overlay, size)
-	return size * OsuSpriteRenderer.getWidth(overlay) / 128
+function OsuSpriteRenderer.getCircleWidth(sprite, size)
+	return size * OsuSpriteRenderer.getWidth(sprite) / 128
 end
 
 ---@param sprite rizu.skin.SkinTextures.Image?

@@ -1,4 +1,5 @@
 local PlayfieldRenderer = require("rizu.gameplay.views.PlayfieldRenderer")
+local Animations = require("rizu.skin.hud.Animations")
 local CircleRenderer = require("rizu_osu.render.CircleRenderer")
 local SliderRenderer = require("rizu_osu.render.SliderRenderer")
 local SliderOverlayRenderer = require("rizu_osu.render.SliderOverlayRenderer")
@@ -8,6 +9,11 @@ local OsuSpriteRenderer = require("rizu_osu.osu.OsuSpriteRenderer")
 
 ---@class rizu_osu.render.AimRenderer : rizu.gameplay.views.PlayfieldRenderer
 ---@operator call: rizu_osu.render.AimRenderer
+---@field score_state rizu.skin.hud.Animations.NumberState
+---@field accuracy_state rizu.skin.hud.Animations.NumberState
+---@field hud_rules rizu_osu.CircleRules?
+---@field hp_bar rizu.skin.hud.elements.OsuHpBar?
+---@field progress rizu.skin.hud.elements.OsuRadialProgress?
 local AimRenderer = PlayfieldRenderer + {}
 
 local judgement_colors = {
@@ -21,7 +27,28 @@ local judgement_colors = {
 function AimRenderer:new(game)
 	PlayfieldRenderer.new(self, game)
 	self.slider_graphics = SliderGraphics()
+	self.score_state, self.accuracy_state = {}, {}
 	self.prepared_rules = nil
+end
+
+---@param dt number
+function AimRenderer:updateHud(dt)
+	local re = self.game.rhythm_engine
+	---@cast re rizu_osu.Engine?
+	if not re or not re.rules then return end
+	local rules = re.rules
+	if self.hud_rules ~= rules then
+		self.hud_rules = rules
+		self.score_state.value, self.accuracy_state.value = nil, nil
+		if self.hp_bar then
+			self.hp_bar.display, self.hp_bar.initial, self.hp_bar.time = 1, false, 0
+		end
+	end
+	Animations.number.osu.update(self.score_state, dt, rules.score, 0.75, 0.5)
+	local percent = math.floor(rules.accuracy * 10000 + 0.5) / 100
+	Animations.number.osu.update(self.accuracy_state, dt, percent, 0.5, 0.005)
+	if self.hp_bar then self.hp_bar:update(dt, self.api) end
+	if self.progress then self.progress:update(dt, self.api) end
 end
 
 function AimRenderer:load()
@@ -115,7 +142,7 @@ end
 ---@param x number
 ---@param y number
 function AimRenderer:drawHealth(rules, x, y)
-	local fraction = rules.health.hp / 200
+	local fraction = self.hp_bar and self.hp_bar.display or rules.health.hp / 200
 	love.graphics.setColor(0, 0, 0, 0.75)
 	love.graphics.rectangle("fill", x, y, 204, 10)
 	if fraction < 0.25 then
@@ -132,11 +159,21 @@ end
 ---@param top number
 ---@param font rizu.skin.BitmapFont?
 function AimRenderer:drawScore(rules, right, top, font)
-	local score = ("%08d"):format(rules.score)
-	local accuracy = ("%05.2f%%"):format(rules.accuracy * 100)
+	local score = ("%08d"):format(math.floor((self.score_state.value or rules.score) + 0.5))
+	local accuracy = ("%05.2f%%"):format(self.accuracy_state.value or rules.accuracy * 100)
 	if font and font:getImage("5") and font:getImage("dot") and font:getImage("percent") then
 		local height = font:draw(score, 0.6, top, right)
-		font:draw(accuracy, 0.36, top + height + 3, right)
+		local y = top + height + 3
+		font:draw(accuracy, 0.36, y, right)
+		local pie = self.progress
+		if pie then
+			-- Stable reserves two integer digits even when accuracy reaches 100%.
+			local w, h = font:measure("00.00%")
+			love.graphics.push("all")
+			love.graphics.translate(right - w * 0.36 - 24 - pie.width / 2, y + h * 0.18 - pie.height / 2)
+			pie:draw()
+			love.graphics.pop()
+		end
 		return
 	end
 
@@ -165,16 +202,18 @@ function AimRenderer:drawCombo(rules, time, x, bottom, font)
 	local text = ("%dx"):format(combo)
 	if font and (not font:getImage("5") or not font:getImage("x")) then font = nil end
 	local pulse = rules.combo > 0 and math.max(0, 1 - age / 0.3) or 0
-	local scale = 1 + pulse ^ 2 * 0.2
 	if font then
 		local width, height = font:measure(text)
+		local origin = height * 0.625 + 9
+		local bump = rules.combo > 0 and math.max(0, 1 - math.abs(age - 0.05) / 0.05) or 0
+		local scale = 0.8 + 0.075 * bump ^ 2
 		if pulse > 0 then
-			local echo_scale = 1 + 0.45 * pulse
-			font:draw(text, echo_scale, bottom - height * echo_scale, x + width * echo_scale, {1, 1, 1, 0.35 * pulse})
+			local echo_scale = 0.8 + 0.45 * pulse
+			font:draw(text, echo_scale, bottom - origin * echo_scale, x + (width - 3) * echo_scale, {1, 1, 1, 0.6 * pulse})
 		end
-		font:draw(text, scale, bottom - height * scale, x + width * scale, {1, 1, 1, alpha})
+		font:draw(text, scale, bottom - origin * scale, x + width * scale, {1, 1, 1, alpha})
 	else
-		scale = scale * 1.6
+		local scale = (1 + pulse ^ 2 * 0.2) * 1.6
 		love.graphics.setColor(1, 1, 1, alpha)
 		love.graphics.print(text, x, bottom - love.graphics.getFont():getHeight() * scale, 0, scale, scale)
 	end

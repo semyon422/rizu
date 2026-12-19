@@ -61,14 +61,15 @@ function test.draws_loaded_circle_and_approach_sprites_centered_at_hit_position(
 end
 
 ---@param t testing.T
-function test.scales_overlay_by_logical_size_not_hitcircle_texture(t)
+function test.scales_padded_circle_and_overlay_from_the_same_reference_diameter(t)
 	local sprites = {
-		hitcircle = image(20, 20),
+		hitcircle = image(155, 155),
 		hitcircleoverlay = image(128, 128),
 	}
 	local object = {time = 1.2, x = 30, y = 40, kind = "circle", sounds = {}, combo_number = 1}
 	local draws = capture(function() OsuCircleRenderer.draw(object, 20, 1.2, 1.2, sprites) end)
 
+	t:aeq(draws[1][5], 40 / 128, 1e-9)
 	t:eq(draws[2][1], sprites.hitcircleoverlay)
 	t:aeq(draws[2][5], 40 / 128, 1e-9)
 end

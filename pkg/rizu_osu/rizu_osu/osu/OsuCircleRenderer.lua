@@ -66,8 +66,7 @@ function OsuCircleRenderer.draw(object, radius, time, preempt, sprites, is_slide
 		local approachcircle = sprites and sprites.approachcircle
 		local approach_size = radius * 2 * approach
 		if SpriteRenderer.isRenderable(approachcircle) then
-			-- Natural size inside the 128px object, as in osu!lazer.
-			approach_size = approach_size * SpriteRenderer.getWidth(approachcircle) / 128
+			approach_size = SpriteRenderer.getCircleWidth(approachcircle, approach_size)
 			SpriteRenderer.draw(approachcircle, object.x, object.y, approach_size, approach_alpha, 0, color)
 		else
 			love.graphics.setColor(0.8, 0.92, 1, approach_alpha)
@@ -76,7 +75,7 @@ function OsuCircleRenderer.draw(object, radius, time, preempt, sprites, is_slide
 	end
 
 	if hitcircle then
-		SpriteRenderer.draw(hitcircle, object.x, object.y, size, alpha, 0, color)
+		SpriteRenderer.draw(hitcircle, object.x, object.y, SpriteRenderer.getCircleWidth(hitcircle, size), alpha, 0, color)
 	else
 		love.graphics.setColor(0.16, 0.4, 0.58, alpha)
 		love.graphics.circle("fill", object.x, object.y, size / 2)
@@ -86,7 +85,7 @@ function OsuCircleRenderer.draw(object, radius, time, preempt, sprites, is_slide
 		drawNumber(sprites, object.combo_number, object.x, object.y, radius * 2 / 128 * 0.8, number_alpha)
 	end
 	if overlay then
-		SpriteRenderer.draw(overlay, object.x, object.y, SpriteRenderer.getOverlayWidth(overlay, size), alpha)
+		SpriteRenderer.draw(overlay, object.x, object.y, SpriteRenderer.getCircleWidth(overlay, size), alpha)
 	elseif not hitcircle then
 		local border_width = 2
 		love.graphics.setLineWidth(border_width)
