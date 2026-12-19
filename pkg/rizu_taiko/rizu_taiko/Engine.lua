@@ -8,7 +8,9 @@ local TaikoEngine = RulesEngine + {}
 
 function TaikoEngine:createRules()
 	self.sound_index = 0
-	return Rules(self.chart)
+	local rules = Rules(self.chart)
+	self.healthsSource = rules
+	return rules
 end
 
 function TaikoEngine:updateNotes()

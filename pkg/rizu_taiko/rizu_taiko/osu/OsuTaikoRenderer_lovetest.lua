@@ -1,3 +1,4 @@
+local FakeGameApi = require("rizu.api.fake.FakeGameApi")
 local FakeFilesystem = require("fs.FakeFilesystem")
 local OsuTaikoRenderer = require("rizu_taiko.osu.OsuTaikoRenderer")
 local TestChart = require("rizu.gameplay.modes.TestChart")
@@ -12,10 +13,13 @@ function test.draws_hud_and_loads_mascot_with_bundled_assets(t)
 		{time = 1, end_time = 1, kind = "note", color = "don"},
 	}}, "taiko"))
 	for _, frame in ipairs(Rules.autoplay(rules.chart)) do rules:receive(frame.event, frame.time) end
+	local api = FakeGameApi()
+	api.gameplay.getHealths = function() return rules.health end
 	local renderer = OsuTaikoRenderer({
-		fs = FakeFilesystem(), rhythm_engine = {rules = rules, visual_info = {time = 1.1}},
+		api = api, fs = FakeFilesystem(), rhythm_engine = {rules = rules, visual_info = {time = 1.1}},
 	})
 	renderer:draw(1280, 720, love.math.newTransform())
+	renderer:updateHud(1)
 	renderer:drawHud(1280, 720, love.math.newTransform())
 	t:eq(#renderer.mascot_idle, 2)
 	t:eq(#renderer.mascot_kiai, 2)

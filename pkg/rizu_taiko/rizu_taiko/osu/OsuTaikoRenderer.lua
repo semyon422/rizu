@@ -150,6 +150,7 @@ function OsuTaikoRenderer:load()
 		self.score_font = BitmapFont(textures, score, tonumber(fonts.ScoreOverlap))
 		self.combo_font = BitmapFont(textures, combo, tonumber(fonts.ComboOverlap))
 		self.hp_bar:load(self.api)
+		self.hp_bar.initial = false
 		if self.slider_quad then self.slider_quad:release() end
 		local slider = textures:getFrames("taiko-slider")[1] --[[@as love.Image?]]
 		self.slider, self.slider_quad = nil, nil
@@ -171,8 +172,10 @@ function OsuTaikoRenderer:updateHud(dt)
 	local rules = re.rules
 	if self.hud_rules ~= rules then
 		self.hud_rules = rules
+		self.hp_bar.display, self.hp_bar.initial = 0, false
 		self.score_state.value, self.accuracy_state.value = nil, nil
 	end
+	self.hp_bar:update(dt, self.api)
 	Animations.number.osu.update(self.score_state, dt, rules.score, 0.75, 0.5)
 	local percent = math.floor(rules.accuracy * 10000 + 0.5) / 100
 	Animations.number.osu.update(self.accuracy_state, dt, percent, 0.5, 0.005)
@@ -191,7 +194,7 @@ function OsuTaikoRenderer:drawHud(width, height, transform)
 	love.graphics.push("all")
 	love.graphics.applyTransform(transform)
 	love.graphics.scale(field_scale)
-	self.hp_bar.display, self.hp_bar.time = rules.health, time
+	self.hp_bar.time = time
 	self.hp_bar:draw()
 	local font = self.score_font
 	local scale = WINDOW_SPRITE_SCALE * 0.96

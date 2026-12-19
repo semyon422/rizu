@@ -1,6 +1,6 @@
 local NativeNoteTypes = require("chart.model.NativeNoteTypes")
 local Objects = require("chart.format.osu.Objects")
-local class = require("class")
+local IHealthsSource = require("rizu.engine.ScoreEngine.IHealthsSource")
 local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 
 ---@class rizu_taiko.State
@@ -15,13 +15,14 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@field invalid_time number?
 ---@field last_tick integer?
 ---@field points integer?
+---@field health_gain number?
 
 ---@class rizu_taiko.Judgement
 ---@field index integer
 ---@field time number
 ---@field result string
 
----@class rizu_taiko.Rules
+---@class rizu_taiko.Rules : rizu.IHealthsSource
 ---@operator call: rizu_taiko.Rules
 ---@field chart chart.Chart
 ---@field objects chart.osu.TaikoObject[]
@@ -31,7 +32,8 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@field sounds integer[] Object indices, one per successful action.
 ---@field note_hits {index: integer, time: number}[]
 ---@field health number
-local Rules = class()
+local Rules = IHealthsSource + {}
+local HP_SCALE = 0.06 / 200
 Rules.second_window = 0.03
 local BASE_PREEMPT = 1.5
 
@@ -70,12 +72,33 @@ function Rules:new(chart)
 	local gauge_factor = hp < 5 and 0.5 + 0.05 * hp or 0.75 + 0.046 * (hp - 5)
 	self.health_great = 1 / (math.max(1, note_count) * gauge_factor)
 	self.health_good = self.health_great * (2.2 + 15.4 * math.max(0, 1 - hp / 5)) / 6
-	self.health_miss = (hp < 5 and 6 + 3.8 * hp or 25 + 3 * (hp - 5)) * 0.06 / 200
+	self.health_miss = (hp < 5 and 6 + 3.8 * hp or 25 + 3 * (hp - 5)) * HP_SCALE
+	self.spinner_miss = (hp < 5 and 4 + 2.2 * hp or 15 + 2.6 * (hp - 5)) * HP_SCALE
 	-- A slower note can enter the lane before an earlier, faster note.
 	for i = #self.states - 1, 1, -1 do
 		local state = self.states[i]
 		state.visible_from = math.min(state.visible_from, self.states[i + 1].visible_from)
 	end
+end
+
+---@return number
+function Rules:getHealths()
+	return self.health
+end
+
+---@return number
+function Rules:getMaxHealths()
+	return 1
+end
+
+---@return boolean
+function Rules:isPassed()
+	return self.health > 0.5
+end
+
+---@return boolean
+function Rules:isFailed()
+	return #self.events == #self.objects and not self:isPassed()
 end
 
 ---@param points integer
@@ -107,6 +130,8 @@ function Rules:finish(index, time, result)
 		self.combo = 0
 		self.judged = self.judged + 1
 		self.accuracy = self.earned / self.judged
+	elseif result == "miss" and self.objects[index].kind == "spinner" then
+		self.health = math.max(0, self.health - self.spinner_miss)
 	end
 	self.events[#self.events + 1] = {index = index, time = time, result = result}
 	if result == "miss" then self.misses = self.misses + 1 else self.hits = self.hits + 1 end
@@ -168,6 +193,10 @@ function Rules:receive(event, time, paused)
 			and object.color == hit_color and event.id ~= state.first_id and self.buttons[state.first_id] then
 			self.sounds[#self.sounds + 1] = i
 			self:addScore(assert(state.points), time)
+			-- Stable judges simultaneous hands once, but reapplies HP for a later second strike.
+			if time > state.first_time then
+				self.health = math.min(1, self.health + assert(state.health_gain))
+			end
 			self:finish(i, time, "double")
 			return
 		end
@@ -187,7 +216,8 @@ function Rules:receive(event, time, paused)
 			self.judged = self.judged + 1
 			self.earned = self.earned + (great and 1 or 0.5)
 			self.accuracy = self.earned / self.judged
-			self.health = math.min(1, self.health + (great and self.health_great or self.health_good))
+			state.health_gain = great and self.health_great or self.health_good
+			self.health = math.min(1, self.health + state.health_gain)
 			self.note_hits[#self.note_hits + 1] = {index = i, time = time}
 			self.sounds[#self.sounds + 1] = i
 			if object.big then
@@ -219,6 +249,7 @@ function Rules:receive(event, time, paused)
 					if tick >= object.target or tick <= (state.last_tick or -1) then return end
 					state.last_tick = tick
 				end
+				self.health = math.min(1, self.health + 0.0001 * HP_SCALE)
 				local value = object.kiai and 360 or 300
 				self:addScore(object.big and 2 * math.floor(value * 1.2) or value, time)
 			end

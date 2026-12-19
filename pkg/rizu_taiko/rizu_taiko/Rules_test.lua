@@ -90,10 +90,51 @@ function test.health_and_flight_start_on_the_first_successful_strike(t)
 	local great_health = good_health + 1 / (3 * 0.75)
 	t:aeq(rules.health, great_health, 1e-9)
 	rules:receive(VirtualInputEvent(4, true, 1), 2.01)
-	t:aeq(rules.health, great_health, 1e-9)
+	t:eq(rules.health, 1)
 	rules:update(3.2)
-	t:aeq(rules.health, great_health - 25 * 0.06 / 200, 1e-9)
+	t:aeq(rules.health, 1 - 25 * 0.06 / 200, 1e-9)
 	t:eq(#rules.note_hits, 2)
+end
+
+---@param t testing.T
+function test.health_changes_only_on_judgements_and_fails_at_the_end(t)
+	local rules = Rules(TestChart.create(chart(), "taiko"))
+	tap(rules, 1, 1.05)
+	local hp = rules.health
+	rules:update(1.8)
+	t:eq(rules.health, hp)
+	t:eq(rules:isFailed(), false)
+	rules:receive(VirtualInputEvent(3, true, 1), 2.05)
+	rules:receive(VirtualInputEvent(4, true, 1), 2.05)
+	t:eq(rules.health, 2 * hp)
+	tap(rules, 1, 3)
+	local after_roll = 2 * hp + 0.0001 * 0.06 / 200
+	t:aeq(rules.health, after_roll, 1e-12)
+	tap(rules, 1, 5)
+	t:aeq(rules.health, after_roll, 1e-12)
+	rules:update(7)
+	t:aeq(rules.health, after_roll - 15 * 0.06 / 200, 1e-12)
+	t:eq(rules.combo, 2)
+	t:eq(rules:isFailed(), true)
+end
+
+---@param t testing.T
+function test.engine_gauge_requires_more_than_half_to_pass(t)
+	local data = chart()
+	for i = 1, 8 do
+		data.objects[i] = {time = i, end_time = i, kind = "note", color = "don"}
+	end
+	local engine = require("rizu_taiko.Engine")()
+	engine.chart = TestChart.create(data, "taiko")
+	engine:load()
+	local gauge = assert(engine.healthsSource)
+	for i = 1, 3 do tap(engine.rules, 1, i) end
+	t:eq(gauge:getHealths(), gauge:getMaxHealths() / 2)
+	t:eq(gauge:isPassed(), false)
+	t:eq(gauge:isFailed(), false)
+	for i = 4, 8 do tap(engine.rules, 1, i) end
+	t:eq(gauge:isPassed(), true)
+	t:eq(gauge:isFailed(), false)
 end
 
 ---@param t testing.T
