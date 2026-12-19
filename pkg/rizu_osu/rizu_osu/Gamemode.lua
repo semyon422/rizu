@@ -26,14 +26,9 @@ function AimGamemode:createInput(bindings)
 	return Input(bindings)
 end
 
----@param replay_base rizu_osu.ReplayBase?
 ---@return rizu_osu.Engine
-function AimGamemode:createEngine(replay_base)
-	local engine = require("rizu_osu.Engine")()
-	-- Replays recorded before stacking or tracking existed are played without them.
-	engine.stacking = not replay_base or replay_base:hasStacking()
-	engine.tracking = not replay_base or replay_base:hasTracking()
-	return engine
+function AimGamemode:createEngine()
+	return require("rizu_osu.Engine")()
 end
 
 return AimGamemode

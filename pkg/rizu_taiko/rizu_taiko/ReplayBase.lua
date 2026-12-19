@@ -5,7 +5,7 @@ local ReplayBase = require("rizu.gameplay.ReplayBase")
 local TaikoReplayBase = ReplayBase + {}
 
 TaikoReplayBase.mode = "taiko"
-TaikoReplayBase.formats = {"rizu-taiko-1"}
+TaikoReplayBase.current_format = "rizu-taiko-1"
 TaikoReplayBase.directory = "taiko"
 TaikoReplayBase.max_event_id = 4
 

@@ -1,4 +1,7 @@
+local BitmapFont = require("rizu.skin.BitmapFont")
+
 local GROUP = "playfield"
+local judgement_values = {0, 50, 100, 300}
 
 local names = {
 	"hitcircle",
@@ -17,6 +20,9 @@ local names = {
 ---@class rizu_osu.osu.OsuAimSprites
 ---@field digits {[integer]: rizu.skin.SkinTextures.Image} Hit circle glyphs, indexed 0 to 9.
 ---@field digit_overlap number
+---@field combo_font rizu.skin.BitmapFont
+---@field score_font rizu.skin.BitmapFont
+---@field judgements {[integer]: rizu.skin.SkinTextures.Image[]}
 ---@field animation_framerate number?
 ---@field hitcircle rizu.skin.SkinTextures.Image?
 ---@field hitcircleoverlay rizu.skin.SkinTextures.Image?
@@ -74,6 +80,14 @@ local function getDigitPrefix(graphics)
 	return type(prefix) == "string" and prefix ~= "" and prefix or "default"
 end
 
+---@param graphics rizu.skin.SkinTextures
+---@param key "ComboPrefix"|"ScorePrefix"
+---@return string
+local function getHudFontPrefix(graphics, key)
+	local prefix = getFonts(graphics)[key]
+	return type(prefix) == "string" and prefix ~= "" and prefix or "score"
+end
+
 ---Every aim sprite shares one atlas, so the playfield draws in few batches.
 ---@param graphics rizu.skin.SkinTextures
 ---@return rizu.skin.SkinTextures.Asset[]
@@ -87,6 +101,16 @@ function OsuAimSprites.getAssets(graphics)
 	for digit = 0, 9 do
 		assets[#assets + 1] = {name = prefix .. "-" .. digit, fallback = "default-" .. digit, group = GROUP}
 	end
+	local combo_prefix = getHudFontPrefix(graphics, "ComboPrefix")
+	local score_prefix = getHudFontPrefix(graphics, "ScorePrefix")
+	for _, font_prefix in ipairs(combo_prefix == score_prefix and {combo_prefix} or {combo_prefix, score_prefix}) do
+		for _, asset in ipairs(BitmapFont.getAssets(font_prefix, GROUP)) do
+			assets[#assets + 1] = asset
+		end
+	end
+	for _, value in ipairs(judgement_values) do
+		assets[#assets + 1] = {name = "hit" .. value, animation = true, group = GROUP}
+	end
 	return assets
 end
 
@@ -97,10 +121,16 @@ function OsuAimSprites.load(graphics)
 	---@type rizu_osu.osu.OsuAimSprites
 	local sprites = {
 		digits = {}, digit_overlap = tonumber(getFonts(graphics).HitCircleOverlap) or -2,
+		combo_font = BitmapFont(graphics, getHudFontPrefix(graphics, "ComboPrefix"), tonumber(getFonts(graphics).ComboOverlap), GROUP),
+		score_font = BitmapFont(graphics, getHudFontPrefix(graphics, "ScorePrefix"), tonumber(getFonts(graphics).ScoreOverlap), GROUP),
+		judgements = {},
 		followpoint = graphics:getAnimationFrames("followpoint", nil, GROUP),
 		combo_colors = {},
 	}
 	for _, name in ipairs(names) do sprites[name] = graphics:getFrames(name, nil, GROUP)[1] end
+	for _, value in ipairs(judgement_values) do
+		sprites.judgements[value] = graphics:getAnimationFrames("hit" .. value, nil, GROUP)
+	end
 
 	---@type rizu.skin.SkinTextures.Image[]
 	local slider_ball = {}

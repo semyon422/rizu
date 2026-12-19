@@ -9,6 +9,7 @@ local string_util = require("string_util")
 
 ---@class chart.osu.Events: chart.osu.Section
 ---@operator call: chart.osu.Events
+---@field breaks {start: number, finish: number}[]
 ---@field samples chart.osu.EventSample[]
 local Events = Section + {}
 
@@ -29,6 +30,7 @@ function Events:new(add_comments)
 	self.add_comments = add_comments
 	self.samples = {}
 	self.break_time = 0
+	self.breaks = {}
 end
 
 local quoted_pattern = '^"?(.-)"?$'
@@ -47,6 +49,7 @@ function Events:decodeLine(line)
 	elseif event_type == "Break" then
 		local start, finish = tonumber(split[2]), tonumber(split[3])
 		if start and finish and finish > start and finish - start < math.huge then
+			self.breaks[#self.breaks + 1] = {start = start / 1000, finish = finish / 1000}
 			self.break_time = self.break_time + finish - start
 		end
 	elseif event_type == "Video" then

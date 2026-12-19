@@ -19,10 +19,6 @@ function Preparation.compute(chart, replay_base)
 	-- Session bounds only: do not run mania difficulty or persist this as a chartdiff.
 	---@type chart.osu.AimObject[]
 	local objects = Objects.get(aim, "osu")
-	for _, object in ipairs(objects) do
-		assert(replay_base.format ~= "rizu-aim-sliders-1" or object.kind ~= "spinner", "Incompatible pre-spinner Aim replay.")
-		assert(replay_base.format ~= "rizu-aim-circles-1" or object.kind == "circle", "Incompatible circle-only Aim replay.")
-	end
 	---@type number
 	local end_time = objects[#objects].time
 	for _, object in ipairs(objects) do

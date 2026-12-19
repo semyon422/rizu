@@ -32,6 +32,9 @@ local bit = require("bit")
 ---@field circle_size number
 ---@field approach_rate number
 ---@field overall_difficulty number
+---@field hp_drain_rate number
+---@field breaks {start: number, finish: number}[]
+---@field peppy_stars integer
 ---@field timing_points chart.osu.ControlPoint[]
 ---@field format_version integer
 ---@field slider_multiplier number
@@ -53,6 +56,13 @@ function AimDecoder.decode(osu, chart, layer, visual)
 	data.circle_size = assert(tonumber(difficulty.CircleSize))
 	data.overall_difficulty = assert(tonumber(difficulty.OverallDifficulty))
 	data.approach_rate = tonumber(rawget(difficulty, "ApproachRate")) or data.overall_difficulty
+	local hp = tonumber(difficulty.HPDrainRate)
+	assert(hp and hp >= 0 and hp <= 10, "Aim: invalid HP drain rate.")
+	data.hp_drain_rate = hp
+	data.breaks = osu.rawOsu.Events.breaks
+	if #osu.rawOsu.HitObjects > 0 then
+		data.peppy_stars = require("chart.format.osu.odhp").peppyStars(osu.rawOsu, hp, data.circle_size, data.overall_difficulty)
+	end
 	data.format_version = osu.rawOsu.format_version
 	data.slider_multiplier = assert(tonumber(difficulty.SliderMultiplier))
 	data.slider_tick_rate = assert(tonumber(difficulty.SliderTickRate))
@@ -140,7 +150,8 @@ function AimDecoder.isSupported(chart)
 	if #objects == 0 then
 		return false, "Aim prototype: this chart has no objects."
 	end
-	for _, value in ipairs({chart.data.circle_size, chart.data.approach_rate, chart.data.overall_difficulty}) do
+	local data = chart.data ---@type chart.osu.AimData
+	for _, value in ipairs({data.circle_size, data.approach_rate, data.overall_difficulty, data.hp_drain_rate or 5}) do
 		if type(value) ~= "number" or value ~= value or value < 0 or value > 10 then
 			return false, "Aim prototype: unsupported difficulty settings."
 		end

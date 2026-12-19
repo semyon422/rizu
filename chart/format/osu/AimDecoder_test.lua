@@ -24,7 +24,8 @@ ApproachRate:7
 
 ---@param t testing.T
 function test.positions_settings_and_same_time_objects_survive_refchart(t)
-	local chart = ChartDecoder():decode(header .. "100,192,1000,1,0,0:0:0:0:\n400,100,1000,1,0,0:0:0:0:")[1].chart
+	local source = header:gsub("%[TimingPoints%]", "HPDrainRate:6\n[Events]\n2,1200,3000\n[TimingPoints]")
+	local chart = ChartDecoder():decode(source .. "100,192,1000,1,0,0:0:0:0:\n400,100,1000,1,0,0:0:0:0:")[1].chart
 	local restored = Restorer():restore(RefChart(chart))
 	t:eq(tostring(restored.inputMode), "1osu")
 	t:tdeq(ModeNotes.read(restored, "osu"), ModeNotes.read(chart, "osu"))
@@ -33,6 +34,9 @@ function test.positions_settings_and_same_time_objects_survive_refchart(t)
 	t:eq(ModeNotes.read(restored, "osu").circle_size, 4)
 	t:eq(ModeNotes.read(restored, "osu").approach_rate, 7)
 	t:eq(ModeNotes.read(restored, "osu").overall_difficulty, 6)
+	t:eq(ModeNotes.read(restored, "osu").peppy_stars, 4)
+	t:eq(restored.data.hp_drain_rate, 6)
+	t:tdeq(restored.data.breaks, {{start = 1.2, finish = 3}})
 	t:eq(AimDecoder.isSupported(restored), true)
 end
 

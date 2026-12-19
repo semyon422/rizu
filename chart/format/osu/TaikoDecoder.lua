@@ -29,12 +29,7 @@ function TaikoDecoder.decode(osu, chart, layer, visual)
 	local hp, cs = tonumber(raw.Difficulty.HPDrainRate), tonumber(raw.Difficulty.CircleSize)
 	assert(hp and hp >= 0 and hp <= 10 and cs and cs >= 0 and cs <= 10, "Taiko: invalid HP or CS.")
 	chart.data.hp_drain_rate = hp
-	local objects = raw.HitObjects
-	local drain = math.floor((objects[#objects].time - objects[1].time - raw.Events.break_time) / 1000)
-	local density = drain > 0 and math.min(16, #objects * 8 / drain) or 16
-	local stars = (hp + cs + od + density) / 38 * 5
-	-- Stable uses Math.Round with ties to even.
-	chart.data.peppy_stars = stars % 2 == 0.5 and math.floor(stars) or math.floor(stars + 0.5)
+	chart.data.peppy_stars = require("chart.format.osu.odhp").peppyStars(raw, hp, cs, od)
 	local point_index, beat, kiai = 1, 500, false
 	local previous = -math.huge
 	local action_budget = 0
@@ -69,7 +64,7 @@ function TaikoDecoder.decode(osu, chart, layer, visual)
 			while interval < 60 do interval = interval * 2 end
 			while interval > 120 do interval = interval / 2 end
 			result.tick_interval = interval / 1000
-			local next_object = objects[i + 1]
+			local next_object = raw.HitObjects[i + 1]
 			local endpoint = not next_object or next_object.time > result.end_time * 1000 + 2 * math.floor(interval)
 			local span = (result.end_time - time) * 1000 + (endpoint and math.floor(interval) or 0)
 			result.target = math.max(1, math.ceil(span / interval - 1e-9))

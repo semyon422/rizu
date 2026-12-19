@@ -2,6 +2,7 @@ local AimRenderer = require("rizu_osu.render.AimRenderer")
 local OsuCircleRenderer = require("rizu_osu.osu.OsuCircleRenderer")
 local OsuFollowPointRenderer = require("rizu_osu.osu.OsuFollowPointRenderer")
 local OsuAimSprites = require("rizu_osu.osu.OsuAimSprites")
+local OsuHpBar = require("rizu.skin.hud.elements.OsuHpBar")
 local SkinTextures = require("rizu.skin.SkinTextures")
 local OsuSliderOverlayRenderer = require("rizu_osu.osu.OsuSliderOverlayRenderer")
 local OsuSpriteRenderer = require("rizu_osu.osu.OsuSpriteRenderer")
@@ -27,6 +28,7 @@ function OsuAimRenderer:new(game, skin)
 	AimRenderer.new(self, game)
 	self.skin = skin
 	self.skin_graphics = SkinTextures(game.fs)
+	self.hp_bar = OsuHpBar(nil, self.skin_graphics)
 end
 
 ---@return rizu.api.Gameplay.SkinProperty[]
@@ -47,14 +49,17 @@ function OsuAimRenderer:load()
 	local graphics = self.skin_graphics
 	if graphics.loading then return end
 	if not graphics.loaded or graphics.skin ~= skin then
-		-- The default assets supply the cursor and hit circle numbers a skin omits.
+		-- The default assets supply missing cursor and font sprites.
 		graphics:setFallbackArchive(DEFAULT_ASSETS)
 		graphics:setSkin(skin)
 		local limits = love.graphics.getSystemLimits()
 		local texture_limit = limits.texturesize > 0 and limits.texturesize or 4096
 		graphics:setTextureLimit(texture_limit)
 		graphics:setAtlasLimit(math.min(4096, texture_limit))
-		if not graphics:loadAsync(OsuAimSprites.getAssets(graphics)) then return end
+		local assets = OsuAimSprites.getAssets(graphics)
+		for _, asset in ipairs(self.hp_bar:getAssets()) do assets[#assets + 1] = asset end
+		if not graphics:loadAsync(assets) then return end
+		self.hp_bar:load(self.api)
 		self.sprites = OsuAimSprites.load(graphics)
 	end
 	local rules = self.game.rhythm_engine and self.game.rhythm_engine.rules
@@ -86,6 +91,7 @@ function OsuAimRenderer:draw(width, height, transform)
 	love.graphics.scale(scale)
 	love.graphics.setLineWidth(2)
 
+	self:drawJudgements(rules, time, sprites)
 	local objects = rules.objects
 	local last_visible = 0
 	for i, object in ipairs(objects) do
@@ -128,6 +134,19 @@ function OsuAimRenderer:draw(width, height, transform)
 		end
 	end
 
+	local bar = self.hp_bar
+	if bar.bg and #bar.fill > 0 then
+		bar.time = math.max(0, time)
+		bar.display = rules.health.hp / 200
+		love.graphics.push("all")
+		love.graphics.translate(-ox / scale, -oy / scale)
+		bar:draw()
+		love.graphics.pop()
+	else
+		self:drawHealth(rules, 8 - ox / scale, 8 - oy / scale)
+	end
+	self:drawScore(rules, (width - ox) / scale - 8, 4 - oy / scale, sprites.score_font)
+	self:drawCombo(rules, time, 8 - ox / scale, (height - oy) / scale - 8, sprites.combo_font)
 	-- osu! shrinks the cursor while a button is held.
 	local cursor_scale = self.game.settings:getNumber(Settings.keys.gameplay.osu_cursor_scale)
 		* (rules:isHeld() and 0.9 or 1)
@@ -145,6 +164,7 @@ end
 function OsuAimRenderer:unload()
 	self.slider_graphics:unload()
 	self.prepared_rules = nil
+	self.hp_bar:unload(self.api)
 	self.skin_graphics:unload()
 	self.sprites = nil
 end

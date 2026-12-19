@@ -5,14 +5,14 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@class rizu_osu.Engine : rizu.RulesEngine
 ---@operator call: rizu_osu.Engine
 ---@field rules rizu_osu.CircleRules
----@field stacking boolean? False for legacy diagnostic replay geometry.
----@field tracking boolean? False for checkpoint-only legacy replays.
 local AimEngine = RulesEngine + {}
 
 function AimEngine:createRules()
 	self.checkpoint_sound_index = 0
 	self.result_sound_index = 0
-	return CircleRules(self.chart, self.stacking, self.tracking)
+	local rules = CircleRules(self.chart)
+	self.healthsSource = rules.health
+	return rules
 end
 
 function AimEngine:updateNotes()

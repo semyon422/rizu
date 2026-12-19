@@ -10,6 +10,7 @@ local Sliders = {}
 ---@field tail_time number
 ---@field tracking_broken boolean?
 ---@field intact boolean
+---@field hits integer
 
 ---@param chart chart.Chart
 ---@return {[integer]: rizu_osu.Slider}
@@ -22,7 +23,7 @@ function Sliders.prepare(chart)
 			local path = SliderPath(source.curve_type, source.controls, source.length)
 			local timing = SliderTiming(object.time, path.length, source.spans,
 				chart.data.slider_multiplier, chart.data.slider_tick_rate, chart.data.timing_points, chart.data.format_version)
-			sliders[i] = {path = path, timing = timing, intact = true, tail_time = timing.end_time}
+			sliders[i] = {path = path, timing = timing, hits = 0, intact = true, tail_time = timing.end_time}
 		end
 	end
 	return sliders

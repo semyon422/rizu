@@ -40,6 +40,32 @@ function test.uses_default_digits_and_still_slider_ball_without_skin_overrides(t
 end
 
 ---@param t testing.T
+function test.requests_hud_glyphs_and_judgement_animations(t)
+	local graphics = SkinTextures(FakeFilesystem(), {
+		path = "skins/example",
+		files = {},
+		skin_ini = {Fonts = {
+			ComboPrefix = "fonts/combo", ComboOverlap = "3",
+			ScorePrefix = "fonts/points", ScoreOverlap = "-2",
+		}},
+	})
+	local map = byName(OsuAimSprites.getAssets(graphics))
+	t:eq(map["fonts/combo-0"].fallback, "score-0")
+	t:eq(map["fonts/combo-x"].fallback, "score-x")
+	t:eq(map["fonts/points-0"].fallback, "score-0")
+	t:eq(map["fonts/points-dot"].fallback, "score-dot")
+	t:eq(map["fonts/points-percent"].fallback, "score-percent")
+	for _, name in ipairs({"hit0", "hit50", "hit100", "hit300"}) do
+		t:eq(map[name].animation, true)
+	end
+	local sprites = OsuAimSprites.load(graphics)
+	t:eq(sprites.combo_font.prefix, "fonts/combo")
+	t:eq(sprites.combo_font.overlap, 3)
+	t:eq(sprites.score_font.prefix, "fonts/points")
+	t:eq(sprites.score_font.overlap, -2)
+end
+
+---@param t testing.T
 function test.slider_end_circle_follows_the_skin_version(t)
 	---@param files string[]
 	---@param version string?

@@ -5,7 +5,7 @@ local ReplayBase = require("rizu.gameplay.ReplayBase")
 local CatchReplayBase = ReplayBase + {}
 
 CatchReplayBase.mode = "catch"
-CatchReplayBase.formats = {"rizu-catch-1"}
+CatchReplayBase.current_format = "rizu-catch-1"
 CatchReplayBase.directory = "catch"
 CatchReplayBase.max_event_id = 6
 

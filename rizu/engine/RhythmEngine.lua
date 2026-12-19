@@ -15,6 +15,7 @@ local PauseCounter = require("rizu.engine.PauseCounter")
 ---@field chart chart.Chart
 ---@field chartmeta sea.Chartmeta
 ---@field chartdiff sea.Chartdiff|rizu.gameplay.Gameplay.Bounds
+---@field healthsSource rizu.IHealthsSource?
 ---@field score_engine rizu.ScoreEngine?
 ---@field mode string
 ---@field marks_paused_input boolean Inputs received while paused are recorded on column 2.

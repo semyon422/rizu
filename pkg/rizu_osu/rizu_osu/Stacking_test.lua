@@ -18,7 +18,7 @@ local function chart()
 end
 
 ---@param t testing.T
-function test.circle_stack_preserves_source_and_legacy_geometry(t)
+function test.circle_stack_preserves_source(t)
 	local aim = chart()
 	local original = table_util.deepcopy(aim)
 	local rules = CircleRules(TestChart.create(aim, "osu"))
@@ -26,8 +26,6 @@ function test.circle_stack_preserves_source_and_legacy_geometry(t)
 	t:eq(rules.objects[1].stack_height, 2)
 	t:aeq(rules.objects[1].x, 93.6, 1e-9)
 	t:eq(rules.objects[3].x, 100)
-	local legacy = CircleRules(TestChart.create(aim, "osu"), false)
-	t:eq(legacy.objects[1].x, 100)
 	for _, frame in ipairs(CircleRules.autoplay(TestChart.create(aim, "osu"))) do rules:receive(frame.event, frame.time) end
 	rules:update(5)
 	t:eq(rules.hits, 3)

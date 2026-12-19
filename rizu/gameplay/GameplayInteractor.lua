@@ -387,8 +387,10 @@ end
 ---@return boolean
 function GameplayInteractor:isFailed()
 	local session = self.gameplay_session
-	local score_engine = session and session.play_type == "manual" and session.rhythm_engine.score_engine
-	return score_engine and assert(score_engine.healthsSource):isFailed() or false
+	if not session or session.play_type ~= "manual" then return false end
+	local engine = session.rhythm_engine
+	local source = engine.score_engine and assert(engine.score_engine.healthsSource) or engine.healthsSource
+	return source and source:isFailed() or false
 end
 
 ---@return boolean

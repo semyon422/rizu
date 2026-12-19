@@ -54,7 +54,7 @@ function test.paused_state_does_not_hit_or_press_again_on_resume(t)
 end
 
 ---@param rate number
----@return rizu.RhythmEngine
+---@return rizu_osu.Engine
 ---@return rizu.GameplaySession
 ---@param aim table?
 local function session(rate, aim)
@@ -158,6 +158,7 @@ function test.slider_autoplay_manual_and_binary_replay_match(t)
 			replay:setPlayType("replay")
 			replay:setReplayFrames(frames)
 			for time = step, 10 + step, step do replay:update(time) end
+			t:aeq(engine.rules.health.hp, re.rules.health.hp, 1e-8)
 			t:tdeq(engine.rules.events, re.rules.events)
 			t:tdeq(engine.rules.checkpoint_events, re.rules.checkpoint_events)
 		end
@@ -165,8 +166,8 @@ function test.slider_autoplay_manual_and_binary_replay_match(t)
 end
 
 ---@param t testing.T
-function test.slider_can_recover_checkpoints_but_not_full_object_hit(t)
-	local rules = CircleRules(TestChart.create(sliderChart(), "osu"), nil, false)
+function test.slider_recovers_for_partial_credit(t)
+	local rules = CircleRules(TestChart.create(sliderChart(), "osu"))
 	rules:receive(VirtualInputEvent(1, true, 1, {100, 100}), 1)
 	rules:receive(VirtualInputEvent(1, false, 1), 1.4)
 	rules:update(1.6)
@@ -175,9 +176,11 @@ function test.slider_can_recover_checkpoints_but_not_full_object_hit(t)
 	rules:receive(VirtualInputEvent(0, nil, 1, {400, 100}), 2.5)
 	rules:receive(VirtualInputEvent(0, nil, 1, {300, 100}), 3)
 	rules:receive(VirtualInputEvent(0, nil, 1, {200, 100}), 3.5)
-	rules:receive(VirtualInputEvent(0, nil, 1, {100, 100}), 4)
+	rules:receive(VirtualInputEvent(0, nil, 1, {100, 100}), 3.95)
 	rules:update(4.1)
-	t:eq(rules.misses, 1)
+	t:eq(rules.events[1].value, 100)
+	t:eq(rules.combo, 5)
+	t:eq(rules.score, 236)
 	t:eq(rules.checkpoint_hits, 5)
 end
 
@@ -210,6 +213,7 @@ function test.slider_pause_release_round_trip(t)
 	t:tdeq(engine.rules.events, re.rules.events)
 	t:tdeq(engine.rules.checkpoint_events, re.rules.checkpoint_events)
 	t:eq(re.rules.checkpoint_hits, 0)
+	t:eq(re.rules.events[1].value, 50)
 end
 
 ---@return table
@@ -236,6 +240,7 @@ function test.spinner_autoplay_and_manual_binary_replay(t)
 			replay:setPlayType("replay")
 			replay:setReplayFrames(frames)
 			for time = step, 10 + step, step do replay:update(time) end
+			t:aeq(engine.rules.health.hp, re.rules.health.hp, 1e-8)
 			t:tdeq(engine.rules.events, re.rules.events)
 			t:eq(engine.rules.spinners[1].angle_sum, re.rules.spinners[1].angle_sum)
 		end
@@ -306,21 +311,18 @@ function test.tracking_detects_short_release_and_motion_between_ticks(t)
 	local aim = sliderChart()
 	for _, motion in ipairs({false, true}) do
 		local rules = CircleRules(TestChart.create(aim, "osu"))
-		local old = CircleRules(TestChart.create(aim, "osu"), nil, false)
 		for _, frame in ipairs(CircleRules.autoplay(TestChart.create(aim, "osu"))) do
 			if frame.time > 1.25 and not rules.sliders[1].tracking_broken then
 				local bad = motion and VirtualInputEvent(0, nil, 1, {500, 300}) or VirtualInputEvent(1, false, 1)
 				local good = motion and VirtualInputEvent(0, nil, 1, {150, 100}) or VirtualInputEvent(1, true, 1)
-				rules:receive(bad, 1.25001); old:receive(bad, 1.25001)
-				rules:receive(good, 1.25002); old:receive(good, 1.25002)
+				rules:receive(bad, 1.25001)
+				rules:receive(good, 1.25002)
 			end
 			rules:receive(frame.event, frame.time)
-			old:receive(frame.event, frame.time)
 		end
-		rules:update(10); old:update(10)
+		rules:update(10)
 		t:eq(rules.tracking_breaks, 1)
-		t:eq(rules.states[1], "miss")
-		t:eq(old.states[1], "hit")
+		t:eq(rules.events[1].value, 300)
 	end
 end
 
@@ -328,19 +330,15 @@ end
 function test.tail_release_after_early_checkpoint_is_accepted(t)
 	local aim = sliderChart()
 	local rules = CircleRules(TestChart.create(aim, "osu"))
-	local old = CircleRules(TestChart.create(aim, "osu"), nil, false)
 	for _, frame in ipairs(CircleRules.autoplay(TestChart.create(aim, "osu"))) do
 		if frame.time <= 3.97 then
 			rules:receive(frame.event, frame.time)
-			old:receive(frame.event, frame.time)
 		end
 	end
 	rules:receive(VirtualInputEvent(1, false, 1), 3.97)
-	old:receive(VirtualInputEvent(1, false, 1), 3.97)
-	rules:update(4.1); old:update(4.1)
+	rules:update(4.1)
 	t:aeq(rules.sliders[1].tail_time, 3.964, 1e-9)
 	t:eq(rules.states[1], "hit")
-	t:eq(old.states[1], "miss")
 end
 
 ---@param t testing.T
@@ -377,7 +375,106 @@ function test.tracking_break_and_early_tail_replay_across_frame_rates(t)
 		t:tdeq(engine.rules.events, re.rules.events)
 		t:tdeq(engine.rules.checkpoint_events, re.rules.checkpoint_events)
 		t:eq(engine.rules.tracking_breaks, 1)
+		t:eq(engine.rules.score, re.rules.score)
 	end
+end
+
+---@param t testing.T
+function test.od_windows_and_early_misses(t)
+	for _, case in ipairs({
+		{0, 79, 300}, {0, 80, 100}, {0, 140, 50}, {0, 200, 0},
+		{5, -50, 100}, {5, -100, 50}, {5, -150, 0}, {5, -399, 0},
+		{8.25, 29, 300}, {8.25, 30, 100}, {10, 20, 100}, {10, 60, 50}, {10, 100, 0},
+	}) do
+		local aim = chart()
+		aim.overall_difficulty = case[1]
+		local rules = CircleRules(TestChart.create(aim, "osu"))
+		local index = rules:receive(VirtualInputEvent(1, true, 1, {100, 100}), 1 + case[2] / 1000)
+		t:eq(rules.events[1].value, case[3])
+		t:eq(index ~= nil, case[3] > 0)
+	end
+	local rules = CircleRules(TestChart.create(chart(), "osu"))
+	rules:receive(VirtualInputEvent(1, true, 1, {100, 100}), 0.6)
+	t:eq(#rules.events, 0)
+end
+
+---@param t testing.T
+function test.score_combo_and_accuracy(t)
+	local aim = chart()
+	aim.peppy_stars = 4
+	local rules = CircleRules(TestChart.create(aim, "osu"))
+	rules:receive(VirtualInputEvent(1, true, 1, {100, 100}), 1)
+	rules:receive(VirtualInputEvent(2, true, 1, {300, 100}), 1.05)
+	rules:receive(VirtualInputEvent(3, true, 1, {200, 200}), 2.1)
+	t:eq(rules.score, 458)
+	t:eq(rules.accuracy, 0.5)
+	t:eq(rules.max_combo, 3)
+	t:eq(rules.counts[50], 1)
+	t:eq(rules.combo_time, 2.1)
+	rules:updateCombo(false, 2.2)
+	rules:updateCombo(false, 2.3)
+	t:eq(rules.previous_combo, 3)
+	t:eq(rules.combo_time, 2.2)
+end
+
+---@param t testing.T
+function test.hp_drain_breaks_and_misses(t)
+	local aim = chart()
+	aim.hp_drain_rate = 10
+	local last = aim.objects[3] ---@type chart.osu.AimObject
+	last.time = 10
+	aim.breaks = {{start = 2, finish = 8}}
+	local rules = CircleRules(TestChart.create(aim, "osu"))
+	local health = rules.health
+	rules:update(-1)
+	t:eq(health.hp, 200)
+	rules:update(1)
+	t:aeq(health.hp, 200 - 1.2 * health.drain, 1e-9)
+	local hp = health.hp
+	rules:update(9)
+	t:aeq(health.hp, hp - 80, 1e-9)
+	rules:update(20)
+	t:aeq(health.hp, hp - 120, 1e-9)
+end
+
+---@param t testing.T
+function test.hp_recovery_combo_bonus_and_failure(t)
+	local engine = session(1)
+	local rules = engine.rules
+	local health = rules.health
+	health.hp = 100
+	rules:judge(1, 1, 100)
+	rules:judge(2, 1, 300)
+	rules:judge(3, 2, 300)
+	t:aeq(health.hp, 100 + 14.2 * health.normal + 10 * health.combo, 1e-9)
+	t:eq(assert(engine.healthsSource):isFailed(), false)
+	engine = session(1)
+	health = engine.rules.health
+	health.hp = 20
+	engine.rules:update(10)
+	t:eq(health.hp, 0)
+	health:increase(4)
+	t:eq(health.hp, 0)
+	t:eq(assert(engine.healthsSource):isFailed(), true)
+end
+
+---@param t testing.T
+function test.slider_parts_and_spinner_turns_restore_hp(t)
+	local rules = CircleRules(TestChart.create(sliderChart(), "osu"))
+	rules:update(1)
+	local health = rules.health
+	health.hp = 100
+	rules:receive(VirtualInputEvent(1, true, 1, {100, 100}), 1)
+	t:aeq(health.hp, 100 + 4 * health.normal, 1e-9)
+	rules:update(1.51)
+	t:aeq(health.hp, 100 + 4 * health.normal - 0.51 * health.drain - 15, 1e-9)
+
+	rules = CircleRules(TestChart.create(spinnerChart(), "osu"))
+	rules:receive(VirtualInputEvent(1, true, 1, {356, 192}), 1)
+	health = rules.health
+	health.hp = 100
+	rules:receive(VirtualInputEvent(0, nil, 1, {156, 192}), 1.1)
+	t:aeq(health.hp, 100 - 0.1 * health.drain + 1.7 * health.normal, 1e-9)
 end
 
 return test

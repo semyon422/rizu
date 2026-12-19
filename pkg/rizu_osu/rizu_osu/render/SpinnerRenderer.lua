@@ -7,7 +7,7 @@ local SpinnerRenderer = {}
 ---@param time number
 function SpinnerRenderer.draw(spinner, time)
 	local x, y = Spinner.center_x, Spinner.center_y
-	local progress = math.min(1, spinner:getTurns() / spinner.required_turns)
+	local progress = spinner.required_turns == 0 and 1 or math.min(1, spinner:getTurns() / spinner.required_turns)
 	love.graphics.setColor(0.12, 0.2, 0.3, 0.5)
 	love.graphics.circle("fill", x, y, 150)
 	love.graphics.setColor(0.8, 0.9, 1)

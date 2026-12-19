@@ -179,16 +179,18 @@ end
 ---Gauges count 0..1 or 0..100, so this divides by the maximum.
 ---@return number? health 0..1
 function Gameplay:getHealths()
-	local score_engine = self.game.gameplayInteractor.rhythm_engine.score_engine
-	local source = score_engine and score_engine.healthsSource
+	local engine = self.game.gameplayInteractor.rhythm_engine
+	if not engine then return end
+	local source = (engine.score_engine or engine).healthsSource
 	if source then return math.max(0, math.min(1, source:getHealths() / source:getMaxHealths())) end
 end
 
 ---@return boolean? failed The gauge is dead. nil without a gauge.
 ---@return boolean? passed The play counts as a clear if it ended now. nil without a gauge.
 function Gameplay:getGaugeStatus()
-	local score_engine = self.game.gameplayInteractor.rhythm_engine.score_engine
-	local source = score_engine and score_engine.healthsSource
+	local engine = self.game.gameplayInteractor.rhythm_engine
+	if not engine then return end
+	local source = (engine.score_engine or engine).healthsSource
 	if source then return source:isFailed(), source:isPassed() end
 end
 

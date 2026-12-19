@@ -4,10 +4,18 @@ local SliderRenderer = require("rizu_osu.render.SliderRenderer")
 local SliderOverlayRenderer = require("rizu_osu.render.SliderOverlayRenderer")
 local SpinnerRenderer = require("rizu_osu.render.SpinnerRenderer")
 local SliderGraphics = require("rizu_osu.render.SliderGraphics")
+local OsuSpriteRenderer = require("rizu_osu.osu.OsuSpriteRenderer")
 
 ---@class rizu_osu.render.AimRenderer : rizu.gameplay.views.PlayfieldRenderer
 ---@operator call: rizu_osu.render.AimRenderer
 local AimRenderer = PlayfieldRenderer + {}
+
+local judgement_colors = {
+	[0] = {1, 0.42, 0.48},
+	[50] = {1, 0.76, 0.4},
+	[100] = {0.64, 0.91, 0.51},
+	[300] = {0.56, 0.88, 1},
+}
 
 ---@param game rizu.game.GameController
 function AimRenderer:new(game)
@@ -68,6 +76,7 @@ function AimRenderer:draw(width, height, transform)
 	love.graphics.translate(ox, oy)
 	love.graphics.scale(scale)
 	love.graphics.setLineWidth(2)
+	self:drawJudgements(rules, time)
 	local objects = rules.objects
 	local last_visible = 0
 	for i, object in ipairs(objects) do
@@ -93,10 +102,112 @@ function AimRenderer:draw(width, height, transform)
 			CircleRenderer.draw(object, rules.radius, time, rules.preempt)
 		end
 	end
+	self:drawHealth(rules, 8 - ox / scale, 8 - oy / scale)
+	self:drawScore(rules, (width - ox) / scale - 8, 4 - oy / scale)
+	self:drawCombo(rules, time, 8 - ox / scale, (height - oy) / scale - 8)
 	love.graphics.setColor(1, 0.85, 0.2)
 	love.graphics.circle("line", rules.x, rules.y, 9)
 	love.graphics.circle("fill", rules.x, rules.y, 3)
 	love.graphics.pop()
+end
+
+---@param rules rizu_osu.CircleRules
+---@param x number
+---@param y number
+function AimRenderer:drawHealth(rules, x, y)
+	local fraction = rules.health.hp / 200
+	love.graphics.setColor(0, 0, 0, 0.75)
+	love.graphics.rectangle("fill", x, y, 204, 10)
+	if fraction < 0.25 then
+		love.graphics.setColor(1, 0.25, 0.3)
+	else
+		love.graphics.setColor(0.35, 1, 0.7)
+	end
+	love.graphics.rectangle("fill", x + 2, y + 2, 200 * fraction, 6)
+	love.graphics.setColor(1, 1, 1)
+end
+
+---@param rules rizu_osu.CircleRules
+---@param right number
+---@param top number
+---@param font rizu.skin.BitmapFont?
+function AimRenderer:drawScore(rules, right, top, font)
+	local score = ("%08d"):format(rules.score)
+	local accuracy = ("%05.2f%%"):format(rules.accuracy * 100)
+	if font and font:getImage("5") and font:getImage("dot") and font:getImage("percent") then
+		local height = font:draw(score, 0.6, top, right)
+		font:draw(accuracy, 0.36, top + height + 3, right)
+		return
+	end
+
+	love.graphics.setColor(1, 1, 1)
+	local text_font = love.graphics.getFont()
+	love.graphics.print(score, right - text_font:getWidth(score) * 1.5, top, 0, 1.5, 1.5)
+	love.graphics.print(accuracy, right - text_font:getWidth(accuracy), top + text_font:getHeight() * 1.5 + 3)
+end
+
+---@param rules rizu_osu.CircleRules
+---@param time number
+---@param x number
+---@param bottom number
+---@param font rizu.skin.BitmapFont?
+function AimRenderer:drawCombo(rules, time, x, bottom, font)
+	if not rules.combo_time then return end
+	local age = math.max(0, time - rules.combo_time)
+	local combo = rules.combo
+	local alpha = 1
+	if combo == 0 then
+		alpha = math.max(0, 1 - age / 0.12)
+		combo = math.ceil((rules.previous_combo or 0) * alpha)
+	end
+	if combo == 0 then return end
+
+	local text = ("%dx"):format(combo)
+	if font and (not font:getImage("5") or not font:getImage("x")) then font = nil end
+	local pulse = rules.combo > 0 and math.max(0, 1 - age / 0.3) or 0
+	local scale = 1 + pulse ^ 2 * 0.2
+	if font then
+		local width, height = font:measure(text)
+		if pulse > 0 then
+			local echo_scale = 1 + 0.45 * pulse
+			font:draw(text, echo_scale, bottom - height * echo_scale, x + width * echo_scale, {1, 1, 1, 0.35 * pulse})
+		end
+		font:draw(text, scale, bottom - height * scale, x + width * scale, {1, 1, 1, alpha})
+	else
+		scale = scale * 1.6
+		love.graphics.setColor(1, 1, 1, alpha)
+		love.graphics.print(text, x, bottom - love.graphics.getFont():getHeight() * scale, 0, scale, scale)
+	end
+end
+
+---@param rules rizu_osu.CircleRules
+---@param time number
+---@param sprites rizu_osu.osu.OsuAimSprites?
+function AimRenderer:drawJudgements(rules, time, sprites)
+	for i = #rules.events, 1, -1 do
+		local event = rules.events[i]
+		local age = time - event.time
+		if age >= 0.5 then break end
+		if age >= 0 then
+			local object = rules.objects[event.index]
+			local x, y = object.x, object.y
+			local slider = rules.sliders[event.index]
+			if slider then x, y = slider.path:position(slider.timing:progress(slider.timing.end_time)) end
+			y = y + rules.radius + 10
+			local alpha = math.min(1, (0.5 - age) / 0.2)
+			local frames = sprites and sprites.judgements[event.value]
+			if sprites and frames and #frames > 0 then
+				local framerate = sprites.animation_framerate or #frames / 0.5
+				local frame = frames[math.min(#frames, math.floor(age * framerate) + 1)]
+				OsuSpriteRenderer.draw(frame, x, y, OsuSpriteRenderer.getWidth(frame) * 0.75, alpha)
+			else
+				local color = judgement_colors[event.value]
+				love.graphics.setColor(color[1], color[2], color[3], alpha)
+				love.graphics.printf(event.hit and tostring(event.value) or "MISS",
+					x - 40, y - love.graphics.getFont():getHeight() / 2, 80, "center")
+			end
+		end
+	end
 end
 
 return AimRenderer

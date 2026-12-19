@@ -5,7 +5,7 @@ local ReplayBase = require("rizu.gameplay.ReplayBase")
 local SdvxReplayBase = ReplayBase + {}
 
 SdvxReplayBase.mode = "sdvx"
-SdvxReplayBase.formats = {"rizu-sdvx-1"}
+SdvxReplayBase.current_format = "rizu-sdvx-1"
 SdvxReplayBase.directory = "sdvx"
 SdvxReplayBase.max_event_id = 12
 

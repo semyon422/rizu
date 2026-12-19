@@ -25,16 +25,11 @@ function test.local_replay_round_trip_without_score_or_hits(t)
 	local path = store:save(session)
 	t:eq(path, "userdata/replays/aim/" .. hash .. "_1.json")
 	local replay, frames = store:load(hash, 1)
-	t:eq(replay.format, "rizu-aim-tracking-1")
+	t:eq(replay.format, "rizu-aim-score-1")
 	t:eq(replay.rate, 1.5)
 	t:tdeq(frames, recorder:getFrames())
 	local old = assert(json.decode(assert(fs:read(path))))
 	old.format = "rizu-aim-circles-1"
-	fs:write(path, assert(json.encode(old)))
-	local legacy, legacy_frames = store:load(hash, 1)
-	t:eq(legacy.format, "rizu-aim-circles-1")
-	t:tdeq(legacy_frames, frames)
-	old.format = "unknown-version"
 	fs:write(path, assert(json.encode(old)))
 	t:has_error(function() store:load(hash, 1) end)
 	session.play_type = "replay"

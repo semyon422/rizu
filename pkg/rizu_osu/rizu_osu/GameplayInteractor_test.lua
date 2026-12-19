@@ -38,10 +38,9 @@ function test.local_replay_base_replaces_the_selection_without_touching_it(t)
 	-- The worker thread receives plain data and rebuilds the same base from it.
 	local data = {}
 	base:exportReplayBase(data)
-	data.format = "rizu-aim-sliders-1"
 	local rebuilt = Aim:createReplayBase(data) --[[@as rizu_osu.ReplayBase]]
 	t:eq(rebuilt.rate, 1.5)
-	t:eq(rebuilt:hasStacking(), false)
+	t:eq(rebuilt.format, base.format)
 end
 
 return test

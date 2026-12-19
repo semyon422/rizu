@@ -2,6 +2,7 @@ local Objects = require("chart.format.osu.Objects")
 local class = require("class")
 local AimDecoder = require("chart.format.osu.AimDecoder")
 local Stacking = require("rizu_osu.Stacking")
+local Health = require("rizu_osu.Health")
 local Spinner = require("rizu_osu.Spinner")
 local Tracking = require("rizu_osu.Tracking")
 local Sliders = require("rizu_osu.Sliders")
@@ -12,6 +13,9 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@field time number
 ---@field hit boolean
 ---@field delta number
+
+---@class rizu_osu.ObjectJudgement: rizu_osu.Judgement
+---@field value integer
 
 ---@class rizu_osu.CheckpointJudgement: rizu_osu.Judgement
 ---@field sounds {[1]: string, [2]: number}[]
@@ -32,11 +36,14 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@class rizu_osu.CircleRules
 ---@operator call: rizu_osu.CircleRules
 ---@field chart chart.Chart
+---@field objects chart.osu.AimObject[]
 ---@field states ("hit"|"miss")[]
 ---@field heads ("hit"|"miss")[]
 ---@field head_times number[] When each head was resolved.
----@field events rizu_osu.Judgement[]
+---@field events rizu_osu.ObjectJudgement[]
 ---@field checkpoint_events rizu_osu.CheckpointJudgement[]
+---@field combo_time number? Chart time of the last combo change.
+---@field previous_combo integer?
 ---@field buttons {[integer]: boolean}
 ---@field scheduled rizu_osu.ScheduledEvent[]
 ---@field spinners {[integer]: rizu_osu.Spinner}
@@ -44,9 +51,7 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 local CircleRules = class()
 
 ---@param chart chart.Chart
----@param stacking boolean? False for pre-stacking replays.
----@param tracking boolean? False for checkpoint-only diagnostic replays.
-function CircleRules:new(chart, stacking, tracking)
+function CircleRules:new(chart)
 	assert(AimDecoder.isSupported(chart))
 	local data = chart.data ---@type chart.osu.AimData
 	self.chart = chart
@@ -54,7 +59,15 @@ function CircleRules:new(chart, stacking, tracking)
 	self.radius = 54.4 - 4.48 * data.circle_size
 	local ar = data.approach_rate
 	self.preempt = ar < 5 and 1.8 - 0.12 * ar or 1.2 - 0.15 * (ar - 5)
-	self.window = (200 - 10 * data.overall_difficulty) / 1000
+	local od = data.overall_difficulty
+	self.window300 = math.floor(80 - 6 * od)
+	self.window100 = math.floor(140 - 8 * od)
+	self.window50 = math.floor(200 - 10 * od)
+	self.window = self.window50 / 1000
+	self.multiplier = data.peppy_stars or 1
+	self.score, self.combo, self.max_combo = 0, 0, 0
+	self.accuracy, self.total_value = 1, 0
+	self.counts = {[300] = 0, [100] = 0, [50] = 0, [0] = 0}
 	self.states, self.heads, self.head_times = {}, {}, {}
 	self.events, self.checkpoint_events = {}, {}
 	self.buttons = {}
@@ -62,12 +75,10 @@ function CircleRules:new(chart, stacking, tracking)
 	self.next_index = 1
 	self.hits, self.misses = 0, 0
 	self.checkpoint_hits, self.checkpoint_misses = 0, 0
-	self.tracking_enabled = tracking ~= false
 	self.tracking_breaks = 0
 	self.spinners = {}
 	self.sliders = Sliders.prepare(chart)
-	self.stacking_enabled = stacking ~= false and chart.data.stack_leniency ~= nil
-	if self.stacking_enabled then
+	if chart.data.stack_leniency ~= nil then
 		chart = Stacking.apply(chart, self.sliders, self.preempt, self.radius)
 		self.chart = chart
 		self.objects = Objects.get(chart, "osu")
@@ -77,23 +88,21 @@ function CircleRules:new(chart, stacking, tracking)
 		---@cast object chart.osu.AimObject
 		local deadline = object.time + self.window
 		if object.kind == "spinner" then
-			self.spinners[i] = Spinner(object, chart.data.overall_difficulty)
+			self.spinners[i] = Spinner(object, od)
 			self.scheduled[#self.scheduled + 1] = {index = i, time = assert(object.end_time), priority = 3, spinner = true}
 		else
 			self.scheduled[#self.scheduled + 1] = {index = i, time = deadline, priority = 1}
 		end
 		local slider = self.sliders[i]
 		if slider then
-			slider.tail_time = self.tracking_enabled and Tracking.tailTime(slider.timing) or slider.timing.end_time
-			if self.tracking_enabled then
-				local count = math.ceil((slider.tail_time - object.time) / Tracking.step)
-				assert(count + #self.scheduled < 250000, "Aim prototype: slider tracking budget exceeded.")
-				for tick = 0, count - 1 do
-					self.scheduled[#self.scheduled + 1] = {index = i, time = object.time + tick * Tracking.step, priority = 1.5, tracking = true}
-				end
+			slider.tail_time = Tracking.tailTime(slider.timing)
+			local count = math.ceil((slider.tail_time - object.time) / Tracking.step)
+			assert(count + #self.scheduled < 250000, "Aim prototype: slider tracking budget exceeded.")
+			for tick = 0, count - 1 do
+				self.scheduled[#self.scheduled + 1] = {index = i, time = object.time + tick * Tracking.step, priority = 1.5, tracking = true}
 			end
 			for j, checkpoint in ipairs(slider.timing.checkpoints) do
-				if checkpoint.kind == "tail" and self.tracking_enabled then
+				if checkpoint.kind == "tail" then
 					checkpoint.time = slider.tail_time
 					checkpoint.progress = slider.timing:progress(slider.tail_time)
 				end
@@ -109,15 +118,48 @@ function CircleRules:new(chart, stacking, tracking)
 		if a.priority ~= b.priority then return a.priority < b.priority end
 		return a.index < b.index
 	end)
+	self.health = Health(self)
 	self:advanceHead()
+end
+
+---@param hit boolean
+---@param time number
+function CircleRules:updateCombo(hit, time)
+	local combo = hit and self.combo + 1 or 0
+	if combo ~= self.combo then
+		self.previous_combo, self.combo_time = self.combo, time
+	end
+	self.combo = combo
+	self.max_combo = math.max(self.max_combo, self.combo)
+end
+
+---@param slider rizu_osu.Slider
+---@param hit boolean
+---@param kind "head"|"tick"|"repeat"|"tail"
+---@param time number
+function CircleRules:sliderPart(slider, hit, kind, time)
+	self.health:sliderPart(hit, kind)
+	slider.intact = slider.intact and hit
+	if hit then
+		slider.hits = slider.hits + 1
+		self.score = self.score + (kind == "tick" and 10 or 30)
+	end
+	if hit or kind ~= "tail" then self:updateCombo(hit, time) end
 end
 
 ---@param index integer
 ---@param time number
----@param hit boolean
-function CircleRules:judge(index, time, hit)
+---@param value integer
+function CircleRules:judge(index, time, value)
+	local hit = value > 0
+	self.health:judge(index, value)
 	self.states[index] = hit and "hit" or "miss"
-	self.events[#self.events + 1] = {index = index, time = time, hit = hit, delta = time - self.objects[index].time}
+	self.events[#self.events + 1] = {index = index, time = time, hit = hit, value = value, delta = time - self.objects[index].time}
+	self.score = self.score + value + math.max(0, self.combo - 1) * (value / 25) * self.multiplier
+	if not self.sliders[index] or not hit then self:updateCombo(hit, time) end
+	self.counts[value] = self.counts[value] + 1
+	self.total_value = self.total_value + value
+	self.accuracy = self.total_value / (300 * #self.events)
 	if hit then self.hits = self.hits + 1 else self.misses = self.misses + 1 end
 end
 
@@ -127,15 +169,16 @@ end
 
 ---@param index integer
 ---@param time number
----@param hit boolean
-function CircleRules:judgeHead(index, time, hit)
+---@param value integer
+function CircleRules:judgeHead(index, time, value)
+	local hit = value > 0
 	self.heads[index] = hit and "hit" or "miss"
 	self.head_times[index] = time
 	local slider = self.sliders[index]
 	if slider then
-		slider.intact = slider.intact and hit
+		self:sliderPart(slider, hit, "head", time)
 	else
-		self:judge(index, time, hit)
+		self:judge(index, time, value)
 	end
 	self:advanceHead()
 end
@@ -177,18 +220,19 @@ function CircleRules:update(time)
 		local scheduled = self.scheduled[self.schedule_index]
 		if scheduled.time >= time then break end
 		self.schedule_index = self.schedule_index + 1
+		self.health:update(scheduled.time)
 		local i = scheduled.index
 		local slider = self.sliders[i]
 		local checkpoint = scheduled.checkpoint
 		if scheduled.spinner then
 			local spinner = self.spinners[i]
-			self:judge(i, scheduled.time, spinner:getTurns() >= spinner.required_turns)
+			self:judge(i, scheduled.time, spinner:grade())
 		elseif scheduled.tracking then
 			self:checkTracking(i, scheduled.time)
 		elseif checkpoint then
 			local x, y = slider.path:position(checkpoint.progress)
 			local hit = self:isHeld() and self:inside(x, y, self.radius * 2.4)
-			slider.intact = slider.intact and hit
+			self:sliderPart(slider, hit, checkpoint.kind, scheduled.time)
 			self.checkpoint_events[#self.checkpoint_events + 1] = {
 				index = i, time = scheduled.time, hit = hit, delta = 0,
 				kind = checkpoint.kind, x = x, y = y, sounds = assert(scheduled.sounds),
@@ -196,11 +240,21 @@ function CircleRules:update(time)
 			if hit then self.checkpoint_hits = self.checkpoint_hits + 1
 			else self.checkpoint_misses = self.checkpoint_misses + 1 end
 		elseif scheduled.finish then
-			self:judge(i, scheduled.time, slider.intact)
+			local total = 1 + #slider.timing.checkpoints
+			local value = 0
+			if slider.hits == total then
+				value = 300
+			elseif slider.hits * 2 >= total then
+				value = 100
+			elseif slider.hits > 0 then
+				value = 50
+			end
+			self:judge(i, scheduled.time, value)
 		elseif not self.heads[i] then
-			self:judgeHead(i, scheduled.time, false)
+			self:judgeHead(i, scheduled.time, 0)
 		end
 	end
+	self.health:update(time)
 end
 
 ---@param event rizu.VirtualInputEvent
@@ -217,10 +271,15 @@ function CircleRules:receive(event, time, paused)
 	for i, spinner in pairs(self.spinners) do
 		if not self.states[i] then
 			if not held_before then spinner:resetSample() end
-			spinner:receive(time, self.x, self.y, held, not not (paused or event.column == 2))
+			local before = spinner.half_turns
+			local points = spinner:receive(time, self.x, self.y, held, not not (paused or event.column == 2))
+			self.score = self.score + points
+			if spinner.half_turns > before then
+				self.health:increase(points == 1100 and 2 or 1.7)
+			end
 		end
 	end
-	if self.tracking_enabled and not paused and event.column ~= 2 then
+	if not paused and event.column ~= 2 then
 		for i in pairs(self.sliders) do self:checkTracking(i, time) end
 	end
 	if event.value == nil then return end
@@ -228,10 +287,22 @@ function CircleRules:receive(event, time, paused)
 	-- Note lock concerns heads, not already-started slider bodies.
 	local i = self.next_index
 	local object = self.objects[i]
-	if not object or time < object.time - self.preempt or math.abs(time - object.time) > self.window then return end
+	if not object or time < object.time - self.preempt then return end
 	if not self:inside(object.x, object.y, self.radius) then return end
-	self:judgeHead(i, time, true)
-	return i
+	local delta = math.abs(time - object.time)
+	local value = 300
+	-- Remove floating-point noise at exact millisecond boundaries.
+	local ms = math.floor(delta * 1000 + 1e-7)
+	if ms >= 400 then return end
+	if ms >= self.window50 then
+		value = 0
+	elseif ms >= self.window100 then
+		value = 50
+	elseif ms >= self.window300 then
+		value = 100
+	end
+	self:judgeHead(i, time, value)
+	if value > 0 then return i end
 end
 
 ---@param chart chart.Chart

@@ -7,12 +7,9 @@ local class = require("class")
 ---@field mode string
 ---@field rate number
 ---@field rate_type sea.RateType
----@field format string Version of the recorded frames, one of `formats`.
+---@field format string
+---@field current_format string
 local ReplayBase = class()
-
----Every version that can still be played, the current one last.
----@type string[]
-ReplayBase.formats = {}
 
 ---Local replays are saved to userdata/replays/<directory>.
 ---@type string
@@ -24,7 +21,7 @@ ReplayBase.max_event_id = 4
 function ReplayBase:new()
 	self.rate = 1
 	self.rate_type = "linear"
-	self.format = self.formats[#self.formats]
+	self.format = self.current_format
 end
 
 ---Plain data for the chart worker thread; named like the sea.ReplayBase method.
@@ -39,11 +36,7 @@ end
 ---@return true?
 ---@return string?
 function ReplayBase:validate()
-	local known = false
-	for _, format in ipairs(self.formats) do
-		known = known or format == self.format
-	end
-	if not known then
+	if not self.format or self.format ~= self.current_format then
 		return nil, "Incompatible replay format."
 	end
 	if type(self.rate) ~= "number" or not (self.rate >= 0.25 and self.rate <= 4) then
