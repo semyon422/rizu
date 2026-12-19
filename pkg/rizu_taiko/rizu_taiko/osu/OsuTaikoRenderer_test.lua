@@ -33,4 +33,39 @@ function test.uses_stable_taiko_gamefield_sprite_ratio(t)
 	t:aeq(renderer:getStretchedSpriteScale(640, 1024), 0.625, 1e-9)
 end
 
+---@param t testing.T
+function test.timing_points_set_each_notes_approach_after_worker_restore(t)
+	local GameplayChart = require("rizu.gameplay.GameplayChart")
+	local SnapshotRestorer = require("chart.refchart.SnapshotRestorer")
+	local Rules = require("rizu_taiko.Rules")
+	local data = [[osu file format v14
+[General]
+Mode:1
+[Difficulty]
+CircleSize:5
+OverallDifficulty:5
+[TimingPoints]
+0,500,4,1,0,100,1,0
+2000,250,4,1,0,100,1,0
+2000,-50,4,1,0,100,0,0
+2500,1000,4,1,0,100,1,0
+[HitObjects]
+256,192,1000,1,0,0:0:0:0:
+256,192,2000,1,0,0:0:0:0:
+256,192,2500,1,0,0:0:0:0:
+]]
+	local result = GameplayChart.compute({chartfile_name = "native.osu", location_path = "native.osu", index = 1}, data, nil, {rate = 1},
+		{tempoFactor = "average", primaryTempo = 180, autoKeySound = false, swapVelocityType = false})
+	assert(not result.error, result.error)
+	local rules = Rules(assert(SnapshotRestorer():restore(result.snapshot)))
+	local states = rules.states
+	t:eq(states[1].preempt, 1.5)
+	t:eq(states[2].preempt, 0.375)
+	t:eq(states[3].preempt, 3)
+	t:eq(states[2].visible_from, -0.5)
+	local renderer = OsuTaikoRenderer({fs = {}})
+	t:eq(renderer:getNotePosition(2, 1.5, 640, states[2].preempt), 960)
+	t:eq(renderer:getNotePosition(2.5, 1.5, 640, states[3].preempt), 360)
+end
+
 return test

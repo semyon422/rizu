@@ -14,8 +14,9 @@ end
 ---@param transform love.Transform Maps viewport coordinates to drawable pixels
 function TaikoRenderer:draw(width, height, transform)
 	local re = self.game.rhythm_engine
-	local rules = re and re.rules
-	if not rules then return end
+	---@cast re rizu_taiko.Engine?
+	if not re or not re.rules then return end
+	local rules = re.rules
 	love.graphics.push("all")
 	love.graphics.setColor(0.04, 0.05, 0.08)
 	love.graphics.applyTransform(transform)
@@ -30,9 +31,9 @@ function TaikoRenderer:draw(width, height, transform)
 	local time = re.visual_info.time
 	for i = rules.first_index, #rules.objects do
 		local object, state = rules.objects[i], rules.states[i]
-		if object.time > time + rules.preempt then break end
-		if not state.result then
-			local x = 100 + (object.time - time) / rules.preempt * 640
+		if time < state.visible_from then break end
+		if not state.result and object.time <= time + state.preempt then
+			local x = 100 + (object.time - time) / state.preempt * 640
 			if object.kind == "note" then
 				if object.color == "don" then love.graphics.setColor(1, 0.35, 0.35) else love.graphics.setColor(0.35, 0.7, 1) end
 				love.graphics.circle("fill", x, 210, object.big and 25 or 17)
@@ -41,7 +42,7 @@ function TaikoRenderer:draw(width, height, transform)
 					love.graphics.circle("line", x, 210, 29)
 				end
 			else
-				local ending = math.min(760, 100 + (object.end_time - time) / rules.preempt * 640)
+				local ending = math.min(760, 100 + (object.end_time - time) / state.preempt * 640)
 				x = math.max(100, x)
 				if object.kind == "roll" then love.graphics.setColor(1, 0.8, 0.25) else love.graphics.setColor(0.75, 0.4, 1) end
 				love.graphics.setLineWidth(object.big and 28 or 18)

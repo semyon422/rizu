@@ -7,6 +7,10 @@ local Preparation = {}
 ---@return rizu.gameplay.Gameplay.Bounds
 function Preparation.compute(chart, base)
 	assert(base.rate >= 0.25 and base.rate <= 4, "Taiko prototype: supported rates are 0.25x–4x.")
+	-- The osu! decoder sets 120 BPM as the reference. Apply tempo and SV at each note head.
+	local ctx = require("sea.compute.ComputeContext")()
+	ctx.chart = chart
+	ctx:swapVelocityType()
 	---@type chart.osu.TaikoObject[]
 	local objects = Objects.get(chart, "taiko")
 	---@type number

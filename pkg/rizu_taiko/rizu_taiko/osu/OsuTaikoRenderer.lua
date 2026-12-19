@@ -1,3 +1,5 @@
+local BitmapFont = require("rizu.skin.BitmapFont")
+local SkinTextures = require("rizu.skin.SkinTextures")
 local TextureImage = require("rizu.skin.TextureImage")
 local TaikoRenderer = require("rizu_taiko.render.TaikoRenderer")
 local OsuTaikoSkinGraphics = require("rizu_taiko.osu.OsuTaikoSkinGraphics")
@@ -41,6 +43,7 @@ function OsuTaikoRenderer:new(game, skin)
 	TaikoRenderer.new(self, game)
 	self.skin = skin
 	self.skin_graphics = OsuTaikoSkinGraphics(game.fs)
+	self.font_textures = SkinTextures(game.fs)
 end
 
 ---@param width number Gameplay viewport width in drawable pixels
@@ -94,7 +97,50 @@ function OsuTaikoRenderer:load()
 	if self.skin_graphics.skin ~= skin or not self.skin_graphics.loaded then
 		self.skin_graphics:setSkin(skin)
 		self.skin_graphics:load()
+		self.font_textures:setSkin(skin)
+		self.font_textures:setFallbackArchive("resources/osu_default_assets.zip")
+		local fonts = skin and skin.skin_ini and skin.skin_ini.Fonts or {}
+		local score = fonts.ScorePrefix or "score"
+		local combo = fonts.ComboPrefix or "score"
+		self.font_textures:load(BitmapFont.getAssets(score))
+		if combo ~= score then self.font_textures:load(BitmapFont.getAssets(combo)) end
+		self.score_font = BitmapFont(self.font_textures, score, tonumber(fonts.ScoreOverlap))
+		self.combo_font = BitmapFont(self.font_textures, combo, tonumber(fonts.ComboOverlap))
 	end
+end
+
+---@param width number
+---@param height number
+---@param transform love.Transform
+function OsuTaikoRenderer:drawHud(width, height, transform)
+	local re = self.game.rhythm_engine
+	---@cast re rizu_taiko.Engine?
+	if not re or not re.rules then return end
+	self:load()
+	local rules, time = re.rules, re.visual_info.time
+	local field_scale, field_width = self:getField(width, height)
+	love.graphics.push("all")
+	love.graphics.applyTransform(transform)
+	love.graphics.scale(field_scale)
+	local font = self.score_font
+	local scale = WINDOW_SPRITE_SCALE * 0.96
+	local _, digit_height = font:measure("00000000")
+	local line = digit_height * scale
+	font:draw(("%08d"):format(rules.score), scale, 0, field_width - 6)
+	font:draw(("%05.2f%%"):format(rules.accuracy * 100), scale * 0.6, line * 1.8 + 3, field_width - 6)
+	local age = time - rules.gain_time
+	if age >= 0 and age < 0.42 then
+		local fade = math.max(0, (age - 0.3) / 0.12) ^ 2
+		local alpha = math.min(1, age / 0.06) * (1 - fade)
+		local slide = 10 * math.max(0, 1 - age / 0.1) ^ 2
+		font:draw(tostring(rules.last_gain), scale * 0.8, line - 30 * fade, field_width - 10 - slide, {1, 0, 0, alpha})
+	end
+	if rules.combo > 0 then
+		local combo = tostring(rules.combo)
+		local w, h = self.combo_font:measure(combo)
+		self.combo_font:draw(combo, 0.5, BAR_Y + 76 - h * 0.5, 56 + w * 0.25)
+	end
+	love.graphics.pop()
 end
 
 ---@param width number Gameplay viewport width in drawable pixels
@@ -102,8 +148,9 @@ end
 ---@param transform love.Transform Maps viewport coordinates to drawable pixels
 function OsuTaikoRenderer:draw(width, height, transform)
 	local re = self.game.rhythm_engine
-	local rules = re and re.rules
-	if not rules then return end
+	---@cast re rizu_taiko.Engine?
+	if not re or not re.rules then return end
+	local rules = re.rules
 	self:load()
 
 	local scale, field_width = self:getField(width, height)
@@ -159,9 +206,9 @@ function OsuTaikoRenderer:draw(width, height, transform)
 	-- Taiko notes travel right-to-left to the osu! reference hit location.
 	for i = rules.first_index, #rules.objects do
 		local object, state = rules.objects[i], rules.states[i]
-		local x, y = self:getNotePosition(object.time, time, field_width, rules.preempt)
-		if x > field_width + 120 then break end
-		if not (x < -120 and object.kind == "note") and not state.result then
+		if time < state.visible_from then break end
+		local x, y = self:getNotePosition(object.time, time, field_width, state.preempt)
+		if x <= field_width + 120 and not (x < -120 and object.kind == "note") and not state.result then
 			if object.kind == "note" then
 				local asset_name = object.big and "taikobigcircle" or "taikohitcircle"
 				local overlay_name = object.big and "taikobigcircleoverlay" or "taikohitcircleoverlay"
@@ -181,7 +228,7 @@ function OsuTaikoRenderer:draw(width, height, transform)
 					love.graphics.circle("fill", x, y, size / 2)
 				end
 			else
-				local end_x = self:getNotePosition(object.end_time, time, field_width, rules.preempt)
+				local end_x = self:getNotePosition(object.end_time, time, field_width, state.preempt)
 				local left, right = math.max(x, 0), math.min(end_x, field_width + 80)
 				if right > left then
 					local middle, end_image = images.roll_middle, images.roll_end
@@ -211,6 +258,7 @@ end
 
 function OsuTaikoRenderer:unload()
 	self.skin_graphics:unload()
+	self.font_textures:unload()
 end
 
 return OsuTaikoRenderer

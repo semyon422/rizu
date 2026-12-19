@@ -3,7 +3,7 @@ local Rules = require("rizu_taiko.Rules")
 local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 local test = {}
 
----@return table
+---@return {overall_difficulty: number, objects: table[], peppy_stars: integer?}
 local function chart()
 	return {overall_difficulty = 5, objects = {
 		{time = 1, end_time = 1, kind = "note", color = "don", big = false, target = 1, sounds = {}},
@@ -88,11 +88,60 @@ function test.autoplay_is_identical_across_update_partitions(t)
 			time = frame.time
 		end
 		rules:update(7)
+		t:eq(rules.score, 4200)
+		t:eq(rules.combo, 2)
+		t:eq(rules.accuracy, 1)
 		t:eq(rules.hits, 4)
 		t:eq(rules.misses, 0)
 		t:eq(rules.doubles, 1)
 		if expected then t:tdeq(rules.events, expected) else expected = rules.events end
 	end
+end
+
+---@param t testing.T
+function test.timing_grades_and_big_note_first_hand(t)
+	local rules = Rules(TestChart.create(chart(), "taiko"))
+	tap(rules, 1, 1.035)
+	t:eq(rules.score, 150)
+	t:eq(rules.accuracy, 0.5)
+	rules:receive(VirtualInputEvent(3, true, 1), 2.034)
+	t:eq(rules.score, 450)
+	rules:receive(VirtualInputEvent(4, true, 1), 2.05)
+	t:eq(rules.score, 750)
+	t:eq(rules.combo, 2)
+	t:eq(rules.accuracy, 0.75)
+	rules:update(7)
+	t:eq(rules.combo, 2)
+	t:eq(rules.accuracy, 0.75)
+end
+
+---@param t testing.T
+function test.combo_bonus_kiai_and_miss(t)
+	local data = chart()
+	data.peppy_stars = 3
+	for i = 1, 12 do
+		data.objects[i] = {time = i, end_time = i, kind = "note", color = "don", kiai = i == 11}
+	end
+	local rules = Rules(TestChart.create(data, "taiko"))
+	for i = 1, 11 do tap(rules, 1, i) end
+	t:eq(rules.score, 3000 + 436)
+	tap(rules, 1, 12.08)
+	t:eq(rules.combo, 0)
+	t:eq(rules.accuracy, 11 / 12)
+end
+
+---@param t testing.T
+function test.roll_tick_is_consumed_once(t)
+	local data = chart()
+	local roll = data.objects[3]
+	roll.tick_interval, roll.big, roll.kiai = 0.1, true, true
+	local rules = Rules(TestChart.create(data, "taiko"))
+	tap(rules, 1, 3)
+	tap(rules, 2, 3.01)
+	t:eq(rules.score, 864)
+	tap(rules, 2, 3.2)
+	t:eq(rules.score, 1728)
+	t:eq(rules.accuracy, 0)
 end
 
 return test

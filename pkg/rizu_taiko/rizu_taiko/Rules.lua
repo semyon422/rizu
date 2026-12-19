@@ -1,3 +1,4 @@
+local NativeNoteTypes = require("chart.model.NativeNoteTypes")
 local Objects = require("chart.format.osu.Objects")
 local class = require("class")
 local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
@@ -5,9 +6,14 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@class rizu_taiko.State
 ---@field result "hit"|"miss"|"single"|"double"?
 ---@field count integer
+---@field preempt number
+---@field visible_from number
 ---@field first_time number?
 ---@field first_id integer?
 ---@field last_color string?
+---@field invalid_time number?
+---@field last_tick integer?
+---@field points integer?
 
 ---@class rizu_taiko.Judgement
 ---@field index integer
@@ -17,23 +23,60 @@ local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 ---@class rizu_taiko.Rules
 ---@operator call: rizu_taiko.Rules
 ---@field chart chart.Chart
+---@field objects chart.osu.TaikoObject[]
 ---@field states rizu_taiko.State[]
 ---@field buttons {[integer]: boolean}
 ---@field events rizu_taiko.Judgement[]
 ---@field sounds integer[] Object indices, one per successful action.
 local Rules = class()
 Rules.second_window = 0.03
-Rules.preempt = 1.5
+local BASE_PREEMPT = 1.5
 
 ---@param chart chart.Chart
 function Rules:new(chart)
 	self.chart = chart
-	self.objects = Objects.get(chart, "taiko")
-	self.window = (120 - 8 * chart.data.overall_difficulty) / 1000
+	self.objects = {}
+	---@type number
+	local od = chart.data.overall_difficulty
+	self.great_window = math.floor(50 - 3 * od) / 1000
+	self.good_window = math.floor(80 - (od - 5) * (od < 5 and 8 or 6)) / 1000
+	self.window = math.floor(95 - (od - 5) * (od < 5 and 8 or 5)) / 1000
+	self.score, self.combo, self.accuracy = 0, 0, 0
+	self.judged, self.earned = 0, 0
+	self.last_gain, self.gain_time = 0, -math.huge
 	self.buttons, self.states, self.events, self.sounds = {}, {}, {}, {}
 	self.hits, self.misses, self.doubles, self.singles = 0, 0, 0, 0
 	self.first_index = 1
-	for i in ipairs(Objects.get(chart, "taiko")) do self.states[i] = {count = 0} end
+	for _, note in chart.notes:iter() do
+		if NativeNoteTypes[note.type] == "taiko" then
+			local i = #self.objects + 1
+			self.objects[i] = note.data
+			local preempt = BASE_PREEMPT / note.visualPoint.localSpeed
+			self.states[i] = {count = 0, preempt = preempt, visible_from = note:getTime() - preempt}
+		end
+	end
+	-- A slower note can enter the lane before an earlier, faster note.
+	for i = #self.states - 1, 1, -1 do
+		local state = self.states[i]
+		state.visible_from = math.min(state.visible_from, self.states[i + 1].visible_from)
+	end
+end
+
+---@param points integer
+---@param time number
+function Rules:addScore(points, time)
+	self.score = self.score + points
+	self.last_gain = self.gain_time == time and self.last_gain + points or points
+	self.gain_time = time
+end
+
+---@param base integer
+---@param kiai boolean
+---@return integer
+function Rules:points(base, kiai)
+	local step = math.floor(math.min(self.combo, 100) / 10)
+	local value = base + math.floor(base / 35) * 2 * ((self.chart.data.peppy_stars or 0) + 1) * step
+	return kiai and math.floor(value * 1.2) or value
 end
 
 ---@param index integer
@@ -43,6 +86,11 @@ function Rules:finish(index, time, result)
 	local state = self.states[index]
 	assert(not state.result)
 	state.result = result
+	if result == "miss" and self.objects[index].kind == "note" then
+		self.combo = 0
+		self.judged = self.judged + 1
+		self.accuracy = self.earned / self.judged
+	end
 	self.events[#self.events + 1] = {index = index, time = time, result = result}
 	if result == "miss" then self.misses = self.misses + 1 else self.hits = self.hits + 1 end
 	if result == "single" then self.singles = self.singles + 1 end
@@ -60,7 +108,10 @@ function Rules:update(time)
 			local object, state = self.objects[i], self.states[i]
 			if object.time > time + self.window then break end
 			if not state.result then
-				local ending = object.kind == "note" and (state.first_time and state.first_time + self.second_window or object.time + self.window) or object.end_time
+				local ending = object.end_time + (object.tick_interval or 0)
+				if object.kind == "note" then
+					ending = state.first_time and state.first_time + self.second_window or object.time + self.window
+				end
 				if ending < time and ending < deadline then due, deadline = i, ending end
 			end
 		end
@@ -86,16 +137,17 @@ function Rules:receive(event, time, paused)
 	self:update(time)
 	assert(event.id >= 1 and event.id <= 4 and type(event.value) == "boolean", "Invalid Taiko action.")
 	local held = self.buttons[event.id]
-	self.buttons[event.id] = event.value
+	self.buttons[event.id] = event.value == true
 	if paused or event.column == 2 or not event.value or held then return end
 	local hit_color = color(event.id)
 	-- Pending second hands take priority, followed by ordinary notes, then intervals.
 	for i = self.first_index, #self.objects do
 		local object, state = self.objects[i], self.states[i]
 		if object.time > time + self.window then break end
-		if not state.result and state.first_time and time >= state.first_time and time <= state.first_time + self.second_window
+		if not state.result and state.first_time and time >= state.first_time and time < state.first_time + self.second_window
 			and object.color == hit_color and event.id ~= state.first_id and self.buttons[state.first_id] then
 			self.sounds[#self.sounds + 1] = i
+			self:addScore(assert(state.points), time)
 			self:finish(i, time, "double")
 			return
 		end
@@ -104,13 +156,21 @@ function Rules:receive(event, time, paused)
 		local object, state = self.objects[i], self.states[i]
 		if object.time > time + self.window then break end
 		if object.kind == "note" and not state.result and not state.first_time and math.abs(time - object.time) <= self.window then
-			if object.color ~= hit_color then
+			if object.color ~= hit_color or time <= object.time - self.good_window or time >= object.time + self.good_window then
 				self:finish(i, time, "miss")
-			elseif object.big then
+				return
+			end
+			local great = time > object.time - self.great_window and time < object.time + self.great_window
+			state.points = self:points(great and 300 or 150, object.kiai)
+			self:addScore(state.points, time)
+			self.combo = self.combo + 1
+			self.judged = self.judged + 1
+			self.earned = self.earned + (great and 1 or 0.5)
+			self.accuracy = self.earned / self.judged
+			self.sounds[#self.sounds + 1] = i
+			if object.big then
 				state.first_time, state.first_id = time, event.id
-				self.sounds[#self.sounds + 1] = i
 			else
-				self.sounds[#self.sounds + 1] = i
 				self:finish(i, time, "hit")
 			end
 			return
@@ -119,8 +179,27 @@ function Rules:receive(event, time, paused)
 	for i = self.first_index, #self.objects do
 		local object, state = self.objects[i], self.states[i]
 		if object.time > time then break end
-		if object.kind ~= "note" and not state.result and time <= object.end_time then
-			if object.kind == "spinner" and state.last_color == hit_color then return end
+		if object.kind ~= "note" and not state.result and time <= object.end_time + (object.tick_interval or 0) then
+			if object.kind == "spinner" then
+				if state.invalid_time and time < state.invalid_time + 0.03 then return end
+				if state.last_color == hit_color then
+					state.invalid_time = time
+					return
+				end
+				self:addScore(300, time)
+				if state.count + 1 == object.target then
+					self:addScore(2 * self:points(300, object.kiai), time)
+				end
+			else
+				local interval = object.tick_interval
+				if interval then
+					local tick = math.floor((time - object.time) / interval + 0.5)
+					if tick >= object.target or tick <= (state.last_tick or -1) then return end
+					state.last_tick = tick
+				end
+				local value = object.kiai and 360 or 300
+				self:addScore(object.big and 2 * math.floor(value * 1.2) or value, time)
+			end
 			state.last_color, state.count = hit_color, state.count + 1
 			self.sounds[#self.sounds + 1] = i
 			if state.count >= object.target then self:finish(i, time, "hit") end
@@ -140,7 +219,9 @@ function Rules.autoplay(chart)
 	local function add(time, id, pressed)
 		actions[#actions + 1] = {time = time, id = id, pressed = pressed, order = #actions + 1}
 	end
-	for _, object in ipairs(Objects.get(chart, "taiko")) do
+	---@type chart.osu.TaikoObject[]
+	local objects = Objects.get(chart, "taiko")
+	for _, object in ipairs(objects) do
 		if object.kind == "note" then
 			local id = object.color == "don" and 1 or 3
 			add(object.time, id, true)
@@ -149,7 +230,9 @@ function Rules.autoplay(chart)
 			if object.big then add(object.time, id + 1, false) end
 		else
 			for j = 1, object.target do
-				local time = object.time + (object.end_time - object.time) * (j - 0.5) / object.target
+				local offset = object.tick_interval and (j - 1) * object.tick_interval
+					or (object.end_time - object.time) * (j - 0.5) / object.target
+				local time = object.time + offset
 				local id = j % 2 == 1 and 1 or 3
 				add(time, id, true); add(time, id, false)
 			end
