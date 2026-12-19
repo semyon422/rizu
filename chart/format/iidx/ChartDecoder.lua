@@ -348,6 +348,8 @@ function ChartDecoder:decodeSection(section, variation, song)
 
 	---@type {[string]: chart.iidx.Chart1Event[]}
 	local note_sounds = {}
+	---@type table<integer, table<integer, boolean>>
+	local scratch_starts = {{}, {}}
 	for _, event in ipairs(section.events) do
 		if is_note_sound(event) then
 			local side = event.type == 3 and 2 or 1
@@ -358,6 +360,8 @@ function ChartDecoder:decodeSection(section, variation, song)
 				note_sounds[key] = sounds
 			end
 			sounds[#sounds + 1] = event
+		elseif is_playable_note(event) and get_note_lane(event) == 7 then
+			scratch_starts[get_side(event)][event.tick] = true
 		end
 	end
 	for _, sounds in pairs(note_sounds) do
@@ -408,14 +412,21 @@ function ChartDecoder:decodeSection(section, variation, song)
 				end_measure = tick_to_measure(ticks, event.tick + event.value)
 				local end_point = layer:getPoint(end_measure)
 				local end_note = Note(visualColumns:getPoint(end_point, column), column, "hold", -1)
-				-- scratch keysounds assigned mid-hold are the backspin release sound
-				local tail_tick = event.tick + event.value
-				while lane == 7 and queued_sounds and queued_sounds[1] and queued_sounds[1].tick < tail_tick do
-					local sound_event = table.remove(queued_sounds, 1)
-					end_note.data.sounds = {{tostring(sound_event.value), 1}}
-					inherited_sounds[inherited_key] = sound_event.value
-				end
 				chart.notes:insert(end_note)
+
+				local tail_tick = event.tick + event.value
+				-- A chained scratch already requires a new press at the tail.
+				if lane == 7 and not scratch_starts[side][tail_tick] then
+					local tap = Note(visualColumns:getPoint(end_point, column), column, "tap")
+					while queued_sounds and queued_sounds[1] and queued_sounds[1].tick <= tail_tick do
+						inherited_sounds[inherited_key] = table.remove(queued_sounds, 1).value
+					end
+					local sound = inherited_sounds[inherited_key]
+					if sound then
+						tap.data.sounds = {{tostring(sound), 1}}
+					end
+					chart.notes:insert(tap)
+				end
 			end
 			max_measure = math.max(max_measure, end_measure:tonumber())
 		elseif is_bgm_note(event) then
