@@ -8,7 +8,7 @@ The player interacts with two main lists: the **Primary List** (the main navigat
 - **Navigation**: Choosing an item in the Primary List (e.g., a Song) automatically updates the Secondary List to show its related content (e.g., all available playable variations).
 - **Smooth Browsing**: Scrolling through thousands of items is instantaneous. The system only loads the heavy metadata for items currently visible on the screen.
 - **Search & Filter**: Any changes to search queries, sorting, or filters trigger a background library query. The UI maintains the current selection by ID even as the list content changes.
-- **Mode visibility** — The library hides non-mania charts before grouping. Uncached files remain visible until the scanner identifies their mode.
+- **Mode visibility** — The library shows all gamemodes by default. The game mode filter matches any selected native mode before grouping charts into sets.
 - **Instant Preview**: Selecting a playable variation immediately prepares the game settings (modifiers, rates) and triggers the audio/visual preview system.
 
 ## Architecture Decisions (ADR)

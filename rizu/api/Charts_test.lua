@@ -172,6 +172,29 @@ function test.filters(t)
 end
 
 ---@param t testing.T
+function test.gamemode_filter(t)
+	local charts, selector, library = createCharts(nil, {
+		{chartfile_set_id = 1, chartfile_id = 1, hash = "a", mode = "mania"},
+		{chartfile_set_id = 1, chartfile_id = 2, hash = "b", mode = "taiko"},
+		{chartfile_set_id = 2, chartfile_id = 3, hash = "c", mode = "osu"},
+	})
+	selector.collectionSelector:load()
+	selector:load()
+
+	charts:setFilterValues("gamemode", {"taiko"})
+	t:eq(charts:getSetCount(), 1)
+	t:eq(charts:getChartCount(), 1)
+	t:eq(charts:getChart(1).chartmeta_mode, "taiko")
+	charts:setFilterValues("gamemode", {"taiko", "osu"})
+	t:eq(charts:getSetCount(), 2)
+	t:eq(charts:getActiveFilterCount(), 1)
+	charts:clearFilters()
+	t:tdeq(charts:getFilterValues("gamemode"), {})
+	t:eq(charts:getChartCount(), 2)
+	library:unload()
+end
+
+---@param t testing.T
 function test.cached_filter(t)
 	local charts, selector, library = createCharts(nil, {
 		{chartfile_set_id = 1, chartfile_id = 1, chartmeta_id = 1, chartdiff_id = 1, hash = "a", title = "A",

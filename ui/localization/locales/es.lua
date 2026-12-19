@@ -338,6 +338,7 @@ return {
 	["song_select.played"] = "Jugado",
 	["song_select.scratch"] = "Scratch",
 	["song_select.cached"] = "En caché",
+	["song_select.gamemode"] = "Modo de juego",
 	["song_select.format"] = "Formato",
 	["song_select.original_input_mode"] = "Modo de entrada original",
 	["song_select.actual_input_mode"] = "Modo de entrada actual",

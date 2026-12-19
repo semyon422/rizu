@@ -1,3 +1,4 @@
+local Gamemode = require("sea.chart.Gamemode")
 local ChartFactory = require("chart.format.notechart.ChartFactory")
 local ChartFormat = require("sea.chart.ChartFormat")
 
@@ -56,6 +57,14 @@ local filters = {
 			{name = "9K", conds = {chartdiff_inputmode__startswith = "9key"}},
 			{name = "10K", conds = {chartdiff_inputmode__startswith = "10key"}},
 		},
+		(function()
+			---@type sphere.ChartFilterGroup
+			local filter = {name = "gamemode"}
+			for i, mode in ipairs(Gamemode:list()) do
+				filter[i] = {name = mode, conds = {chartmeta_mode = mode}}
+			end
+			return filter
+		end)(),
 		(function()
 			local filter = {name = "format"}
 			for i, format in ipairs(ChartFormat:list()) do

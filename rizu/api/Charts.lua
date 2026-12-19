@@ -84,6 +84,7 @@ Rows near the ones you ask for are loaded ahead, so in practice only a jump far 
 
 ---Filters that keep charts matching any of the chosen values. No values means no filtering.
 ---@alias rizu.api.Charts.ValueFilter
+---| "gamemode" # Native chart modes such as "mania", "taiko", "osu", "catch" and "sdvx".
 ---| "format" # Values are chart formats: "osu", "quaver", "stepmania", "bms", ...
 ---| "original_input_mode" # Values are "4K", "7K", ... or a full input mode such as "7key1scratch".
 ---| "actual_input_mode" # Same values, compared against the input mode after modifiers.
@@ -126,6 +127,7 @@ local yes_no_filters = {
 }
 
 local value_filters = {
+	gamemode = "gamemode",
 	format = "format",
 	original_input_mode = "original input mode",
 	actual_input_mode = "actual input mode",

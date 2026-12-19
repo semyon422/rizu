@@ -1,4 +1,3 @@
-local ChartFormat = require("sea.chart.ChartFormat")
 local Colors = require("ui.Colors")
 local FormControl = require("ui.views.form.FormControl")
 local NineSliceUsage = require("gui.NineSliceUsage")
@@ -6,15 +5,16 @@ local Painter = require("gui.Painter")
 local Resources = require("ui.Resources")
 local Sounds = require("ui.Sounds")
 
----@class ui.views.form.FormatMultiSelectParams
+---@class ui.views.form.MultiSelectParams
 ---@field label string
+---@field options string[]
 ---@field values? string[]
 ---@field on_change? fun(values: string[])
 
----@class ui.views.form.FormatMultiSelect : ui.views.form.FormControl
----@operator call: ui.views.form.FormatMultiSelect
+---@class ui.views.form.MultiSelect : ui.views.form.FormControl
+---@operator call: ui.views.form.MultiSelect
 ---@field values string[]
-local FormatMultiSelect = FormControl + {}
+local MultiSelect = FormControl + {}
 
 local WIDTH = 600
 local ROW_Y = 25
@@ -22,8 +22,8 @@ local ROW_HEIGHT = 34
 local ROW_GAP = 8
 local GAP = 8
 
----@param params ui.views.form.FormatMultiSelectParams
-function FormatMultiSelect:new(params)
+---@param params ui.views.form.MultiSelectParams
+function MultiSelect:new(params)
 	FormControl.new(self)
 	self.label = params.label
 	self.values = {}
@@ -31,15 +31,15 @@ function FormatMultiSelect:new(params)
 	self.font = Resources.getFont("medium", 16)
 	self.background = NineSliceUsage(Resources.nine_slices.song_select_toolbar_control)
 	self.handles_mouse_input = true
-	self.formats = ChartFormat:list()
+	self.options = params.options
 	self:setSize(WIDTH, self:getHeight())
 	self:setValues(params.values or {})
 end
 
 ---@return number
-function FormatMultiSelect:getHeight()
+function MultiSelect:getHeight()
 	local x, rows = 0, 1
-	for _, value in ipairs(self.formats) do
+	for _, value in ipairs(self.options) do
 		local width = self.font:getWidth(value:upper()) + 28
 		if x > 0 and x + width > WIDTH then
 			x, rows = 0, rows + 1
@@ -51,7 +51,7 @@ end
 
 ---@param value string
 ---@return boolean
-function FormatMultiSelect:isSelected(value)
+function MultiSelect:isSelected(value)
 	for _, selected in ipairs(self.values) do
 		if selected == value then return true end
 	end
@@ -60,13 +60,15 @@ end
 
 ---@param values string[]
 ---@param notify boolean?
-function FormatMultiSelect:setValues(values, notify)
+function MultiSelect:setValues(values, notify)
+	---@type {[string]: boolean}
 	local selected = {}
 	for _, value in ipairs(values) do
 		selected[value] = true
 	end
+	---@type string[]
 	local normalized = {}
-	for _, value in ipairs(self.formats) do
+	for _, value in ipairs(self.options) do
 		if selected[value] then normalized[#normalized + 1] = value end
 	end
 	self.values = normalized
@@ -74,7 +76,8 @@ function FormatMultiSelect:setValues(values, notify)
 end
 
 ---@param value string
-function FormatMultiSelect:toggle(value)
+function MultiSelect:toggle(value)
+	---@type string[]
 	local values = {}
 	local removed = false
 	for _, selected in ipairs(self.values) do
@@ -90,11 +93,11 @@ end
 
 ---@param e gui.MouseClickEvent
 ---@return boolean?
-function FormatMultiSelect:onMouseClick(e)
+function MultiSelect:onMouseClick(e)
 	if e.button ~= 1 then return end
 	local x, y = self.world_transform:inverseTransformPoint(e.x, e.y)
 	local left, top = 0, ROW_Y
-	for _, value in ipairs(self.formats) do
+	for _, value in ipairs(self.options) do
 		local width = self.font:getWidth(value:upper()) + 28
 		if left > 0 and left + width > self.width then
 			left, top = 0, top + ROW_HEIGHT + ROW_GAP
@@ -112,7 +115,7 @@ end
 ---@param x number
 ---@param y number
 ---@param selected boolean
-function FormatMultiSelect:drawButton(text, x, y, selected)
+function MultiSelect:drawButton(text, x, y, selected)
 	local width = self.font:getWidth(text) + 28
 	Painter.setColorTable(selected and Colors.accent or Colors.surface)
 	love.graphics.push("transform")
@@ -123,14 +126,14 @@ function FormatMultiSelect:drawButton(text, x, y, selected)
 	love.graphics.printf(text, x, y + (ROW_HEIGHT - self.font:getHeight()) / 2, width, "center")
 end
 
-function FormatMultiSelect:draw()
+function MultiSelect:draw()
 	Painter.snapToPixel()
 	love.graphics.setFont(self.font)
 	Painter.setColorTable(Colors.text)
 	love.graphics.print(self.label, 0, 0)
 
 	local x, y = 0, ROW_Y
-	for _, value in ipairs(self.formats) do
+	for _, value in ipairs(self.options) do
 		local text = value:upper()
 		local width = self.font:getWidth(text) + 28
 		if x > 0 and x + width > self.width then
@@ -141,4 +144,4 @@ function FormatMultiSelect:draw()
 	end
 end
 
-return FormatMultiSelect
+return MultiSelect

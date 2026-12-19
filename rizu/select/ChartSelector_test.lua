@@ -60,7 +60,7 @@ local function createMockConfigModel()
 end
 
 ---@param t testing.T
-function test.library_lists_only_mania_charts(t)
+function test.library_lists_charts_from_all_modes(t)
 	local library = tlf:create()
 	tlf:populate(library, {
 		{chartfile_set_id = 1, chartfile_id = 1, hash = "h1", mode = "taiko"},
@@ -69,9 +69,9 @@ function test.library_lists_only_mania_charts(t)
 	})
 	local selector = ChartSelector(createMockConfigModel(), createSettings(), library, {}, {getSelectedItem = function() end}, timer)
 	selector:load()
-	t:eq(selector.stores[1]:count(), 1)
-	t:eq(selector.stores[2]:count(), 1)
-	t:eq(selector.chartview.chartfile_id, 2)
+	t:eq(selector.stores[1]:count(), 2)
+	t:eq(selector.stores[2]:count(), 2)
+	t:eq(selector.chartview.chartmeta_mode, "taiko")
 	library:unload()
 end
 

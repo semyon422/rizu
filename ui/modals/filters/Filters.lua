@@ -1,6 +1,8 @@
+local ChartFormat = require("sea.chart.ChartFormat")
+local Gamemode = require("sea.chart.Gamemode")
 local Colors = require("ui.Colors")
 local Form = require("ui.views.form.Form")
-local FormatMultiSelect = require("ui.views.form.FormatMultiSelect")
+local MultiSelect = require("ui.views.form.MultiSelect")
 local FormSelection = require("ui.views.form.FormSelection")
 local Label = require("ui.views.Label")
 local ModalView = require("ui.ModalView")
@@ -19,14 +21,15 @@ local Textbox = require("ui.views.form.Textbox")
 ---@field played ui.views.form.SegmentedControl
 ---@field scratch ui.views.form.SegmentedControl
 ---@field cached ui.views.form.SegmentedControl
----@field formats ui.views.form.FormatMultiSelect
+---@field gamemodes ui.views.form.MultiSelect
+---@field formats ui.views.form.MultiSelect
 ---@field original_input_modes ui.views.form.InputModeMultiSelect
 ---@field actual_input_modes ui.views.form.InputModeMultiSelect
 ---@field lamp ui.views.form.Textbox
 local Filters = ModalView + {}
 
 local MODAL_WIDTH = 700
-local MODAL_HEIGHT = 726
+local MODAL_HEIGHT = 803
 local CONTENT_X = 50
 local CONTENT_Y = 88
 local OPTIONS = {"any", "yes", "no"}
@@ -36,7 +39,7 @@ local OPTIONS = {"any", "yes", "no"}
 ---@param localization ui.localization.Localization
 function Filters:new(charts, popup_container, localization)
 	ModalView.new(self)
-		local function formatValue(value) return localization:get("song_select.filter_" .. value) end
+	local function formatValue(value) return localization:get("song_select.filter_" .. value) end
 	self.charts = charts
 	self:setSize(MODAL_WIDTH, MODAL_HEIGHT)
 	self:setAlignment(0.5, 0.5)
@@ -97,7 +100,15 @@ function Filters:new(charts, popup_container, localization)
 			charts:setYesNoFilter("cached", value)
 		end,
 	}))
-	self.formats = self.form:add(FormatMultiSelect({
+	self.gamemodes = self.form:add(MultiSelect({
+		label = localization:get("song_select.gamemode"),
+		options = Gamemode:list(),
+		on_change = function(values)
+			charts:setFilterValues("gamemode", values)
+		end,
+	}))
+	self.formats = self.form:add(MultiSelect({
+		options = ChartFormat:list(),
 		label = localization:get("song_select.format"),
 		on_change = function(values)
 			charts:setFilterValues("format", values)
@@ -134,6 +145,7 @@ function Filters:sync()
 	self.played:setValue(charts:getYesNoFilter("played"))
 	self.scratch:setValue(charts:getYesNoFilter("scratch"))
 	self.cached:setValue(charts:getYesNoFilter("cached"))
+	self.gamemodes:setValues(charts:getFilterValues("gamemode"))
 	self.formats:setValues(charts:getFilterValues("format"))
 	self.original_input_modes:setValues(charts:getFilterValues("original_input_mode"))
 	self.actual_input_modes:setValues(charts:getFilterValues("actual_input_mode"))

@@ -421,6 +421,7 @@ return {
 	["song_select.played"] = "Played",
 	["song_select.scratch"] = "Scratch",
 	["song_select.cached"] = "Cached",
+	["song_select.gamemode"] = "Game mode",
 	["song_select.format"] = "Format",
 	["song_select.original_input_mode"] = "Original input mode",
 	["song_select.actual_input_mode"] = "Actual input mode",
