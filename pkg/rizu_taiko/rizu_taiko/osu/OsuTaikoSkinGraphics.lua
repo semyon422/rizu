@@ -2,6 +2,7 @@ local class = require("class")
 local path_util = require("path_util")
 
 local asset_names = {
+	approachcircle = "approachcircle",
 	taikohitcircle = "taikohitcircle",
 	taikohitcircleoverlay = "taikohitcircleoverlay",
 	taikobigcircle = "taikobigcircle",
@@ -44,6 +45,7 @@ function OsuTaikoSkinGraphics:findAsset(name)
 	local base_name = asset_names[name]
 	if not skin or not base_name then return end
 
+	---@type {[string]: string}
 	local files = {}
 	for _, relative_path in ipairs(skin.files) do
 		local file_name = relative_path:match("([^/]+)$")
@@ -51,7 +53,8 @@ function OsuTaikoSkinGraphics:findAsset(name)
 			files[file_name:lower()] = relative_path
 		end
 	end
-	for _, suffix in ipairs({"@2x", ""}) do
+	local suffixes = base_name:match("overlay$") and {"-0@2x", "-0", "@2x", ""} or {"@2x", ""}
+	for _, suffix in ipairs(suffixes) do
 		local relative_path = files[(base_name .. suffix .. ".png"):lower()]
 		if relative_path then return path_util.join(skin.path, relative_path) end
 	end

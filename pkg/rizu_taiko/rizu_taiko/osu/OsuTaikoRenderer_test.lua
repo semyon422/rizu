@@ -68,4 +68,21 @@ OverallDifficulty:5
 	t:eq(renderer:getNotePosition(2.5, 1.5, 640, states[3].preempt), 360)
 end
 
+---@param t testing.T
+function test.rolls_score_and_accuracy_and_resets_on_retry(t)
+	local rules = {score = 1000, accuracy = 0.98765}
+	local engine = {rules = rules}
+	local renderer = OsuTaikoRenderer({fs = {}, rhythm_engine = engine})
+	renderer:updateHud(1 / 60)
+	t:eq(renderer.score_state.value, 250)
+	t:eq(renderer.accuracy_state.value, 49.385)
+	renderer:updateHud(1)
+	t:aeq(renderer.score_state.value, 1000, 0.001)
+	t:aeq(renderer.accuracy_state.value, 98.77, 0.001)
+	engine.rules = {score = 0, accuracy = 0}
+	renderer:updateHud(1 / 60)
+	t:eq(renderer.score_state.value, 0)
+	t:eq(renderer.accuracy_state.value, 0)
+end
+
 return test

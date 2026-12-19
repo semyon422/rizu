@@ -1,3 +1,4 @@
+local Animations = require("rizu.skin.hud.Animations")
 local BitmapFont = require("rizu.skin.BitmapFont")
 local SkinTextures = require("rizu.skin.SkinTextures")
 local TextureImage = require("rizu.skin.TextureImage")
@@ -8,9 +9,11 @@ local OsuTaikoSkinGraphics = require("rizu_taiko.osu.OsuTaikoSkinGraphics")
 ---@operator call: rizu_taiko.osu.OsuTaikoRenderer
 ---@field skin rizu.skin.Skin?
 ---@field skin_graphics rizu_taiko.osu.OsuTaikoSkinGraphics
+---@field score_state rizu.skin.hud.Animations.NumberState
+---@field accuracy_state rizu.skin.hud.Animations.NumberState
 local OsuTaikoRenderer = TaikoRenderer + {}
 
-local WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_SPRITE_SCALE = 640, 480, 480 / 768
+local WINDOW_HEIGHT, WINDOW_SPRITE_SCALE = 480, 480 / 768
 local BAR_Y, BAR_HEIGHT = 135, 200 * WINDOW_SPRITE_SCALE
 -- Stable derives GamefieldSpriteRatio from its 512px gamefield width and forced
 -- Taiko CS=-3. Outer window scaling supplies WindowManager.Ratio separately.
@@ -19,7 +22,6 @@ local HIT_CIRCLE_SIZE = 113
 -- GamefieldWide uses osu!'s field offset: the 384px gamefield is placed 72px
 -- below the top of the 480px window (75% of the 96px vertical remainder).
 local HIT_X, HIT_Y = 160, 125 + 72
--- Stable scales normal hitcircles to 65% of the large hitcircle.
 
 ---@param image love.Image
 ---@param x number
@@ -37,11 +39,26 @@ local function drawSkinCircle(image, x, y, width_scale, height_scale, red, green
 	TextureImage.draw(image, x, y, 0, width_scale, height_scale, width / 2, height / 2)
 end
 
+---@param image love.Image
+---@param left number
+---@param right number
+---@param y number
+---@param flip_left boolean
+local function drawDrum(image, left, right, y, flip_left)
+	local d = WINDOW_SPRITE_SCALE
+	local width = image:getWidth()
+	love.graphics.setColor(1, 1, 1, 1)
+	-- Flipping in stable keeps the sprite's bounding box in place.
+	love.graphics.draw(image, left, y, 0, flip_left and -d or d, d, flip_left and width or 0)
+	love.graphics.draw(image, right, y, 0, flip_left and d or -d, d, flip_left and 0 or width)
+end
+
 ---@param game rizu.game.GameController
 ---@param skin rizu.skin.Skin?
 function OsuTaikoRenderer:new(game, skin)
 	TaikoRenderer.new(self, game)
 	self.skin = skin
+	self.score_state, self.accuracy_state = {}, {}
 	self.skin_graphics = OsuTaikoSkinGraphics(game.fs)
 	self.font_textures = SkinTextures(game.fs)
 end
@@ -99,7 +116,14 @@ function OsuTaikoRenderer:load()
 		self.skin_graphics:load()
 		self.font_textures:setSkin(skin)
 		self.font_textures:setFallbackArchive("resources/osu_default_assets.zip")
-		local fonts = skin and skin.skin_ini and skin.skin_ini.Fonts or {}
+		local ini = skin and skin.skin_ini
+		local version = ini and ini.General and ini.General.Version
+		local images = self.skin_graphics.images
+		local drum = images.drum_inner or images.drum_outer
+		-- Some older skins ship full-height halves that overflow the bar at legacy offsets.
+		self.modern_drum = (tonumber(version) or (version and math.huge or 1)) >= 2.1
+			or (drum and drum:getHeight() * WINDOW_SPRITE_SCALE + 23 > BAR_HEIGHT)
+		local fonts = ini and ini.Fonts or {}
 		local score = fonts.ScorePrefix or "score"
 		local combo = fonts.ComboPrefix or "score"
 		self.font_textures:load(BitmapFont.getAssets(score))
@@ -107,6 +131,21 @@ function OsuTaikoRenderer:load()
 		self.score_font = BitmapFont(self.font_textures, score, tonumber(fonts.ScoreOverlap))
 		self.combo_font = BitmapFont(self.font_textures, combo, tonumber(fonts.ComboOverlap))
 	end
+end
+
+---@param dt number
+function OsuTaikoRenderer:updateHud(dt)
+	local re = self.game.rhythm_engine
+	---@cast re rizu_taiko.Engine?
+	if not re or not re.rules then return end
+	local rules = re.rules
+	if self.hud_rules ~= rules then
+		self.hud_rules = rules
+		self.score_state.value, self.accuracy_state.value = nil, nil
+	end
+	Animations.number.osu.update(self.score_state, dt, rules.score, 0.75, 0.5)
+	local percent = math.floor(rules.accuracy * 10000 + 0.5) / 100
+	Animations.number.osu.update(self.accuracy_state, dt, percent, 0.5, 0.005)
 end
 
 ---@param width number
@@ -126,8 +165,10 @@ function OsuTaikoRenderer:drawHud(width, height, transform)
 	local scale = WINDOW_SPRITE_SCALE * 0.96
 	local _, digit_height = font:measure("00000000")
 	local line = digit_height * scale
-	font:draw(("%08d"):format(rules.score), scale, 0, field_width - 6)
-	font:draw(("%05.2f%%"):format(rules.accuracy * 100), scale * 0.6, line * 1.8 + 3, field_width - 6)
+	local score = self.score_state.value or rules.score
+	local accuracy = self.accuracy_state.value or rules.accuracy * 100
+	font:draw(("%08d"):format(math.floor(score + 0.5)), scale, 0, field_width - 6)
+	font:draw(("%05.2f%%"):format(accuracy), scale * 0.6, line * 1.8 + 3, field_width - 6)
 	local age = time - rules.gain_time
 	if age >= 0 and age < 0.42 then
 		local fade = math.max(0, (age - 0.3) / 0.12) ^ 2
@@ -174,33 +215,19 @@ function OsuTaikoRenderer:draw(width, height, transform)
 		love.graphics.setColor(0.12, 0.13, 0.16)
 		love.graphics.rectangle("fill", 0, BAR_Y, field_width, BAR_HEIGHT)
 	end
-	if bar_left then
-		love.graphics.setColor(1, 1, 1)
-		local left_scale = self:getWindowSpriteScale()
-		love.graphics.draw(bar_left, 0, BAR_Y, 0, left_scale, left_scale)
-	end
-
 	-- Hit objects map (160, 125) through GamefieldWide's 72px field offset.
-	local target_name = images.taikobigcircle and "taikobigcircle" or "taikohitcircle"
-	local target = images[target_name]
+	if images.approachcircle then
+		local ring_scale = GAMEFIELD_SPRITE_SCALE * 0.73
+		drawSkinCircle(images.approachcircle, HIT_X, HIT_Y, ring_scale, ring_scale, 1, 1, 1, 180 / 255)
+	end
+	local target = images.taikobigcircle or images.taikohitcircle
 	if target then
-		local target_scale = self:getGamefieldSpriteScale() * 0.7
-		drawSkinCircle(target, HIT_X, HIT_Y, target_scale, target_scale, 1, 1, 1, 0.48)
-	end
-	local inner, outer = images.drum_inner, images.drum_outer
-	if inner then
-		local d = self:getWindowSpriteScale()
-		local drum_y = BAR_Y + 31
-		love.graphics.setColor(1, 1, 1, 0.8)
-		love.graphics.draw(inner, 18, drum_y, 0, d, d)
-		love.graphics.draw(inner, 54, drum_y, 0, -d, d)
-	end
-	if outer then
-		local d = self:getWindowSpriteScale()
-		local drum_y = BAR_Y + 23
-		love.graphics.setColor(1, 1, 1, 0.8)
-		love.graphics.draw(outer, 8, drum_y, 0, -d, d)
-		love.graphics.draw(outer, 53, drum_y, 0, d, d)
+		local target_scale = GAMEFIELD_SPRITE_SCALE * 0.7
+		drawSkinCircle(target, HIT_X, HIT_Y, target_scale, target_scale, 1, 1, 1, 120 / 255)
+	elseif not images.approachcircle then
+		love.graphics.setColor(1, 1, 1, 0.48)
+		love.graphics.setLineWidth(2)
+		love.graphics.circle("line", HIT_X, HIT_Y, HIT_CIRCLE_SIZE * self:getNoteSpriteScale(false) / 2)
 	end
 
 	-- Taiko notes travel right-to-left to the osu! reference hit location.
@@ -214,9 +241,8 @@ function OsuTaikoRenderer:draw(width, height, transform)
 				local overlay_name = object.big and "taikobigcircleoverlay" or "taikohitcircleoverlay"
 				local image, overlay = images[asset_name], images[overlay_name]
 				local note_scale = self:getNoteSpriteScale(object.big)
-				local red, green, blue = object.color == "don" and 0.92 or 0.26,
-					object.color == "don" and 0.27 or 0.65,
-					object.color == "don" and 0.18 or 0.82
+				local red, green, blue = 235 / 255, 69 / 255, 44 / 255
+				if object.color == "kat" then red, green, blue = 67 / 255, 142 / 255, 172 / 255 end
 				local size = HIT_CIRCLE_SIZE * note_scale
 				if image then
 					drawSkinCircle(image, x, y, note_scale, note_scale, red, green, blue, 1)
@@ -253,10 +279,26 @@ function OsuTaikoRenderer:draw(width, height, transform)
 		end
 	end
 
+	if bar_left then
+		love.graphics.setColor(1, 1, 1)
+		local left_scale = self:getWindowSpriteScale()
+		love.graphics.draw(bar_left, 0, BAR_Y, 0, left_scale, left_scale)
+	end
+
+	local inner, outer = images.drum_inner, images.drum_outer
+	if self.modern_drum then
+		if inner then drawDrum(inner, 0, 56, BAR_Y, false) end
+		if outer then drawDrum(outer, 0, 56, BAR_Y, true) end
+	else
+		if inner then drawDrum(inner, 18, 54, BAR_Y + 31, false) end
+		if outer then drawDrum(outer, 8, 53, BAR_Y + 23, true) end
+	end
+
 	love.graphics.pop()
 end
 
 function OsuTaikoRenderer:unload()
+	self.hud_rules = nil
 	self.skin_graphics:unload()
 	self.font_textures:unload()
 end

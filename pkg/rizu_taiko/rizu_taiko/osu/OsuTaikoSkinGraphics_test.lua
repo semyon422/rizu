@@ -10,6 +10,9 @@ function test.finds_taiko_assets_case_insensitively_preferring_high_density_root
 		format = "osu",
 		files = {
 			"TaikoHitCircle.png",
+			"taikohitcircleoverlay-0.png",
+			"taikobigcircleoverlay-0@2x.png",
+			"approachcircle.png",
 			"taikohitcircle@2x.PNG",
 			"taiko-roll-middle.png",
 			"Textures/taiko-bar-left.png",
@@ -18,6 +21,9 @@ function test.finds_taiko_assets_case_insensitively_preferring_high_density_root
 	})
 
 	t:eq(graphics:findAsset("taikohitcircle"), "skins/example/taikohitcircle@2x.PNG")
+	t:eq(graphics:findAsset("taikohitcircleoverlay"), "skins/example/taikohitcircleoverlay-0.png")
+	t:eq(graphics:findAsset("taikobigcircleoverlay"), "skins/example/taikobigcircleoverlay-0@2x.png")
+	t:eq(graphics:findAsset("approachcircle"), "skins/example/approachcircle.png")
 	t:eq(graphics:findAsset("roll_middle"), "skins/example/taiko-roll-middle.png")
 	t:eq(graphics:findAsset("bar_left"), "skins/example/TAIKO-BAR-LEFT.PNG")
 	t:eq(graphics:findAsset("missing"), nil)
