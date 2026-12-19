@@ -7,6 +7,8 @@ local table_util = require("table_util")
 ---They are also loaded by the chart worker thread: keep top-level requires light.
 ---@class rizu.gameplay.Gamemode
 ---@field name string
+---@field restore (fun(self: rizu.gameplay.Gamemode, ctx: sea.ComputeContext, base: sea.ReplayBase|rizu.gameplay.ReplayBase, data: table?))?
+---@field configurePlay (fun(self: rizu.gameplay.Gamemode, settings: rizu.config.Config, base: sea.ReplayBase|rizu.gameplay.ReplayBase, meta: sea.Chartmeta))?
 ---@field matchesFile (fun(self: rizu.gameplay.Gamemode, filename: string, meta: sea.Chartmeta): boolean)?
 ---@field ReplayBase rizu.gameplay.ReplayBase|sea.ReplayBase Class of this gamemode's replay base.
 ---@field osu_skin_key string? Settings key for imported osu! skins.
@@ -59,6 +61,7 @@ end
 ---@return rizu.gameplay.Gameplay.Bounds bounds
 ---@return sea.ModifiersMetaState? state
 ---@return chart.DiffcalcContext? difficulty
+---@return table? mode_data Plain data for restore() on the main thread.
 function Gamemode:prepare(chart, replay_base, meta, config)
 	error("not implemented")
 end

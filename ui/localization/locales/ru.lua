@@ -478,6 +478,9 @@ return {
 	["song_select.score_source_online"] = "Онлайн",
 	["song_select.leaderboard"] = "Таблица лидеров",
 
+	["gameplay.result.hits"] = "Попадания",
+	["gameplay.result.misses"] = "Промахи",
+	["gameplay.result.replay"] = "Смотреть повтор",
 	["gameplay.pause.title"] = "Пауза",
 	["gameplay.pause.continue"] = "Продолжить",
 	["gameplay.pause.restart"] = "Начать заново",

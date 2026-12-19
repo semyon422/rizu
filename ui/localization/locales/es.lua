@@ -427,6 +427,9 @@ return {
 	["song_select.score_source_online"] = "En línea",
 	["song_select.leaderboard"] = "Clasificación",
 
+	["gameplay.result.hits"] = "Aciertos",
+	["gameplay.result.misses"] = "Fallos",
+	["gameplay.result.replay"] = "Ver repetición",
 	["gameplay.pause.title"] = "Pausa",
 	["gameplay.pause.continue"] = "Continuar",
 	["gameplay.pause.restart"] = "Reiniciar",

@@ -10,9 +10,7 @@ local test = {}
 ---@param t testing.T
 function test.play_and_retry_without_game_controller(t)
 	local clock = GlobalTimer()
-	---@type rizu.gameplay.Gameplay.Host
-	local host = {settings = Settings.createConfig(FakeFilesystem()), global_timer = clock}
-	local play = Gameplay(host)
+	local play = Gameplay(Settings.createConfig(FakeFilesystem()), clock)
 	local chart = TestChart.create({overall_difficulty = 5, objects = {
 		{time = 1, end_time = 1, kind = "note", color = "don", big = false, target = 1, sounds = {}},
 	}}, "taiko")
@@ -22,20 +20,25 @@ function test.play_and_retry_without_game_controller(t)
 		audio_disabled = true, bindings = {a = 1},
 	})
 	play:play()
-	local engine = assert(host.rhythm_engine) --[[@as rizu_taiko.Engine]]
+	local engine = assert(play.rhythm_engine) --[[@as rizu_taiko.Engine]]
 	engine:setTime(1)
 	play:receive({name = "keypressed", "f"})
 	t:eq(engine.rules.hits, 0)
 	play:receive({name = "keypressed", "a"})
 	t:eq(engine.rules.hits, 1)
-	play:pause()
+	play:finish()
+	local result = assert(play.result)
+	t:eq(result.mode, "taiko")
+	t:eq(result.hits, 1)
 	play:retry()
-	t:ne(host.rhythm_engine, engine)
-	local retry = assert(host.rhythm_engine) --[[@as rizu_taiko.Engine]]
+	t:eq(play.result, nil)
+	t:eq(result.hits, 1)
+	t:ne(play.rhythm_engine, engine)
+	local retry = assert(play.rhythm_engine) --[[@as rizu_taiko.Engine]]
 	t:eq(retry.rules.hits, 0)
 	play:update(0)
 	play:unload()
-	t:eq(host.rhythm_engine, nil)
+	t:eq(play.rhythm_engine, nil)
 end
 
 return test

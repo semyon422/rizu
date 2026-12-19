@@ -6,6 +6,7 @@ local SongSelect = require("ui.screens.song_select_v2.SongSelectV2")
 local ChartLoading = require("ui.screens.chart_loading.ChartLoading")
 local Gameplay = require("ui.screens.gameplay.Gameplay")
 local Editor = require("ui.screens.editor.Editor")
+local LocalResult = require("ui.screens.result_v2.LocalResult")
 local Result = require("ui.screens.result_v2.ResultV2")
 local LobbyList = require("ui.screens.lobby_list.LobbyList")
 local Lobby = require("ui.screens.lobby.Lobby")
@@ -54,6 +55,7 @@ local TARGET_HEIGHT = 1080
 ---@field gameplay ui.screens.gameplay.Gameplay
 ---@field editor ui.screens.editor.Editor
 ---@field result ui.screens.result_v2.ResultV2
+---@field local_result ui.screens.result_v2.LocalResult
 ---@field lobby_list ui.screens.lobby_list.LobbyList
 ---@field lobby ui.screens.lobby.Lobby
 ---@field music_player ui.screens.music_player.MusicPlayer
@@ -145,10 +147,11 @@ function UserInterface:load()
 		self.main_menu = MainMenuV2(self)
 		self.song_select = SongSelect(self)
 		self.result = Result(self)
+		self.local_result = LocalResult(self)
 		self.welcome = Welcome(self)
 		self.overlay = Overlay(self)
 		self.modal_manager = self.overlay.modal_manager
-		self.screen_manager:registerAll({self.main_menu, self.song_select, self.result, self.welcome})
+		self.screen_manager:registerAll({self.main_menu, self.song_select, self.result, self.local_result, self.welcome})
 		self.screen_manager:setOverlay(self.overlay)
 	else
 		self.main_menu = MainMenuV2(self)
@@ -157,6 +160,7 @@ function UserInterface:load()
 		self.gameplay = Gameplay(self)
 		self.editor = Editor(self)
 		self.result = Result(self)
+		self.local_result = LocalResult(self)
 		self.lobby_list = LobbyList(self)
 		self.lobby = Lobby(self)
 		self.music_player = MusicPlayer(self)
@@ -173,6 +177,7 @@ function UserInterface:load()
 			self.gameplay,
 			self.editor,
 			self.result,
+			self.local_result,
 			self.lobby_list,
 			self.lobby,
 			self.music_player,

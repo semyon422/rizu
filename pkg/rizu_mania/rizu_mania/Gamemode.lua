@@ -55,7 +55,27 @@ function ManiaGamemode:prepare(chart, replay_base, meta, config)
 	if config.swapVelocityType then
 		ctx:swapVelocityType()
 	end
-	return ctx.chartdiff, ctx.state, ctx.diffcalc_context
+	return ctx.chartdiff, ctx.state, ctx.diffcalc_context, {
+		modifiers = replay_base.modifiers,
+		columns_order = replay_base.columns_order,
+	}
+end
+
+---@param ctx sea.ComputeContext
+---@param base sea.ReplayBase
+---@param data {modifiers: sea.Modifier[], columns_order: integer[]?}
+function ManiaGamemode:restore(ctx, base, data)
+	setmetatable(ctx.chartdiff, require("sea.chart.Chartdiff"))
+	ctx.diffcalc_context = require("chart.difficulty.DiffcalcContext")(ctx.chartdiff, ctx.chart, base.rate)
+	base.modifiers = data.modifiers
+	base.columns_order = data.columns_order
+end
+
+---@param settings rizu.config.Config
+---@param base sea.ReplayBase
+---@param meta sea.Chartmeta
+function ManiaGamemode:configurePlay(settings, base, meta)
+	require("rizu_mania.ScoringSettings").applyChart(settings, base, meta)
 end
 
 ---@param input_config table
@@ -75,7 +95,7 @@ end
 ---@param settings rizu.config.Config
 function ManiaGamemode:configureEngine(engine, replay_base, settings)
 	-- The accuracy source is the player's, not the replay's: watched replays are counted with it too.
-	local accuracy = require("rizu.gameplay.ReplayBaseConfigurator").getPickedAccuracy(settings)
+	local accuracy = require("rizu_mania.ScoringSettings").getPickedAccuracy(settings)
 	engine:setTimings(replay_base.timings, replay_base.subtimings, replay_base.healths, accuracy)
 	engine:setTimingValues(replay_base.timing_values)
 	engine:setNearest(replay_base.nearest)

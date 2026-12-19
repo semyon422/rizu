@@ -2,13 +2,10 @@ local buffer = require("string.buffer")
 local ModeNotes = require("chart.model.ModeNotes")
 local Gamemodes = require("rizu.gameplay.Gamemodes")
 local class = require("class")
-local delay = require("delay")
 local thread = require("thread")
 local ChartfileReader = require("rizu.library.ChartfileReader")
 local IidxDecodeContext = require("chart.format.iidx.DecodeContext")
-local Chartdiff = require("sea.chart.Chartdiff")
 local Chartmeta = require("sea.chart.Chartmeta")
-local DiffcalcContext = require("chart.difficulty.DiffcalcContext")
 local SnapshotRestorer = require("chart.refchart.SnapshotRestorer")
 
 ---@class rizu.GameplayChartviewData
@@ -26,17 +23,13 @@ local SnapshotRestorer = require("chart.refchart.SnapshotRestorer")
 ---@field autoKeySound boolean
 ---@field swapVelocityType boolean
 
----@class rizu.GameplayChartReplayBaseData
----@field modifiers sea.Modifier[]
----@field columns_order integer[]?
-
 ---@class rizu.GameplayChartComputeResult
 ---@field gameplay_mode string
 ---@field snapshot refchart.ChartSnapshot
 ---@field chartmeta sea.Chartmeta
 ---@field chartdiff sea.Chartdiff|rizu.gameplay.Gameplay.Bounds
 ---@field state sea.ModifiersMetaState?
----@field replay_base rizu.GameplayChartReplayBaseData
+---@field mode_data table?
 
 ---@class rizu.GameplayChart
 ---@operator call: rizu.GameplayChart
@@ -136,7 +129,7 @@ function GameplayChart.compute(chartview_data, data, context, replay_base_data, 
 	if not gamemode then return {error = ("No gamemode installed for %s."):format(mode)} end
 	-- Class instances do not survive the trip into this thread.
 	local replay_base = gamemode:createReplayBase(replay_base_data)
-	local prepared, bounds, state = pcall(gamemode.prepare, gamemode, compute_context.chart, replay_base,
+	local prepared, bounds, state, _, mode_data = pcall(gamemode.prepare, gamemode, compute_context.chart, replay_base,
 		compute_context.chartmeta, gameplay_config)
 	if not prepared then return {error = tostring(bounds)} end
 
@@ -146,10 +139,7 @@ function GameplayChart.compute(chartview_data, data, context, replay_base_data, 
 		chartmeta = compute_context.chartmeta,
 		chartdiff = bounds,
 		state = state,
-		replay_base = {
-			modifiers = replay_base.modifiers,
-			columns_order = replay_base.columns_order,
-		},
+		mode_data = mode_data,
 	}
 end
 
@@ -242,53 +232,15 @@ end
 ---@param replayBase rizu.gameplay.ReplayBase|sea.ReplayBase
 ---@param ctx sea.ComputeContext
 ---@param result rizu.GameplayChartComputeResult
----@param chart chart.Chart
-local function apply_computed(replayBase, ctx, result, chart)
-	ctx.chart = chart
+---@param checkpoint refchart.RestoreCheckpoint?
+function GameplayChart:applyComputed(replayBase, ctx, result, checkpoint)
+	local mode = assert(Gamemodes[result.gameplay_mode], "Gamemode unavailable.")
+	ctx.chart = assert(SnapshotRestorer():restore(result.snapshot, checkpoint))
 	ctx.chartmeta = setmetatable(result.chartmeta, Chartmeta)
 	ctx.chartdiff = result.chartdiff
 	ctx.state = result.state
-
 	ctx.diffcalc_context = nil
-	if result.gameplay_mode == "mania" then
-		setmetatable(ctx.chartdiff, Chartdiff)
-		ctx.diffcalc_context = DiffcalcContext(ctx.chartdiff, chart, replayBase.rate)
-		replayBase.modifiers = result.replay_base.modifiers
-		replayBase.columns_order = result.replay_base.columns_order
-	end
-end
-
----@param replayBase rizu.gameplay.ReplayBase|sea.ReplayBase
----@param ctx sea.ComputeContext
----@param result rizu.GameplayChartComputeResult
-function GameplayChart:applyComputed(replayBase, ctx, result)
-	local chart = assert(SnapshotRestorer():restore(result.snapshot))
-	apply_computed(replayBase, ctx, result, chart)
-end
-
----@param replayBase rizu.gameplay.ReplayBase|sea.ReplayBase
----@param ctx sea.ComputeContext
----@param result rizu.GameplayChartComputeResult
----@param is_cancelled fun(): boolean
----@return boolean applied
-function GameplayChart:applyComputedAsync(replayBase, ctx, result, is_cancelled)
-	local get_time = love.timer.getTime
-	local deadline = get_time() + 0.004
-	local chart = SnapshotRestorer():restore(result.snapshot, function()
-		if is_cancelled() then
-			return false
-		end
-		if get_time() >= deadline then
-			delay.sleep(1 / 240)
-			deadline = get_time() + 0.004
-		end
-		return not is_cancelled()
-	end)
-	if not chart or is_cancelled() then
-		return false
-	end
-	apply_computed(replayBase, ctx, result, chart)
-	return true
+	if mode.restore then mode:restore(ctx, replayBase, result.mode_data) end
 end
 
 ---@return string data

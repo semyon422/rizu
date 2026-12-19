@@ -1,3 +1,4 @@
+local ScoreResult = require("rizu_mania.ScoreResult")
 local RhythmEngine = require("rizu.engine.RhythmEngine")
 
 local InputEngine = require("rizu_mania.input.InputEngine")
@@ -53,6 +54,18 @@ function ManiaEngine:load(checkpoint)
 	self.pause_counter:new()
 
 	self.visual_info.logic_notes = self.logic_engine.linked_to_logic
+end
+
+---@return integer hits
+---@return integer misses
+function ManiaEngine:getHitCounts()
+	local base = self.score_engine.scores.base
+	return base.hitCount, base.missCount
+end
+
+---@return rizu_mania.ScoreResult
+function ManiaEngine:getResult()
+	return ScoreResult(self)
 end
 
 ---@return boolean

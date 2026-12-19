@@ -4,13 +4,13 @@
 
 Mania is the only officially supported mode. Rizu also bundles [Taiko](../../pkg/rizu_taiko/rizu_taiko/spec.md), osu!, Catch and SDVX for local play. They keep local replays and hit counts. They have no chartplays, score submission, competitive result screen or multiplayer. Bundling controls where a package is loaded from. Only the bundled `rizu_mania` provider may register `mania`.
 
-[Gameplay](Gameplay.lua) runs a decoded chart. The host supplies a clock and shared settings. The caller supplies resolved audio and image resources. This example assumes the package paths are already installed and the chart is decoded on an absolute timeline.
+[Gameplay](Gameplay.lua) runs a decoded chart. The constructor takes shared settings, a clock and an optional playfield. The caller supplies resolved audio and image resources. This example assumes the package paths are already installed and the chart is decoded on an absolute timeline.
 
 ```lua
 local Gameplay = require("rizu.gameplay.Gameplay")
 local Taiko = require("rizu_taiko.Gamemode")
 
-local play = Gameplay({global_timer = clock, settings = settings})
+local play = Gameplay(settings, clock)
 play:load(Taiko, {chart = chart, chartmeta = meta}, {resources = resources})
 play:play()
 
@@ -22,18 +22,22 @@ play:update(dt)
 play:pause()
 play:play()
 play:retry()
+-- At completion the result survives unloading.
+play:finish()
 play:unload()
+local result = play.result
 ```
 
-The [headless test](Gameplay_test.lua) runs this lifecycle without a database, network client or GameController. Pass a host with a skin registry and the services used by the selected renderer to enable drawing through `play:draw(width, height, transform)`. Rizu supplies the game as that host. Its UI draws the playfield and HUD layers separately. Some skins require the game API.
+The [headless test](Gameplay_test.lua) runs this lifecycle without a database, network client or GameController. Pass a `Playfield(game)` as the third argument to enable drawing through `play:draw(width, height, transform)`. The playfield exposes the active engine to skins during rendering. Its UI draws the playfield and HUD layers separately. Some skins require the game API.
 
-[GameplayInteractor](GameplayInteractor.lua) extends the runtime for Rizu. It coordinates file mounts, worker cancellation, library selection, resources, pause transitions, local replay files and the Mania score path. The default UI explicitly supports the modes it understands. Custom modes can supply their own UI or patch it. Database and server support require separate integration.
+[GameplayInteractor](GameplayInteractor.lua) extends the runtime for Rizu. It coordinates file mounts, worker cancellation, library selection, resources, pause transitions, local replay files and the Mania score path. The UI reads `api.result:getResult()` after completion. All modes provide hit and miss counts. Mania retains the judging history for rescoring. The local result screen offers replay and retry without creating chartplays. Custom modes can supply their own UI or patch it. Database and server support require separate integration.
 
 ## Writing a mode
 
 Start with the [package manifest](../pkg/spec.md) and [Taiko descriptor](../../pkg/rizu_taiko/rizu_taiko/Gamemode.lua).
 
-- `prepare(chart, base, meta, config)` runs on a decoded chart and returns a table with `start_time` and `duration` in seconds. Rizu runs it in a worker and restores the prepared chart on the main thread. A retry reuses that preparation. Mania also computes modifier and difficulty state.
+- `prepare(chart, base, meta, config)` runs on a decoded chart and returns a table with `start_time` and `duration` in seconds. Rizu runs it in a worker and restores the prepared chart on the main thread. A retry reuses that preparation. Mania also computes modifier and difficulty state. The optional fourth return value carries plain mode data to `restore(ctx, base, data)` on the main thread. Chart restoration and engine setup share a cooperative 4 ms budget.
+- `configurePlay(settings, base, meta)` resolves settings for a new play. Replays keep their recorded settings. Mania resolves timings, score version and gauge in `rizu_mania.ScoringSettings`.
 - `createEngine(base)` and `createInput(bindings, input_mode)` produce fresh instances for each attempt. The mode owns its rules and event mapping. `configureEngine(engine, base, settings, mode_settings)` receives shared and per-mode settings.
 - A renderer module runs on the main thread. A mode can declare its own replay base for versioned local playback. The default base carries the playback rate without enabling replay storage.
 - The mode can expose default `bindings` and `settings` tables. Rizu reads replacements from `userdata/gamemodes.lua` under the mode name. Supply a complete replacement table for each field you override. Mania keeps its existing per-key-count input config. The UI does not generate controls from these tables.

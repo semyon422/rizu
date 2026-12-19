@@ -1,3 +1,4 @@
+local ScoreResult = require("rizu.gameplay.ScoreResult")
 local class = require("class")
 
 local AudioEngine = require("rizu.engine.audio.Engine")
@@ -62,12 +63,16 @@ function RhythmEngine:hasResult()
 	return false
 end
 
----Modes without configurable timings keep their own windows.
----@param timings sea.Timings?
----@param subtimings sea.Subtimings?
----@param healths sea.Healths?
----@param accuracy rizu.engine.scoring.Scoring?
-function RhythmEngine:setTimings(timings, subtimings, healths, accuracy) end
+---@return integer hits
+---@return integer misses
+function RhythmEngine:getHitCounts()
+	return 0, 0
+end
+
+---@return rizu.gameplay.ScoreResult
+function RhythmEngine:getResult()
+	return ScoreResult(self)
+end
 
 ---@param next_time number
 function RhythmEngine:updateAutoplay(next_time) end

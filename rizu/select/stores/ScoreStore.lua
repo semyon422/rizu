@@ -3,7 +3,7 @@ local erfunc = require("chart.scoring.erfunc")
 local class = require("class")
 local Observable = require("Observable")
 local Settings = require("rizu.config.Settings")
-local ReplayBaseConfigurator = require("rizu.gameplay.ReplayBaseConfigurator")
+local Gamemodes = require("rizu.gameplay.Gamemodes")
 local Timings = require("sea.chart.Timings")
 
 ---@class rizu.select.stores.ScoreStore
@@ -52,13 +52,13 @@ function ScoreStore:emitChanged(event)
 end
 
 ---The system the leaderboard of a chart shows accuracies in, the one that counts the accuracy of its plays,
----see rizu.gameplay.ReplayBaseConfigurator.getAccuracyScoring(). Local scores of mania charts only, the server has no hits.
+---see rizu_mania.ScoringSettings.getAccuracyScoring(). Local scores of mania charts only, the server has no hits.
 ---@param settings rizu.config.Config
 ---@param chartview rizu.library.LocatedChartview?
 ---@return rizu.engine.scoring.Scoring? scoring nil for normalscore, which chartplays.accuracy holds.
 function ScoreStore.getScoring(settings, chartview)
 	local s = Settings.keys.select
-	if not chartview or chartview.chartmeta_mode ~= "mania"
+	if not Gamemodes.mania or not chartview or chartview.chartmeta_mode ~= "mania"
 		or not settings:getBoolean(s.rescore)
 		or settings:getChoice(s.score_source) ~= "local"
 	then
@@ -67,7 +67,7 @@ function ScoreStore.getScoring(settings, chartview)
 	-- Chartviews come from the library thread as plain tables, without the Timings metatable.
 	local timings = chartview.chartmeta_timings
 	timings = timings and Timings(timings.name, timings.data)
-	return ReplayBaseConfigurator.getAccuracyScoring(settings, timings, chartview.format)
+	return require("rizu_mania.ScoringSettings").getAccuracyScoring(settings, timings, chartview.format)
 end
 
 ---@param i integer

@@ -196,7 +196,7 @@ function ScoreSaver:saveScore(gameplay_session, replayBase)
 		end
 
 		log("rejected", {error = err or "unknown error"})
-		local events_data = string_buffer.encode(rhythm_engine.score_engine.events)
+		local events_data = string_buffer.encode(scoreEngine.events)
 		local events_path = "userdata/logs/score_submission_" .. replay_hash .. ".events"
 		local ok, write_err = self.fs:write(events_path, events_data)
 		if not ok then

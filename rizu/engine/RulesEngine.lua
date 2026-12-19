@@ -34,6 +34,12 @@ function RulesEngine:loadAudio(resources, checkpoint)
 	RhythmEngine.loadAudio(self, resources, checkpoint)
 end
 
+---@return integer hits
+---@return integer misses
+function RulesEngine:getHitCounts()
+	return self.rules.hits, self.rules.misses
+end
+
 function RulesEngine:updateNotes()
 	self.rules:update(self.time_engine.time)
 end

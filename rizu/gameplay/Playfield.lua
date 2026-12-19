@@ -50,11 +50,12 @@ function Playfield:loadSkin(gamemode, input_mode, generation)
 end
 
 -- Selects and loads the renderer in core code; UI consumers only draw it.
-function Playfield:load()
+---@param engine rizu.RhythmEngine
+function Playfield:load(engine)
 	if self.preparation then return end
+	self.game.rhythm_engine = engine
 	self.load_generation = self.load_generation + 1
 	local generation = self.load_generation
-	local engine = self.game.rhythm_engine
 	local mode = engine and engine.mode
 	local renderer ---@type rizu.gameplay.views.PlayfieldRenderer?
 	if mode then
@@ -103,6 +104,7 @@ function Playfield:unload()
 	self.preparation = nil
 	self.renderer = nil
 	if preparation then preparation:release() end
+	self.game.rhythm_engine = nil
 end
 
 ---@return boolean

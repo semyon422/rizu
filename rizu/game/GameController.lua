@@ -69,9 +69,10 @@ local Settings = require("rizu.config.Settings")
 
 local DlcManager = require("rizu.dlc.DlcManager")
 
----@class rizu.game.GameController : rizu.gameplay.Gameplay.Host
+---@class rizu.game.GameController
 ---@operator call: rizu.game.GameController
----@field rhythm_engine rizu.RhythmEngine? Created on the first play or replay.
+---@field gameplayInteractor rizu.GameplayInteractor
+---@field rhythm_engine rizu.RhythmEngine? Active engine exposed to gameplay skins.
 ---@field aiToolFailureLog rizu.ai.ToolFailureLog?
 ---@field aiProviderManager rizu.ai.ProviderManager?
 ---@field aiChatModel rizu.ai.ChatModel?
@@ -230,13 +231,12 @@ function GameController:new(network)
 		end,
 	})
 
+	self.global_timer = GlobalTimer()
 	self.gameplayInteractor = GameplayInteractor(self)
 	self.gameInteractor = GameInteractor(self)
 	self.notifications = Notifications()
 	self.api = GameApi(self)
 	GameNotifications.connect(self)
-
-	self.global_timer = GlobalTimer()
 end
 
 function GameController:load()

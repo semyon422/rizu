@@ -1,13 +1,6 @@
 local class = require("class")
 local GameplaySession = require("rizu.gameplay.GameplaySession")
-local Playfield = require("rizu.gameplay.Playfield")
 local Settings = require("rizu.config.Settings")
-
----@class rizu.gameplay.Gameplay.Host
----@field settings rizu.config.Config
----@field global_timer time.ITimer
----@field rhythm_engine rizu.RhythmEngine?
----@field skinRegistry rizu.skin.SkinRegistry?
 
 ---@alias rizu.gameplay.Gameplay.Bounds {start_time: number, duration: number, mode?: string, rate?: number, inputmode?: string}
 
@@ -31,7 +24,8 @@ local Settings = require("rizu.config.Settings")
 ---@operator call: rizu.gameplay.Gameplay
 ---@field gamemode rizu.gameplay.Gamemode
 ---@field input rizu.gameplay.GamemodeInput
----@field game rizu.gameplay.Gameplay.Host
+---@field rhythm_engine rizu.RhythmEngine?
+---@field result rizu.gameplay.ScoreResult?
 ---@field playfield rizu.gameplay.Playfield?
 ---@field gameplay_session rizu.GameplaySession?
 ---@field data rizu.gameplay.Gameplay.Chart?
@@ -40,10 +34,13 @@ local Settings = require("rizu.config.Settings")
 ---@field fail_stopped boolean?
 local Gameplay = class()
 
----@param host rizu.gameplay.Gameplay.Host
-function Gameplay:new(host)
-	self.game = host
-	if host.skinRegistry then self.playfield = Playfield(host) end
+---@param settings rizu.config.Config
+---@param clock time.ITimer
+---@param playfield rizu.gameplay.Playfield?
+function Gameplay:new(settings, clock, playfield)
+	self.settings = settings
+	self.clock = clock
+	self.playfield = playfield
 end
 
 ---@param rhythm_engine rizu.RhythmEngine
@@ -95,11 +92,11 @@ end
 ---@param base (rizu.gameplay.ReplayBase|sea.ReplayBase)?
 ---@return rizu.RhythmEngine
 function Gameplay:replaceEngine(mode, base)
-	local game = self.game
 	self:unloadVolume()
-	if game.rhythm_engine then game.rhythm_engine:unload() end
+	if self.rhythm_engine then self.rhythm_engine:unload() end
 	local engine = mode:createEngine(base)
-	game.rhythm_engine = engine
+	self.rhythm_engine = engine
+	self.result = nil
 	return engine
 end
 
@@ -109,20 +106,22 @@ end
 ---@param checkpoint (fun())?
 function Gameplay:load(mode, data, options, checkpoint)
 	options = options or {}
-	local game = self.game
 	local base = options.base or mode.ReplayBase()
+	if not options.base and mode.configurePlay then
+		mode:configurePlay(self.settings, base, data.chartmeta)
+	end
 	if not data.chartdiff then
-		local config = Gameplay.getConfig(game.settings)
+		local config = Gameplay.getConfig(self.settings)
 		local bounds = mode:prepare(data.chart, base, data.chartmeta, config)
 		data = {chart = data.chart, chartmeta = data.chartmeta, chartdiff = bounds}
 	end
 	self.loaded = false
 	self.gamemode, self.data, self.options = mode, data, options
 	local engine = self:replaceEngine(mode, base)
-	Gameplay.loadEngine(engine, mode, data, base, game.settings, options, checkpoint)
+	Gameplay.loadEngine(engine, mode, data, base, self.settings, options, checkpoint)
 	self:loadVolume()
 
-	self.input_debounce = game.settings:getNumber(Settings.keys.gameplay.input_debounce_ms) / 1000
+	self.input_debounce = self.settings:getNumber(Settings.keys.gameplay.input_debounce_ms) / 1000
 	---@type table<string, number>
 	self.next_press = {}
 	---@type table<string, boolean>
@@ -133,21 +132,28 @@ function Gameplay:load(mode, data, options, checkpoint)
 	local play_type = options.play_type or "manual"
 	session:setPlayType(play_type)
 	local input_offset = 0
-	if play_type == "manual" and game.settings:getBoolean(Settings.keys.misc.enable_cheats) then
-		input_offset = game.settings:getNumber(Settings.keys.gameplay.offset_input)
+	if play_type == "manual" and self.settings:getBoolean(Settings.keys.misc.enable_cheats) then
+		input_offset = self.settings:getNumber(Settings.keys.gameplay.offset_input)
 	end
 	engine:setInputOffset(input_offset)
 	if play_type == "replay" and options.frames then session:setReplayFrames(options.frames) end
-	engine:setGlobalTime(game.global_timer:getTime())
+	engine:setGlobalTime(self.clock:getTime())
 	self.complete = false
 	self.fail_stopped = false
-	if self.playfield then self.playfield:load() end
+	if self.playfield then self.playfield:load(engine) end
 end
 
 function Gameplay:retry()
 	if self.playfield then self.playfield:unload() end
 	self:load(self.gamemode, self.data, self.options)
 	self:play()
+end
+
+function Gameplay:finish()
+	if self.complete then return end
+	self.complete = true
+	self.result = self.rhythm_engine:getResult()
+	self:pause()
 end
 
 function Gameplay:unload()
@@ -157,19 +163,19 @@ function Gameplay:unload()
 		self.playfield:clearSkin()
 	end
 	self:unloadVolume()
-	if self.game.rhythm_engine then self.game.rhythm_engine:unload() end
-	self.game.rhythm_engine = nil
 	self:clearAttempt()
 end
 
 function Gameplay:clearAttempt()
+	if self.rhythm_engine then self.rhythm_engine:unload() end
+	self.rhythm_engine = nil
 	self.gameplay_session = nil
 	self.data = nil
 	self.options = nil
 end
 
 function Gameplay:advance()
-	self.gameplay_session:update(self.game.global_timer:getTime())
+	self.gameplay_session:update(self.clock:getTime())
 end
 
 ---@return rizu.gameplay.Playfield?
@@ -204,12 +210,12 @@ function Gameplay:draw(width, height, transform)
 end
 
 function Gameplay:updateVolume()
-	local settings = self.game.settings
+	local settings = self.settings
 	local keys = Settings.keys.audio
 	---@type string?
-	local format_key = keys.volume_keysounds_format[self.game.rhythm_engine.chartmeta.format]
+	local format_key = keys.volume_keysounds_format[self.rhythm_engine.chartmeta.format]
 	local format_volume = format_key and settings:getNumber(format_key) or 1
-	self.game.rhythm_engine:setVolume({
+	self.rhythm_engine:setVolume({
 		master = settings:getNumber(keys.volume_master),
 		music = settings:getNumber(keys.volume_music),
 		keysounds = settings:getNumber(keys.volume_keysounds) * format_volume,
@@ -217,10 +223,10 @@ function Gameplay:updateVolume()
 end
 
 function Gameplay:loadVolume()
-	local settings = self.game.settings
+	local settings = self.settings
 	local keys = Settings.keys.audio
 	---@type string?
-	local format_key = keys.volume_keysounds_format[self.game.rhythm_engine.chartmeta.format]
+	local format_key = keys.volume_keysounds_format[self.rhythm_engine.chartmeta.format]
 	local update_volume = function()
 		self:updateVolume()
 	end
@@ -259,8 +265,8 @@ function Gameplay:skipIntro()
 end
 
 function Gameplay:skip()
-	if self.game.rhythm_engine then
-		self.game.rhythm_engine:setTime(math.huge)
+	if self.rhythm_engine then
+		self.rhythm_engine:setTime(math.huge)
 	end
 end
 
@@ -270,7 +276,7 @@ function Gameplay:receive(event)
 	local virtual_event = self.input:transform(event)
 	if not virtual_event then return end
 
-	local time = self.gamemode.deferred_input and event.time or self.game.global_timer:getTime()
+	local time = self.gamemode.deferred_input and event.time or self.clock:getTime()
 	if self.input_debounce and self.input_debounce > 0 then
 		-- Virtual IDs are reused as soon as a key is released.
 		---@type string?

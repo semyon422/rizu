@@ -1,6 +1,5 @@
 local View = require("gui.View")
 local CompositeView = require("gui.CompositeView")
-local Label = require("ui.views.Label")
 local Screen = require("gui.Screen")
 local Colors = require("ui.Colors")
 local AdjustmentOverlay = require("ui.screens.gameplay.AdjustmentOverlay")
@@ -50,10 +49,6 @@ function Gameplay:new(ui)
 	self.gameplay_hud_view:setDraw(function()
 		self:drawGameplayHud()
 	end)
-	self.summary = self.root:add(Label({font_name = "regular", font_size = 20, text = "", align = "center"}))
-	self.summary:setAlignment(0.5, 0.5)
-	self.summary:setVisible(false)
-
 	self.adjust_overlay = self.root:add(AdjustmentOverlay(ui.localization))
 
 	self.clear_status = self.root:add(ClearStatus())
@@ -94,7 +89,6 @@ end
 function Gameplay:enter()
 	assert(self.gameplay:isLoaded(), "gameplay playfield is not ready")
 	self.is_unscored = not self.gameplay:hasScoring()
-	self.summary:setVisible(false)
 	love.keyboard.setKeyRepeat(false)
 	love.keyboard.setTextInput(false)
 	self.mouse_visible = self.ui.skin_editor
@@ -255,11 +249,8 @@ function Gameplay:observeCompletion()
 
 	self.is_playing = false
 	if self.is_unscored then
-		local status = gameplay:finish()
-		local hits, misses = gameplay:getHitCounts()
-		self.summary:setText(("Hit %d / Miss %d\n%s\nEnter: back | R: replay | Retry: new attempt"):format(
-			hits, misses, status or "Autoplay / replay — no score saved"))
-		self.summary:setVisible(true)
+		gameplay:finish()
+		self.ui:setScreen(self.ui.local_result)
 		return
 	end
 	if self.ui.play_options and self.ui.play_options.path then
@@ -346,11 +337,6 @@ function Gameplay:update(dt)
 
 	if self.is_unscored and gameplay:isLoaded() then
 		gameplay:update(dt)
-		if not self.is_playing and gameplay:getProgress() < 1 then
-			self.is_playing = true
-			self.summary:setVisible(false)
-			self.clear_status:hide()
-		end
 	end
 	if self.is_playing then
 		self:observeCompletion()
@@ -359,27 +345,8 @@ end
 
 ---@param event {name: string, time: number, [integer]: any}
 function Gameplay:receive(event)
-	if self.is_unscored then
-		if not self.is_playing and event.name == "keypressed" then
-			if event[1] == "return" then
-				self.ui:setScreen(self.ui.song_select)
-				return true
-			elseif event[1] == "r" then
-				local ok, err = self.gameplay:watchLocalReplay()
-				if ok then
-					self.is_playing = true
-					self.summary:setVisible(false)
-				else
-					self.summary:setText(err .. "\nEnter: back")
-				end
-				return true
-			end
-		end
-		if self.gameplay:usesPointer() and (event.name == "mousemoved" or event.name == "mousepressed" or event.name == "mousereleased") then
-			self:moveGameplayPointer(event[1], event[2], event.time)
-		end
-		self.gameplay:receive(event)
-		return
+	if self.gameplay:usesPointer() and (event.name == "mousemoved" or event.name == "mousepressed" or event.name == "mousereleased") then
+		self:moveGameplayPointer(event[1], event[2], event.time)
 	end
 	self.gameplay:receive(event)
 end

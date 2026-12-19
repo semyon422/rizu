@@ -13,10 +13,11 @@ function test.draw_standalone_playfield(t)
 	if not love.graphics.isActive() then assert(love.window.setMode(640, 480)) end
 	local fs = FakeFilesystem()
 	local settings = Settings.createConfig(fs)
-	local play = Gameplay({
-		fs = fs, settings = settings, global_timer = GlobalTimer(),
+	local field = require("rizu.gameplay.Playfield")({
+		fs = fs, settings = settings,
 		skinRegistry = SkinRegistry(fs, settings),
-	})
+	} --[[@as any]])
+	local play = Gameplay(settings, GlobalTimer(), field)
 	local chart = TestChart.create({overall_difficulty = 5, objects = {
 		{time = 1, end_time = 1, kind = "note", color = "don", big = false, target = 1, sounds = {}},
 	}}, "taiko")

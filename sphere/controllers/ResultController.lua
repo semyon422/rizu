@@ -119,7 +119,7 @@ function ResultController:replayNoteChartAsync(mode, chartplay)
 	end
 	GameplayChart(game.settings, game.fs, chartview):load(replayBase, game.computeContext)
 
-	Gameplay.loadEngine(game.rhythm_engine, Gamemodes.mania, {
+	Gameplay.loadEngine(game.gameplayInteractor.rhythm_engine, Gamemodes.mania, {
 		chart = computeContext.chart, chartmeta = computeContext.chartmeta, chartdiff = computeContext.chartdiff,
 	}, replay, game.settings, {
 		audio_disabled = true,
@@ -127,7 +127,8 @@ function ResultController:replayNoteChartAsync(mode, chartplay)
 		resource_paths = game.resource_loader.file_paths,
 	})
 
-	game.computeContext:computePlay(game.rhythm_engine, replay.frames)
+	game.computeContext:computePlay(game.gameplayInteractor.rhythm_engine, replay.frames)
+	game.gameplayInteractor.result = game.gameplayInteractor.rhythm_engine:getResult()
 
 	if game.settings:getBoolean(Settings.keys.misc.generate_gif_result) then
 		local chart = assert(game.computeContext.chart)
