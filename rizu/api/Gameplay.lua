@@ -225,7 +225,8 @@ end
 ---How many judgements getJudgement() has. Grows during the play; it starts again from 0 on retry.
 ---@return integer
 function Gameplay:getJudgementCount()
-	local score_engine = self.game.gameplayInteractor.rhythm_engine.score_engine
+	local engine = self.game.gameplayInteractor.rhythm_engine
+	local score_engine = engine and engine.score_engine
 	return score_engine and #score_engine.sequence or 0
 end
 

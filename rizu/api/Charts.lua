@@ -46,6 +46,7 @@ Rows near the ones you ask for are loaded ahead, so in practice only a jump far 
 ---@field chartmeta_timings sea.Timings? How the chart's own format judges it, the "auto timings".
 ---@field duration number Seconds.
 ---@field notes_count integer
+---@field judges_count integer? Tap judgements plus both ends of each hold.
 ---@field tempo number? BPM
 ---@field tempo_min number?
 ---@field tempo_max number?

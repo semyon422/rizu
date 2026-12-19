@@ -415,6 +415,9 @@ end
 
 ---@param t testing.T
 function test.gameplay_score(t)
+	local preview = Gameplay({gameplayInteractor = {}} --[[@as any]])
+	t:eq(preview:getJudgementCount(), 0)
+
 	local sequence = {
 		{base = {isMiss = false, isEarlyHit = false, deltaTime = -0.012}, osu = {visual_judge = 2}},
 		{base = {isMiss = true, isEarlyHit = false, deltaTime = 0.2}},
