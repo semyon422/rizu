@@ -442,6 +442,42 @@ function test.partial_play_is_not_saved_until_chart_end(t)
 end
 
 ---@param t testing.T
+function test.slow_audio_blocks_score_and_warns_once(t)
+	local re = RhythmEngine()
+	local res = TestChartFactory():create("4key", {{time = 2, column = 1}})
+	re:setChart(res.chart, res.chartmeta, res.chartdiff)
+	re:setTimingValues(TimingValues())
+	re:load()
+	re:setAudioEnabled(false)
+	re:setPlayTime(0, 4)
+	re:setTime(5)
+	re.score_engine.scores.base.hitCount = 1
+	re.score_engine.scores.soundsphere.accuracyAdjusted = 0.95
+	local session = GameplaySession(re)
+	t:assert(session:hasResult())
+	re.time_engine.audio_slowdown = true
+	t:assert(not session:hasResult())
+	local warnings = 0
+	local play = setmetatable({
+		load_state = "ready", loaded = true, replay_stores = {}, load_generation = 0,
+		gamemode = Gamemodes.mania, gameplay_session = session, rhythm_engine = re,
+		game = {
+			windowModel = {setVsyncOnSelect = function() end},
+			discordModel = {setPresence = function() end},
+			multiplayerModel = {client = {setPlaying = function() end}},
+			notifications = {post = function(_, notification)
+				t:eq(notification.type, "audio_slowdown")
+				warnings = warnings + 1
+			end},
+		},
+		score_saver = {saveScore = function() error("Invalid score reached the score saver") end},
+	}, {__index = GameplayInteractor})
+	play:unloadGameplay()
+	play:unloadGameplay()
+	t:eq(warnings, 1)
+end
+
+---@param t testing.T
 function test.dead_gauge_stops_a_manual_play_and_is_saved_at_the_end(t)
 	---@param play_type string
 	---@param continue_on_fail boolean

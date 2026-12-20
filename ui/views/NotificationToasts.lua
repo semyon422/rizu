@@ -11,6 +11,7 @@ local NotificationItem = require("ui.modals.notifications.NotificationItem")
 ---@field show_tasks fun(): boolean
 ---@field on_open fun()
 ---@field toasts {[ui.modals.notifications.NotificationItem]: number} Seconds left on screen.
+---@field private pending_audio_warning rizu.api.Notification?
 ---@field private unsubscribe fun()
 local NotificationToasts = FlowContainer + {}
 
@@ -36,7 +37,12 @@ function NotificationToasts:new(api, localization, is_allowed, show_tasks, on_op
 	self.toasts = {}
 	self:setWidth(WIDTH)
 	self.unsubscribe = api:on("posted", function(notification)
-		if self.is_allowed() then self:showToast(notification) end
+		if self.is_allowed() then
+			self:showToast(notification)
+		elseif notification.type == "audio_slowdown" then
+			-- Gameplay closes before the next screen can show toasts.
+			self.pending_audio_warning = notification
+		end
 	end)
 end
 
@@ -124,6 +130,10 @@ function NotificationToasts:update(dt)
 	if not self.is_allowed() then
 		if #self.children > 0 then self:clearAll() end
 		return
+	end
+	if self.pending_audio_warning then
+		self:showToast(self.pending_audio_warning)
+		self.pending_audio_warning = nil
 	end
 	self:syncTasks()
 	for item, time in pairs(self.toasts) do

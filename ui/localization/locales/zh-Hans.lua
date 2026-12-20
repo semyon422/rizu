@@ -179,6 +179,8 @@ return {
 	["settings.audio_backend_bass_default"] = "BASS 默认",
 	["settings.audio_backend_pipewire_low_latency"] = "PipeWire 低延迟",
 	["settings.audio_backend_sdl3_pipewire"] = "SDL3 原生 PipeWire",
+	["notifications.type.audio_slowdown"] = "音频播放变慢，本次成绩无效",
+	["notifications.type.audio_slowdown.text"] = "请在设置中调高音频延迟，重启游戏后重试。",
 	["settings.audio_latency"] = "音频延迟",
 	["settings.audio_latency_system"] = "系统",
 	["settings.audio_latency_safe"] = "安全 40 ms",

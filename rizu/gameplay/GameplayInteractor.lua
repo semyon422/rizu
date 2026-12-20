@@ -312,6 +312,18 @@ function GameplayInteractor:unloadGameplay()
 	self:unloadVolume()
 	if self.playfield then self.playfield:clearSkin() end
 
+	if was_loaded and self.gameplay_session.play_type == "manual" then
+		local clock = self.rhythm_engine.time_engine
+		if clock and clock.audio_slowdown then
+			self.game.notifications:post({
+				kind = "error",
+				type = "audio_slowdown",
+				title = "Audio slowdown invalidated this attempt",
+				text = "Increase Audio latency in settings, restart the game and retry.",
+			})
+		end
+	end
+
 	if was_loaded and not self.replay_status then
 		self:saveLocalReplay()
 	end

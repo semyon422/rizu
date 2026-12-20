@@ -141,6 +141,8 @@ return {
 	["settings.audio_backend_bass_default"] = "BASS predeterminado",
 	["settings.audio_backend_pipewire_low_latency"] = "PipeWire de baja latencia",
 	["settings.audio_backend_sdl3_pipewire"] = "PipeWire nativo de SDL3",
+	["notifications.type.audio_slowdown"] = "Intento invalidado por ralentización del audio",
+	["notifications.type.audio_slowdown.text"] = "Aumenta la latencia de audio en los ajustes, reinicia el juego y vuelve a intentarlo.",
 	["settings.audio_latency"] = "Latencia de audio",
 	["settings.audio_latency_system"] = "Sistema",
 	["settings.audio_latency_safe"] = "Seguro 40 ms",

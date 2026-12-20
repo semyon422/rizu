@@ -163,6 +163,8 @@ return {
 	["settings.audio_backend_bass_default"] = "BASS по умолчанию",
 	["settings.audio_backend_pipewire_low_latency"] = "PipeWire с низкой задержкой",
 	["settings.audio_backend_sdl3_pipewire"] = "Нативный PipeWire через SDL3",
+	["notifications.type.audio_slowdown"] = "Результат не засчитан из-за замедления звука",
+	["notifications.type.audio_slowdown.text"] = "Увеличьте «Задержку аудио» в настройках, перезапустите игру и попробуйте снова.",
 	["settings.audio_latency"] = "Задержка аудио",
 	["settings.audio_latency_system"] = "Системная",
 	["settings.audio_latency_safe"] = "Надёжно 40 мс",

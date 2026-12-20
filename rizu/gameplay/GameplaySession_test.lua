@@ -118,6 +118,19 @@ function test.input_offset_recorded_on_logic_clock(t)
 end
 
 ---@param t testing.T
+function test.audio_slowdown_overrides_every_modes_score_eligibility(t)
+	for name, mode in pairs(require("rizu.gameplay.Gamemodes")) do
+		local engine = mode:createEngine()
+		-- Simulate an eligible score even in modes that only support local replays today.
+		function engine:hasResult() return true end
+		local session = GameplaySession(engine)
+		t:assert(session:hasResult(), name)
+		engine.time_engine.audio_slowdown = true
+		t:assert(not session:hasResult(), name)
+	end
+end
+
+---@param t testing.T
 function test.has_result(t)
 	local re = RhythmEngine()
 	local gc = GameplaySession(re)
