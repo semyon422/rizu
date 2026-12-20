@@ -171,6 +171,18 @@ function test.draws_conveyor_hud_over_the_complete_column_span(t)
 	renderer:unload()
 end
 
+function test.preview_loads_without_gameplay_hud(t)
+	local mode = require("rizu.gamemodes.mania.Gamemode")
+	local skin = {format = "osu", path = "skins/example", files = {}}
+	local renderer = mode:createRenderer(fake_game(FakeFilesystem()), skin, "4key", "preview", SkinConfig(), "config.json")
+	---@cast renderer rizu.gamemodes.mania.osu.OsuManiaRenderer
+	renderer.skin_graphics.loadAsync = function() return true end
+	renderer:load()
+	t:eq(#renderer.foreground_hud.children, 0)
+	t:eq(#renderer.conveyor_hud.children, 0)
+	renderer:unload()
+end
+
 function test.preview_note_images_ignore_lane_and_hold_tints(t)
 	local skin = {
 		path = "skins/example",
