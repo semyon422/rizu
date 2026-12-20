@@ -5,7 +5,8 @@ local ISource = require("rizu.engine.audio.ISource")
 local IMixerSource = ISource + {}
 
 ---@param data string
-function IMixerSource:prepare(data) end
+---@param uses integer?
+function IMixerSource:prepare(data, uses) end
 
 ---@param data string
 ---@param volume number?

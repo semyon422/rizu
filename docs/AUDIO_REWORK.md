@@ -43,7 +43,8 @@ Ramp gain changes without softening hit attacks.
 ### 2. Mixer and voices
 
 - [x] Mix independent music, keysound, preview and UI channels into one master on both BASS and SDL3.
-- [x] Cache up to 32 MiB of decoded PCM per one-shot mixer. Prepare manual keysounds during chart loading and UI sounds on first use. Stream sounds longer than two seconds or over budget.
+- [x] Cache up to 32 MiB of decoded PCM per one-shot mixer. Prepare manual keysounds during chart loading and UI sounds on first use. Prioritize frequent manual hits and allow up to two seconds per use, capped at eight seconds per sound. Stream longer sounds and cache misses.
+- [x] Premix dense scheduled tracks at load time within 96 MiB. Keep manual hits live and preserve overlapping tails.
 - [x] Reuse up to 64 idle voices per mixer. Verify overlapping playback and recycling with repeated 96-hit bursts from BMS and IIDX fixtures.
 
 ### 3. Gameplay migration

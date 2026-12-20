@@ -7,7 +7,7 @@ local bass_fx = require("bass.fx")
 local bass_flags = require("bass.flags")
 local bass_assert = require("bass.assert")
 
-local MAX_SECONDS = 2
+local SECONDS_PER_USE = 2
 local MAX_IDLE = 64
 
 ---@class rizu.engine.audio.bass.MixerSource.Sample
@@ -101,13 +101,15 @@ function MixerSource:release()
 end
 
 ---@param data string
-function MixerSource:prepare(data)
+---@param uses integer?
+function MixerSource:prepare(data, uses)
 	if self.samples[data] ~= nil or self.cache_bytes >= self.cache_limit then return end
 	self.samples[data] = false
 	local decoder = Decoder(data, self.sample_format)
 	local frames = decoder:getFrameDuration()
 	local bytes = frames * decoder:getChannelCount() * decoder:getBytesPerSample()
-	if frames == 0 or frames > MAX_SECONDS * self.sample_rate or self.cache_bytes + bytes > self.cache_limit then
+	local max_seconds = math.min(SECONDS_PER_USE * (uses or 1), 8)
+	if frames == 0 or frames > max_seconds * self.sample_rate or self.cache_bytes + bytes > self.cache_limit then
 		decoder:release()
 		return
 	end

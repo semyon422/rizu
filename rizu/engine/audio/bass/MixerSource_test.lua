@@ -111,20 +111,20 @@ function test.dense_bms_and_iidx_manual_hits(t)
 	local factory = ChartFactory()
 	local bms = assert(factory:getCharts("test.bms", Bms.basic({"#00111:" .. ("01"):rep(96)})))
 	local iidx = assert(factory:getCharts("01234.1", Iidx.chart1({SPN = events}), nil, {song_id = 1234}))
-	local data = sample(882)
+	local data = sample(88201)
 	for _, chart in ipairs({bms[1].chart, iidx[1].chart}) do
 		local engine = Engine()
 		engine.provider = Provider(true)
 		engine.provider.createOutput = IProvider.createOutput
 		engine:load(chart, {["hit.wav"] = data, ["1"] = data}, false)
 		local mixer = engine.foregroundSource --[[@as rizu.audio.bass.MixerSource]]
-		t:eq(mixer.cache_bytes, 882 * 8)
+		t:eq(mixer.cache_bytes, 88201 * 8)
 		for _ = 1, 2 do
 			for _, note in chart.notes:iter() do
 				if note.type == "tap" then engine:playSample(note.data.sounds[1][1], 1 / 96) end
 			end
 			t:eq(#mixer.active_sounds, 96)
-			t:aeq(render(mixer.channel, 1024), 0.25, 1e-6)
+			t:aeq(render(mixer.channel, 89000), 0.25, 1e-6)
 			mixer:update()
 			t:eq(#mixer.active_sounds, 0)
 			t:eq(mixer.idle_count, 64)

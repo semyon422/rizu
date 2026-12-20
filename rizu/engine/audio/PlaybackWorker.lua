@@ -27,7 +27,7 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 ---| {op: "mute", muted: boolean}
 ---| {op: "volume", generation: integer, music: number, keysounds: number}
 ---| {op: "offset", generation: integer, offset: number}
----| {op: "load", generation: integer, sounds: rizu.ChartAudioSound[], sample_names: {[string]: true}, resources: {[string]: string}, mode: {primary: string, secondary: string}}
+---| {op: "load", generation: integer, sounds: rizu.ChartAudioSound[], sample_names: {[string]: integer}, resources: {[string]: string}, mode: {primary: string, secondary: string}}
 ---| {op: "play"|"pause"|"unload", generation: integer}
 ---| {op: "seek", generation: integer, position: number, serial?: integer}
 ---| {op: "rate", generation: integer, rate: number}

@@ -1,4 +1,5 @@
 local class = require("class")
+local table_util = require("table_util")
 local ffi = require("ffi")
 local Wave = require("audio.Wave")
 local ChartAudio = require("rizu.engine.audio.ChartAudio")
@@ -65,19 +66,27 @@ function Engine:loadPrepared(chart_audio, resources, checkpoint)
 	local use_tempo_secondary = self.mode.secondary == "bass_fx_tempo"
 	self.foregroundSource = self.provider:createMixerSource(use_tempo_secondary, "float32")
 	self.foregroundSource:setVolume(self.keysounds_volume)
-	for name in pairs(chart_audio.keysounds) do
+	local counts = chart_audio.keysounds
+	local names = table_util.keys(counts)
+	table.sort(names, function(a, b)
+		if counts[a] == counts[b] then return a < b end
+		return counts[a] > counts[b]
+	end)
+	for _, name in ipairs(names) do
 		local data = resources[name]
-		if data then self.foregroundSource:prepare(data) end
+		if data then self.foregroundSource:prepare(data, counts[name]) end
 		if checkpoint then checkpoint() end
 	end
 
 	-- The mixer owns each decoder before a yield, so unload can release partial loads.
 	self.mixer = SoftwareMixer({}, {}, "float32")
-	for _, sound in ipairs(chart_audio.sounds) do
-		local data = self.resources[sound.name]
-		if data then
-			self.mixer:addSound(sound, self.provider:createDecoder(data))
-			if checkpoint then checkpoint() end
+	if not self.mixer:premix(chart_audio.sounds, resources, self.provider, checkpoint) then
+		for _, sound in ipairs(chart_audio.sounds) do
+			local data = self.resources[sound.name]
+			if data then
+				self.mixer:addSound(sound, self.provider:createDecoder(data))
+				if checkpoint then checkpoint() end
+			end
 		end
 	end
 	self.mixer:setFramePosition(self.mixer.start_frame)

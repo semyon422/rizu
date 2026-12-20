@@ -273,6 +273,7 @@ function SoftwareMixer:getTimeBounds()
 end
 
 function SoftwareMixer:release()
+	self.pcm = nil
 	for _, entry in pairs(self.decoder_to_entry) do
 		entry.decoder:release()
 	end
@@ -291,6 +292,73 @@ local function add_buffer_float(dst, src, size)
 	for i = 0, size - 1 do
 		dst[i] = dst[i] + src_ptr[i] / 32768
 	end
+end
+
+-- Dense backing tracks can require hundreds of concurrent decoders. Decode each asset once.
+---@param sounds rizu.ChartAudioSound[]
+---@param resources {[string]: string}
+---@param provider rizu.audio.IProvider
+---@param checkpoint (fun())?
+---@return boolean
+function SoftwareMixer:premix(sounds, resources, provider, checkpoint)
+	if #sounds < 128 or self.output_format ~= "float32" then return false end
+	---@type {[string]: integer[]}
+	local starts = {}
+	for _, sound in ipairs(sounds) do
+		local data = resources[sound.name]
+		if data then
+			starts[data] = starts[data] or {}
+			local start = math.floor(sound.time * self.sample_rate)
+			if not (math.abs(start) < 2 ^ 52) then return false end
+			table.insert(starts[data], start)
+		end
+	end
+
+	local first, last, total = math.huge, -math.huge, 0
+	---@type {[string]: integer}
+	local lengths = {}
+	for data, positions in pairs(starts) do
+		local decoder = provider:createDecoder(data)
+		local frames = decoder:getFrameDuration()
+		local compatible = decoder:getSampleRate() == self.sample_rate
+			and decoder:getChannelCount() == 2 and decoder:getSampleFormat() == "int16"
+		decoder:release()
+		if not compatible then return false end
+		lengths[data] = frames
+		for _, start in ipairs(positions) do
+			first = math.min(first, start)
+			last = math.max(last, start + frames)
+		end
+		total = total + frames * #positions
+		if checkpoint then checkpoint() end
+	end
+	local span = last - first
+	if not (span > 0 and span * 8 <= 96 * 1024 * 1024 and total >= span * 32) then return false end
+
+	local pcm = ffi.new("float[?]", span * 2)
+	local block = ffi.new("int16_t[?]", 8192 * 2)
+	for data, positions in pairs(starts) do
+		local decoder = provider:createDecoder(data)
+		local pos = 0
+		while pos < lengths[data] do
+			local ok, frames = pcall(decoder.getFrames, decoder, block, math.min(8192, lengths[data] - pos))
+			if not ok or frames <= 0 then
+				decoder:release()
+				return false
+			end
+			for _, start in ipairs(positions) do
+				add_buffer_float(pcm + (start - first + pos) * 2, block, frames * 2)
+			end
+			pos = pos + frames
+			if checkpoint then checkpoint() end
+		end
+		decoder:release()
+		if checkpoint then checkpoint() end
+	end
+	self.pcm = pcm
+	self.empty = false
+	self.start_frame, self.end_frame = first, last
+	return true
 end
 
 ---@param dst {[integer]: integer}
@@ -317,6 +385,18 @@ end
 ---@return integer
 function SoftwareMixer:getFrames(buf, frame_count)
 	frame_count = math.max(math.floor(frame_count), 0)
+
+	if self.pcm then
+		local pos = self.frame_position
+		local start = math.max(self.start_frame, pos)
+		local finish = math.min(self.end_frame, pos + frame_count)
+		ffi.fill(buf, frame_count * 8)
+		if finish > start then
+			ffi.copy(ffi.cast("float*", buf) + (start - pos) * 2, self.pcm + (start - self.start_frame) * 2, (finish - start) * 8)
+		end
+		self.frame_position = pos + frame_count
+		return frame_count
+	end
 
 	if self.empty then
 		ffi.fill(buf, frame_count * self.channels * self:getBytesPerSample(), 0)
@@ -404,7 +484,7 @@ end
 function SoftwareMixer:setFramePosition(frame)
 	if frame ~= self.frame_position then
 		self.frame_position = frame
-		self:resetActiveSet()
+		if not self.pcm then self:resetActiveSet() end
 	end
 end
 
