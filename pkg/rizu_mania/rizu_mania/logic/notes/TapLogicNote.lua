@@ -59,7 +59,7 @@ function TapLogicNote:switchState(state)
 	local last_time = self.logic_info.timing_values:getMaxTime("ShortNote")
 	local last_time_full = self:getEndTime()
 
-	local current_time = math.min(self.logic_info.time, last_time_full)
+	local current_time = math.min(self.logic_info:getTime(), last_time_full)
 	local delta_time = math.min(self:getDeltaTime(), last_time)
 
 	self.logic_info:addNoteChange({

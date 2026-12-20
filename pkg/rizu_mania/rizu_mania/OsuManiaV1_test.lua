@@ -51,18 +51,109 @@ end
 
 ---@param t testing.T
 function test.recover_before_next_note(t)
-	local engine, score, input = play({{time = 2, end_time = 3, column = 1}, {time = 3.1, column = 1}})
+	local engine, score, input = play({{time = 2, end_time = 3, column = 1}, {time = 3.03, column = 1}})
 	input(2, true)
 	input(2.86, false)
 	t:eq(score:getCombo(), 0)
 	t:eq(score.judge_counter.total, 0)
-	input(2.95, true)
-	input(3, false)
+	input(2.872, true)
+	input(2.96, false)
 	t:eq(score:getLastJudge(), 5)
 	t:eq(score:getCombo(), 1)
-	input(3.1, true)
+	input(3.03, true)
 	t:eq(score:getCombo(), 2)
 	engine:setTime(math.huge)
+	t:eq(score.judge_counter.total, 2)
+end
+
+---@param t testing.T
+function test.early_hold_locks_column_until_head(t)
+	local _, score, input = play({
+		{time = 2, end_time = 2.057, column = 1},
+		{time = 2.08, column = 1},
+		{time = 2.12, column = 1},
+	})
+	input(1.894, true)
+	input(1.941, false)
+	t:eq(score.judge_counter.total, 1)
+	input(1.985, true)
+	input(1.99, false)
+	t:eq(score.judge_counter.total, 1)
+	input(2, true)
+	t:eq(score.judge_counter.total, 2)
+	t:eq(score:getLastJudge(), 4)
+end
+
+---@param t testing.T
+function test.round_inputs_before_judging(t)
+	local engine, score, input = play({{time = 2, column = 1}, {time = 3, end_time = 3.067, column = 1}})
+	input(2.0164, true)
+	t:eq(score:getLastJudge(), 1)
+	t:eq(engine:getLogicTime(), 2.0164)
+	input(2.1, false)
+	input(2.9806, true)
+	input(3.0864, false)
+	t:eq(score:getLastJudge(), 1)
+end
+
+---@param t testing.T
+function test.autoplay_crosses_rounded_timestamp(t)
+	local engine, score = play({{time = 2, column = 1}})
+	engine:setTime(1.9996)
+	engine:updateAutoplay(2.001)
+	t:eq(score:getLastJudge(), 1)
+end
+
+---@param t testing.T
+function test.unpressed_short_hold_expires_before_tap(t)
+	local engine, score, input = play({{time = 35.017, end_time = 35.084, column = 1}, {time = 35.151, column = 1}})
+	engine:setTime(35.145)
+	t:eq(score:getLastJudge(), 6)
+	input(35.161, true)
+	t:eq(score:getLastJudge(), 1)
+end
+
+---@param t testing.T
+function test.broken_hold_expires_at_release_window(t)
+	local engine, score, input = play({{time = 87.517, end_time = 87.584, column = 1}, {time = 87.651, column = 1}})
+	input(87.369, true)
+	input(87.425, false)
+	engine:setTime(87.457)
+	t:eq(score:getLastJudge(), 6)
+	input(87.537, true)
+	t:eq(score:getLastJudge(), 5)
+end
+
+---@param t testing.T
+function test.hold_break_at_head_window_boundary(t)
+	local engine, score, input = play({{time = 2, end_time = 2.286, column = 1}})
+	input(2, true)
+	input(2.127, false)
+	engine:setTime(2.159)
+	t:eq(score:getLastJudge(), 6)
+
+	engine, score, input = play({{time = 2, end_time = 2.286, column = 1}})
+	input(2, true)
+	input(2.128, false)
+	engine:setTime(2.388)
+	t:eq(score.judge_counter.total, 0)
+	engine:setTime(2.389)
+	t:eq(score:getLastJudge(), 6)
+end
+
+---@param t testing.T
+function test.late_break_recovers_before_next_hold(t)
+	local engine, score, input = play({
+		{time = 311.981, end_time = 312.267, column = 1},
+		{time = 312.338, end_time = 312.409, column = 1},
+	})
+	input(312.005, true)
+	input(312.124, false)
+	input(312.351, true)
+	input(312.422, false)
+	t:eq(score:getLastJudge(), 5)
+	engine:setTime(312.467)
+	t:eq(score:getLastJudge(), 6)
 	t:eq(score.judge_counter.total, 2)
 end
 

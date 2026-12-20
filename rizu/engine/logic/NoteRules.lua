@@ -5,6 +5,8 @@ local class = require("class")
 ---@operator call: rizu.engine.logic.NoteRules
 local NoteRules = class()
 
+NoteRules.round_to_ms = false
+
 ---@param note rizu_mania.logic.notes.LogicNote
 ---@return boolean
 function NoteRules:canPress(note)

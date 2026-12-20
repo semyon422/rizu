@@ -109,7 +109,7 @@ end
 function ManiaEngine:updateNotes()
 	self.input_engine:update()
 	self.logic_engine:update()
-	self.score_engine:update(self.logic_info.time)
+	self.score_engine:update(self.logic_info:getTime())
 	self.visual_engine:update()
 end
 

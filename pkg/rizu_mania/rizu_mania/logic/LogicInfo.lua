@@ -34,6 +34,9 @@ end
 
 ---@return number
 function LogicInfo:getTime()
+	if self.rules.round_to_ms then
+		return math.floor(self.time * 1000 + 0.5) / 1000
+	end
 	return self.time
 end
 

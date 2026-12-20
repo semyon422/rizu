@@ -93,10 +93,10 @@ function HoldLogicNote:switchState(state, deadline)
 	local delta_time = 0
 	local current_time = 0
 	if old_state == "clear" then
-		current_time = math.min(self.logic_info.time, self:getHeadEndTime())
+		current_time = math.min(self.logic_info:getTime(), self:getHeadEndTime())
 		delta_time = math.min(self:getDeltaTime(), start_last_time)
 	else
-		current_time = math.min(self.logic_info.time, self.linked_note:getEndTime() + end_last_time * self.logic_info.rate)
+		current_time = math.min(self.logic_info:getTime(), self.linked_note:getEndTime() + end_last_time * self.logic_info.rate)
 		delta_time = math.min(self:getEndDeltaTime(), end_last_time)
 	end
 
