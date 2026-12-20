@@ -4,6 +4,7 @@ local Painter = require("gui.Painter")
 local Resources = require("ui.Resources")
 local Panel = require("ui.views.Panel")
 local AvatarShader = require("ui.views.AvatarShader")
+local Sounds = require("ui.Sounds")
 
 ---@class ui.views.PlayerInfo : gui.View
 ---@operator call: ui.views.PlayerInfo
@@ -12,6 +13,7 @@ local AvatarShader = require("ui.views.AvatarShader")
 ---@field text_y number
 ---@field avatar_url string?
 ---@field avatar_image love.Image?
+---@field on_click fun()
 local PlayerInfo = View + {}
 
 local HEIGHT = 50
@@ -21,8 +23,11 @@ local GAP = 10
 local RIGHT_PADDING = 12
 
 ---@param username string
-function PlayerInfo:new(username)
+---@param on_click fun()
+function PlayerInfo:new(username, on_click)
 	View.new(self)
+	self.on_click = on_click
+	self.handles_mouse_input = true
 	self.font = Resources.getFont("bold", 13)
 	self.avatar_shader = AvatarShader.new()
 	self.avatar = self:add(Panel({
@@ -34,6 +39,18 @@ function PlayerInfo:new(username)
 		self:drawAvatar()
 	end)
 	self:updateText(username)
+end
+
+function PlayerInfo:onHover()
+	Sounds.play("hover")
+end
+
+---@param e gui.MouseClickEvent
+function PlayerInfo:onMouseClick(e)
+	if e.button ~= 1 then return end
+	Sounds.play("click")
+	self.on_click()
+	return true
 end
 
 ---@param username string
@@ -86,6 +103,10 @@ end
 
 function PlayerInfo:draw()
 	Painter.snapToPixel()
+	if self.mouse_over then
+		Painter.setColorTable(Colors.surface_raised)
+		Resources.sprites.pixel:draw(0, 0, 0, self.width, self.height)
+	end
 	Painter.setColorTable(Colors.text)
 	love.graphics.setFont(self.font)
 	love.graphics.print(self.username, LEFT_PADDING, self.text_y)

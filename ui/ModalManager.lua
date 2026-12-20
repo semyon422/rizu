@@ -20,6 +20,7 @@ local CreateRoom = require("ui.modals.lobby.CreateRoom")
 local Login = require("ui.modals.login.Login")
 local VideoExport = require("ui.modals.video_export.VideoExport")
 local NotificationPanel = require("ui.modals.notifications.NotificationPanel")
+local Profile = require("ui.modals.Profile")
 local UiActions = require("ui.UiActions")
 
 ---@class ui.ModalManager : gui.View
@@ -44,6 +45,7 @@ local UiActions = require("ui.UiActions")
 ---@field login ui.modals.login.Login
 ---@field video_export ui.modals.video_export.VideoExport
 ---@field notifications ui.modals.notifications.NotificationPanel
+---@field profile ui.modals.Profile
 ---@field active_view ui.ModalView?
 ---@field popup_container ui.views.PopupContainer
 local ModalManager = View + {}
@@ -131,6 +133,9 @@ function ModalManager:new(ui, popup_container)
 	self.video_export = self:addModal(VideoExport(ui.api, function() self:hideModal(self.video_export) end))
 	self.notifications = self:addModal(NotificationPanel(ui.api.notifications, localization, function()
 		self:hideModal(self.notifications)
+	end))
+	self.profile = self:addModal(Profile(ui.api, localization, function()
+		self:hideModal(self.profile)
 	end))
 	if game then
 		self.create_room = self:addModal(CreateRoom(ui))

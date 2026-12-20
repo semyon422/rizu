@@ -8,7 +8,7 @@ local Sounds = require("ui.Sounds")
 local Label = require("ui.views.Label")
 local AvatarShader = require("ui.views.AvatarShader")
 local ScrollView = require("gui.ScrollView")
-local ChartCarousel = require("ui.screens.song_select_v2.ChartCarousel")
+local fitText = require("ui.formatters.fitText")
 
 local lg = love.graphics
 
@@ -39,7 +39,7 @@ local DIM_COLOR = {Colors.background[1], Colors.background[2], Colors.background
 -- Forward declared: the radar reads the fractions of the class defined below.
 local LocalProfile
 
----@class ui.screens.main_menu_v2.LocalProfile.Skill
+---@class ui.views.LocalProfile.Skill
 ---@field id string
 ---@field key string
 ---@field color gui.Color
@@ -63,15 +63,15 @@ local function formatCount(count)
 	local grouped = ""
 	while #digits > 3 do
 		grouped = "," .. digits:sub(-3) .. grouped
-		digits = digits:sub(1, -4)
+		digits = string.sub(digits, 1, -4)
 	end
 	return digits .. grouped
 end
 
 ---One button of the sidebar lists: lime when selected, plain when not. Long names (online
 ---leaderboards) shrink to an ellipsis at their laid-out width.
----@class ui.screens.main_menu_v2.LocalProfile.ListButton : gui.View
----@operator call: ui.screens.main_menu_v2.LocalProfile.ListButton
+---@class ui.views.LocalProfile.ListButton : gui.View
+---@operator call: ui.views.LocalProfile.ListButton
 ---@field text string
 ---@field shown_text string
 ---@field value string Mode, "local"/"online", or a leaderboard id as a string
@@ -100,7 +100,7 @@ function ListButton:new(text, value, centered, on_click)
 end
 
 function ListButton:onLayoutChanged()
-	self.shown_text = ChartCarousel.fitText(self.font, self.text, math.max(0, self.width - 28))
+	self.shown_text = fitText(self.font, self.text, math.max(0, self.width - 28))
 end
 
 ---@param selected boolean
@@ -155,11 +155,11 @@ function ListButton:draw()
 	end
 end
 
----@alias ui.screens.main_menu_v2.LocalProfile.Source "local"|"online"
+---@alias ui.views.LocalProfile.Source "local"|"online"
 
 ---The numbers shown, from either source. All fields are nil for "nothing to show" (the player has
 ---no entry on the picked online leaderboard), which displays as dashes.
----@class ui.screens.main_menu_v2.LocalProfile.Data
+---@class ui.views.LocalProfile.Data
 ---@field rating number?
 ---@field accuracy number? Normalized, 0..1
 ---@field play_time number? Seconds
@@ -168,8 +168,8 @@ end
 ---@field rank integer? Online only
 
 ---The pentagon radar: accuracy on top, then the four skillsets clockwise.
----@class ui.screens.main_menu_v2.LocalProfile.Radar : gui.View
----@operator call: ui.screens.main_menu_v2.LocalProfile.Radar
+---@class ui.views.LocalProfile.Radar : gui.View
+---@operator call: ui.views.LocalProfile.Radar
 ---@field labels string[]
 ---@field fractions number[] Five values in axis order
 local Radar = View + {}
@@ -188,7 +188,7 @@ function Radar:new(localization)
 	self:setSize(RADAR_SIZE, RADAR_SIZE)
 end
 
----@param data ui.screens.main_menu_v2.LocalProfile.Data
+---@param data ui.views.LocalProfile.Data
 function Radar:setData(data)
 	self.fractions = LocalProfile.radarFractions(data)
 end
@@ -278,20 +278,19 @@ function Radar:draw()
 	end
 end
 
----The profile over the main menu background: online avatar and name, the stats of the picked
----keymode (local) or leaderboard (online), a sidebar list to pick between them, a radar and the
----four skillset values. Clicking the header (or cancelling, handled by the main menu) goes back.
----@class ui.screens.main_menu_v2.LocalProfile : gui.layout.TrackContainer
----@operator call: ui.screens.main_menu_v2.LocalProfile
----@field ui ui.UserInterface
----@field on_back fun()
----@field source ui.screens.main_menu_v2.LocalProfile.Source
+---Player profile with stats, a skill radar, and a picker for local keymodes and online leaderboards.
+---Call refresh() when presenting the view.
+---@class ui.views.LocalProfile : gui.layout.TrackContainer
+---@operator call: ui.views.LocalProfile
+---@field api rizu.api.GameApi
+---@field localization ui.localization.Localization
+---@field source ui.views.LocalProfile.Source
 ---@field mode string Current local inputmode, e.g. "4key"
 ---@field leaderboard_id integer?
 ---@field boards rizu.api.Online.Leaderboard[]
----@field data ui.screens.main_menu_v2.LocalProfile.Data
----@field source_buttons ui.screens.main_menu_v2.LocalProfile.ListButton[]
----@field list_buttons ui.screens.main_menu_v2.LocalProfile.ListButton[]
+---@field data ui.views.LocalProfile.Data
+---@field source_buttons ui.views.LocalProfile.ListButton[]
+---@field list_buttons ui.views.LocalProfile.ListButton[]
 ---@field list_title ui.views.Label
 ---@field list_content gui.layout.FlowContainer
 ---@field subtitle_row gui.layout.FlowContainer
@@ -310,7 +309,7 @@ end
 ---@field skills_row gui.layout.FlowContainer
 ---@field lower_group gui.layout.FlowContainer Radar and skills, centered as one group
 ---@field stats_row gui.layout.FlowContainer
----@field radar ui.screens.main_menu_v2.LocalProfile.Radar
+---@field radar ui.views.LocalProfile.Radar
 ---@field avatar_shader love.Shader?
 ---@field unsubscribes fun()[]
 LocalProfile = TrackContainer + {}
@@ -338,7 +337,7 @@ function LocalProfile.formatPlayTime(seconds)
 end
 
 ---Radar axis fractions in Radar order: accuracy, speed, stamina, jacks, technical.
----@param data ui.screens.main_menu_v2.LocalProfile.Data
+---@param data ui.views.LocalProfile.Data
 ---@return number[]
 function LocalProfile.radarFractions(data)
 	local skills = data.skills
@@ -351,17 +350,16 @@ function LocalProfile.radarFractions(data)
 	}
 end
 
----@param ui ui.UserInterface
----@param on_back fun()
-function LocalProfile:new(ui, on_back)
+---@param api rizu.api.GameApi
+---@param localization ui.localization.Localization
+function LocalProfile:new(api, localization)
 	TrackContainer.new(self, {
 		direction = "column",
 		gap = 24,
 		padding = {MARGIN_X, PADDING_Y, MARGIN_X, PADDING_Y},
 	})
-	self.ui = ui
-	self.on_back = on_back
-	self.handles_mouse_input = true
+	self.api = api
+	self.localization = localization
 	self.source = "local"
 	self.boards = {}
 	self.source_buttons = {}
@@ -369,8 +367,7 @@ function LocalProfile:new(ui, on_back)
 	self.stat_columns = {}
 	self.skill_values = {}
 	self.skill_columns = {}
-	local localization = ui.localization
-	self.mode = ui.api.scores:getLocalProfileModes()[1] or "4key"
+	self.mode = api.scores:getLocalProfileModes()[1] or "4key"
 
 	self:createHeader(localization)
 	local divider = View()
@@ -471,7 +468,7 @@ function LocalProfile:createSidebar(sidebar, localization)
 	for _, source in ipairs({"local", "online"}) do
 		local key = source == "local" and "main_menu.profile_local" or "main_menu.profile_online"
 		local button = sources:add(ListButton(localization:get(key):upper(), source, true, function(picked)
-			self:setSource(picked --[[@as ui.screens.main_menu_v2.LocalProfile.Source]])
+			self:setSource(picked --[[@as ui.views.LocalProfile.Source]])
 		end))
 		button:setSize((SIDEBAR_WIDTH - 8) / 2, SOURCE_BUTTON_HEIGHT)
 		self.source_buttons[#self.source_buttons + 1] = button
@@ -490,7 +487,7 @@ end
 ---Rebuilds the sidebar list for the current source: keymodes when local, leaderboards when online.
 ---@private
 function LocalProfile:rebuildList()
-	local localization = self.ui.localization
+	local localization = self.localization
 	self.list_content:clear()
 	self.list_buttons = {}
 
@@ -505,12 +502,12 @@ function LocalProfile:rebuildList()
 
 	if self.source == "local" then
 		self.list_title:setText(localization:get("main_menu.profile_key_mode"):upper())
-		for _, mode in ipairs(self.ui.api.scores:getLocalProfileModes()) do
+		for _, mode in ipairs(self.api.scores:getLocalProfileModes()) do
 			add_button(LocalProfile.formatMode(mode), mode, function(picked) self:setMode(picked) end)
 		end
 	else
 		self.list_title:setText(localization:get("main_menu.profile_leaderboard"):upper())
-		self.boards = self.ui.api.online:getLeaderboards()
+		self.boards = self.api.online:getLeaderboards()
 		local kept = false
 		for _, board in ipairs(self.boards) do
 			if board.id == self.leaderboard_id then kept = true end
@@ -581,7 +578,7 @@ function LocalProfile:createLower(main, localization)
 end
 
 function LocalProfile:load()
-	local online = self.ui.api.online
+	local online = self.api.online
 	self.unsubscribes = {
 		online:on("account_changed", function()
 			self:updateName()
@@ -593,8 +590,8 @@ function LocalProfile:load()
 		online:on("leaderboards_changed", function(err)
 			if self.source ~= "online" then return end
 			if err then
-				self.ui.api.notifications:post("error", "local_profile_failed",
-					self.ui.localization:get("main_menu.profile_load_failed"), err)
+				self.api.notifications:post("error", "local_profile_failed",
+					self.localization:get("main_menu.profile_load_failed"), err)
 			end
 			self:rebuildList()
 			self:refresh()
@@ -609,14 +606,14 @@ function LocalProfile:unload()
 end
 
 function LocalProfile:updateName()
-	local online = self.ui.api.online
-	self.name_label:setText(online:getUsername() or self.ui.localization:get("song_select.username"))
+	local online = self.api.online
+	self.name_label:setText(online:getUsername() or self.localization:get("song_select.username"))
 	self.name_column:fitContent()
 end
 
 ---@private
 function LocalProfile:updateSourceLabels()
-	local localization = self.ui.localization
+	local localization = self.localization
 	if self.source == "local" then
 		local mode = LocalProfile.formatMode(self.mode)
 		self.subtitle_prefix.color = ACCENT_COLOR
@@ -639,7 +636,7 @@ function LocalProfile:updateSourceLabels()
 	self.name_column:fitContent()
 end
 
----@param source ui.screens.main_menu_v2.LocalProfile.Source
+---@param source ui.views.LocalProfile.Source
 function LocalProfile:setSource(source)
 	if source == self.source then return end
 	self.source = source
@@ -678,12 +675,12 @@ end
 ---@private
 function LocalProfile:refreshLocal()
 	local mode = self.mode
-	self.ui.api.scores:getLocalProfile(mode, function(profile, err)
+	self.api.scores:getLocalProfile(mode, function(profile, err)
 		-- A slower answer for a keymode picked earlier must not overwrite the current one.
 		if self.source ~= "local" or self.mode ~= mode then return end
 		if not profile then
-			self.ui.api.notifications:post("error", "local_profile_failed",
-				self.ui.localization:get("main_menu.profile_load_failed"), err)
+			self.api.notifications:post("error", "local_profile_failed",
+				self.localization:get("main_menu.profile_load_failed"), err)
 			return
 		end
 		self:applyProfile({
@@ -700,7 +697,7 @@ function LocalProfile:refreshOnline()
 		self:applyProfile({})
 		return
 	end
-	local stats = self.ui.api.online:getLeaderboardStats(leaderboard_id)
+	local stats = self.api.online:getLeaderboardStats(leaderboard_id)
 	if self.source ~= "online" or self.leaderboard_id ~= leaderboard_id then return end
 	if not stats then
 		self:applyProfile({})
@@ -713,7 +710,7 @@ function LocalProfile:refreshOnline()
 end
 
 ---@private
----@param data ui.screens.main_menu_v2.LocalProfile.Data
+---@param data ui.views.LocalProfile.Data
 function LocalProfile:applyProfile(data)
 	self.data = data
 	self:updateSourceLabels()
@@ -734,17 +731,6 @@ function LocalProfile:applyProfile(data)
 	self.lower_group:fitContent()
 end
 
----@param e gui.MouseClickEvent
-function LocalProfile:onMouseClick(e)
-	if e.button ~= 1 then return end
-	-- Only the header goes back; clicks elsewhere (the picker consumes its own) do nothing.
-	local x, y = self.world_transform:inverseTransformPoint(e.x, e.y)
-	if y >= PADDING_Y + HEADER_HEIGHT then return end
-	if x > MARGIN_X + AVATAR_SIZE + 24 + self.name_column.width then return end
-	self.on_back()
-	return true
-end
-
 function LocalProfile:draw()
 	-- Dim the background so the numbers stay readable over any of it. Children draw over this.
 	Painter.setColorTable(DIM_COLOR)
@@ -754,7 +740,7 @@ end
 function LocalProfile:drawAvatar()
 	local shader = self.avatar_shader or AvatarShader.new()
 	self.avatar_shader = shader
-	local online = self.ui.api.online
+	local online = self.api.online
 	Painter.setColorRgb(1, 1, 1)
 	AvatarShader.draw(shader, online:getAvatar(online:getAvatarUrl()), 0, 0, AVATAR_SIZE, AVATAR_RADIUS)
 end
