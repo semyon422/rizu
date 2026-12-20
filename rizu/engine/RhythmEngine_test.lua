@@ -1,4 +1,4 @@
-local RhythmEngine = require("rizu_mania.Engine")
+local RhythmEngine = require("rizu.gamemodes.mania.Engine")
 local TestChartFactory = require("sea.chart.TestChartFactory")
 
 local tcf = TestChartFactory()

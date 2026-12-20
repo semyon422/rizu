@@ -1,6 +1,6 @@
 # Engine rework
 
-See [the gameplay runtime](../rizu/gameplay/spec.md) for the current package contract and Mania integration. The notes below describe the earlier API design.
+See [the gameplay runtime](../rizu/gameplay/spec.md) for the current gamemode contract and Mania integration. The notes below describe the earlier API design.
 
 Written on 2026-10-14, branch `refactor2025`, while adding `rizu.api.Gameplay`. These are the places where the
 gameplay core could not be exposed through the API cleanly. Each one is worked around in `rizu/api/Gameplay.lua`
@@ -13,7 +13,7 @@ through the rework.
 
 There are two implementations, not five:
 
-- **Mania**: `pkg/rizu_mania/rizu_mania/Engine.lua`, `RhythmEngine + {}`. Logic, input, visual and score engines;
+- **Mania**: `rizu/gamemodes/mania/Engine.lua`, `RhythmEngine + {}`. Logic, input, visual and score engines;
   notes in `visual_engine.visible_notes`; scoring in `score_engine`.
 - **Everything else**: aim, taiko, catch and sdvx are all `RulesEngine + {}` (`rizu/engine/RulesEngine.lua`).
   One `rules` object per mode, with `hits` and `misses` only, no score engine, no visible-note list.

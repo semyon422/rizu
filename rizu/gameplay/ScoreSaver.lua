@@ -38,7 +38,7 @@ end
 ---@param replayBase sea.ReplayBase Of the play.
 ---@return string? err
 function ScoreSaver:saveScore(gameplay_session, replayBase)
-	local rhythm_engine = gameplay_session.rhythm_engine --[[@as rizu_mania.Engine]]
+	local rhythm_engine = gameplay_session.rhythm_engine --[[@as rizu.gamemodes.mania.Engine]]
 	assert(rhythm_engine.score_engine, "Experimental modes cannot save or submit scores")
 	local pause_counter = rhythm_engine.pause_counter
 	local scoreEngine = rhythm_engine.score_engine

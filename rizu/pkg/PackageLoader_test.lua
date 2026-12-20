@@ -4,7 +4,7 @@ local PackageLoader = require("rizu.pkg.PackageLoader")
 local test = {}
 
 ---@param t testing.T
-function test.bundled_packages_win_over_user_copies(t)
+function test.only_loads_mounted_packages(t)
 	local fs = FakeFilesystem()
 	local loader = PackageLoader()
 	loader:load(fs, {})
@@ -13,7 +13,7 @@ function test.bundled_packages_win_over_user_copies(t)
 	for path, data in pairs({
 		["pkg/example"] = '{"name":"example"}',
 		["mounted/copy"] = '{"name":"example"}',
-		["mounted/good"] = '{"name":"another","bundled":true}',
+		["mounted/good"] = '{"name":"another"}',
 		["mounted/bad"] = '{"name":"bad", 5: 1}',
 	}) do
 		fs:createDirectory(path)
@@ -22,10 +22,9 @@ function test.bundled_packages_win_over_user_copies(t)
 	loader:load(fs, {"mounted/good", "mounted/copy", "mounted/bad"})
 	local packages = loader:getPackages()
 	t:eq(#packages, 2)
-	t:eq(packages[1].name, "example")
-	t:eq(loader.dirs.example, "pkg/example")
-	t:eq(packages[2].name, "another")
-	t:eq(packages[2].bundled, false)
+	t:eq(packages[1].name, "another")
+	t:eq(loader.dirs.example, "mounted/copy")
+	t:eq(packages[2].name, "example")
 	t:assert(not loader.packages.bad)
 end
 

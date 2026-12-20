@@ -1,4 +1,4 @@
-local ScoringSettings = require("rizu_mania.ScoringSettings")
+local ScoringSettings = require("rizu.gamemodes.mania.ScoringSettings")
 local ReplayBaseConfigurator = require("rizu.gameplay.ReplayBaseConfigurator")
 local Settings = require("rizu.config.Settings")
 local FakeFilesystem = require("fs.FakeFilesystem")

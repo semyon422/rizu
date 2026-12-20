@@ -4,7 +4,7 @@ local FakeFilesystem = require("fs.FakeFilesystem")
 local GlobalTimer = require("rizu.game.GlobalTimer")
 local SkinRegistry = require("rizu.skin.SkinRegistry")
 local TestChart = require("rizu.gameplay.modes.TestChart")
-local Taiko = require("rizu_taiko.Gamemode")
+local Taiko = require("rizu.gamemodes.taiko.Gamemode")
 
 local test = {}
 

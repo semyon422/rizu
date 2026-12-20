@@ -3,11 +3,6 @@
 	"runtime.version": "LuaJIT",
 	"runtime.path": [
 		"?.lua",
-		"pkg/rizu_catch/?.lua",
-		"pkg/rizu_mania/?.lua",
-		"pkg/rizu_osu/?.lua",
-		"pkg/rizu_sdvx/?.lua",
-		"pkg/rizu_taiko/?.lua",
 		"?/init.lua"
 	],
 	"runtime.pathStrict": true,

@@ -13,6 +13,7 @@ Rizu is a rhythm game. Mania (vertical scrolling, VSRG) is the complete gamemode
 ## Repository Structure
 
 1. `rizu/` contains the modern game code.
+   - `rizu/gamemodes/` contains the built-in gamemodes.
 2. `sphere/` contains legacy code. Some of it is still in use.
 3. `ui/` contains the modern UI built on the `gui` module.
 4. `gui/` is the GUI framework.

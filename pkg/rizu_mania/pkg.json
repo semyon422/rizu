@@ -1,7 +1,0 @@
-{
-  "name": "rizu_mania",
-  "version": 1,
-  "types": {
-    "gamemode": "rizu_mania.Gamemode"
-  }
-}

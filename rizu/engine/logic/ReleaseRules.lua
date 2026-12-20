@@ -5,7 +5,7 @@ local NoteRules = require("rizu.engine.logic.NoteRules")
 ---@operator call: rizu.engine.logic.ReleaseRules
 local ReleaseRules = NoteRules + {}
 
----@param note rizu_mania.logic.notes.HoldLogicNote
+---@param note rizu.gamemodes.mania.logic.notes.HoldLogicNote
 ---@param value any
 function ReleaseRules:holdInput(note, value)
 	if value and note.state == "clear" then
@@ -21,7 +21,7 @@ function ReleaseRules:holdInput(note, value)
 	end
 end
 
----@param note rizu_mania.logic.notes.HoldLogicNote
+---@param note rizu.gamemodes.mania.logic.notes.HoldLogicNote
 function ReleaseRules:holdUpdate(note)
 	if note.state == "clear" and note:getStartResult() == "too late" then
 		note:switchState("startMissed")

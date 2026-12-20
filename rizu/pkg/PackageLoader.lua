@@ -22,15 +22,10 @@ end
 ---@param real_paths {[string]: string}?
 function PackageLoader:load(fs, paths, real_paths)
 	self:new()
-	for _, name in ipairs(fs:getDirectoryItems("pkg")) do
-		local root = path_util.join("pkg", name)
-		local data = fs:read(root .. "/pkg.json")
-		if data then self:register(root, root, data, true) end
-	end
 	for _, path in ipairs(paths) do
 		local root = self:lookupRootDir(fs, path)
 		local data = root and fs:read(root .. "/pkg.json")
-		if root and data then self:register(root, real_paths and real_paths[path], data, false) end
+		if root and data then self:register(root, real_paths and real_paths[path], data) end
 	end
 end
 
@@ -62,7 +57,6 @@ function PackageLoader:getPackages()
 		table.insert(pkgs, pkg)
 	end
 	table.sort(pkgs, function(a, b)
-		if a.bundled ~= b.bundled then return a.bundled end
 		return a.name < b.name
 	end)
 	return pkgs
@@ -84,9 +78,8 @@ end
 ---@param root_path string
 ---@param real_path string?
 ---@param data string
----@param bundled boolean
 ---@private
-function PackageLoader:register(root_path, real_path, data, bundled)
+function PackageLoader:register(root_path, real_path, data)
 	local metadata_path = path_util.join(root_path, "pkg.json")
 
 	local tbl, err = json.decode_safe(data)
@@ -96,7 +89,6 @@ function PackageLoader:register(root_path, real_path, data, bundled)
 	end
 
 	local pkg = Package(tbl)
-	pkg.bundled = bundled
 	local name = pkg.name
 
 	local existing_pkg = self.packages[name]

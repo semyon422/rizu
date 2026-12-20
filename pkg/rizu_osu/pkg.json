@@ -1,7 +1,0 @@
-{
-  "name": "rizu_osu",
-  "version": 1,
-  "types": {
-    "gamemode": "rizu_osu.Gamemode"
-  }
-}

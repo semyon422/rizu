@@ -1,7 +1,0 @@
-{
-  "name": "rizu_catch",
-  "version": 1,
-  "types": {
-    "gamemode": "rizu_catch.Gamemode"
-  }
-}

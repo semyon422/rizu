@@ -4,7 +4,7 @@ local ReleaseRules = require("rizu.engine.logic.ReleaseRules")
 ---@operator call: rizu.engine.scoring.systems.IidxRules
 local Rules = ReleaseRules + {}
 
----@param note rizu_mania.logic.notes.HoldLogicNote
+---@param note rizu.gamemodes.mania.logic.notes.HoldLogicNote
 ---@param value any
 function Rules:holdInput(note, value)
 	ReleaseRules.holdInput(self, note, value)

@@ -35,10 +35,6 @@ tio.blacklist = {
 }
 
 require("testing.FakeLove").install()
-local loader = require("rizu.pkg.PackageLoader")()
-loader:load(require("fs.LinuxFilesystem")(), {})
-loader:addLua()
-require("rizu.pkg.PackageRequire")():require(loader)
 
 local testing = Testing(tio)
 

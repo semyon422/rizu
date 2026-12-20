@@ -12,9 +12,7 @@ local function registerGamemode(pkg, directory)
 	local mode = require(pkg.types.gamemode)
 	if modes[mode.name] == mode then return end
 	assert(type(mode.name) == "string" and not modes[mode.name], "Invalid or duplicate gamemode name")
-	if mode.name == "mania" then
-		assert(pkg.bundled and pkg.name == "rizu_mania", "Mania requires the official package")
-	end
+	assert(mode.name ~= "mania", "Mania is reserved for built-in scoring")
 	assert(type(mode.renderer) == "string" or type(mode.createRenderer) == "function" and mode.builtin_skin, "Missing renderer")
 	assert(type(mode.prepare) == "function", "Missing chart preparation")
 	if mode.hitsounds then

@@ -52,7 +52,7 @@ function ScoreStore:emitChanged(event)
 end
 
 ---The system the leaderboard of a chart shows accuracies in, the one that counts the accuracy of its plays,
----see rizu_mania.ScoringSettings.getAccuracyScoring(). Local scores of mania charts only, the server has no hits.
+---see rizu.gamemodes.mania.ScoringSettings.getAccuracyScoring(). Local scores of mania charts only, the server has no hits.
 ---@param settings rizu.config.Config
 ---@param chartview rizu.library.LocatedChartview?
 ---@return rizu.engine.scoring.Scoring? scoring nil for normalscore, which chartplays.accuracy holds.
@@ -67,7 +67,7 @@ function ScoreStore.getScoring(settings, chartview)
 	-- Chartviews come from the library thread as plain tables, without the Timings metatable.
 	local timings = chartview.chartmeta_timings
 	timings = timings and Timings(timings.name, timings.data)
-	return require("rizu_mania.ScoringSettings").getAccuracyScoring(settings, timings, chartview.format)
+	return require("rizu.gamemodes.mania.ScoringSettings").getAccuracyScoring(settings, timings, chartview.format)
 end
 
 ---@param i integer

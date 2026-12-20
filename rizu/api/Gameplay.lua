@@ -251,7 +251,7 @@ end
 
 ---@return rizu.api.Note[] notes Sorted by time. The same table every frame, do not change it.
 function Gameplay:getVisibleNotes()
-	local engine = self.game.gameplayInteractor.rhythm_engine --[[@as rizu_mania.Engine]]
+	local engine = self.game.gameplayInteractor.rhythm_engine --[[@as rizu.gamemodes.mania.Engine]]
 	local visual_engine = engine.visual_engine
 	return visual_engine and visual_engine.visible_notes or empty
 end
@@ -266,7 +266,7 @@ end
 ---@param column integer Index in getColumns().
 ---@return boolean
 function Gameplay:isColumnPressed(column)
-	local engine = self.game.gameplayInteractor.rhythm_engine --[[@as rizu_mania.Engine]]
+	local engine = self.game.gameplayInteractor.rhythm_engine --[[@as rizu.gamemodes.mania.Engine]]
 	return engine.isColumnPressed ~= nil and engine:isColumnPressed(column)
 end
 

@@ -4,7 +4,7 @@ Preserve native osu! source data and provide deterministic, bounded slider geome
 
 ## User Experience
 
-Circles, sliders, and spinners can be played through ordinary Aim loading, with hold/checkpoint and rotation rules, primitive rendering, autoplay, and local replay. See the Standard plugin documentation for gameplay rules.
+Circles, sliders, and spinners can be played through ordinary Aim loading, with hold/checkpoint and rotation rules, primitive rendering, autoplay, and local replay. See the [osu! mode documentation](../../../rizu/gamemodes/osu/spec.md) for gameplay rules.
 
 ## Architecture Decisions
 
@@ -21,7 +21,7 @@ Circles, sliders, and spinners can be played through ordinary Aim loading, with 
 
 ## Native Taiko
 
-Native Mode=1 decoding stores Taiko objects as ordinary notes and uses `1taiko` instead of the old `2key` metadata identifier. It preserves source-order colors, large-note flags and interval types through refchart workers. Existing library rows and competitive replays are not automatically migrated. See [../../../pkg/rizu_taiko/rizu_taiko/spec.md](../../../pkg/rizu_taiko/rizu_taiko/spec.md) for rules, limits, replay semantics and reindex implications.
+Native Mode=1 decoding stores Taiko objects as ordinary notes and uses `1taiko` instead of the old `2key` metadata identifier. It preserves source-order colors, large-note flags and interval types through refchart workers. Existing library rows and competitive replays are not automatically migrated. See [../../../rizu/gamemodes/taiko/spec.md](../../../rizu/gamemodes/taiko/spec.md) for rules, limits, replay semantics and reindex implications.
 
 ## Invariants
 

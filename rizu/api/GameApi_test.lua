@@ -12,7 +12,7 @@ local ChatClient = require("sea.chat.ChatClient")
 local TimeRateModel = require("sphere.models.TimeRateModel")
 local ModifierSelectModel = require("sphere.models.ModifierSelectModel")
 local GameApi = require("rizu.api.GameApi")
-local ScoringSettings = require("rizu_mania.ScoringSettings")
+local ScoringSettings = require("rizu.gamemodes.mania.ScoringSettings")
 local ReplayBaseConfigurator = require("rizu.gameplay.ReplayBaseConfigurator")
 local Settings = require("rizu.config.Settings")
 local FakeFilesystem = require("fs.FakeFilesystem")
@@ -427,7 +427,7 @@ function test.gameplay_score(t)
 		sequence = sequence,
 		judgesSource = {getKey = function() return "osu" end, getJudgeNames = function() return {"300", "200"} end},
 	}
-	local mania = Gameplay({gameplayInteractor = {rhythm_engine = setmetatable({score_engine = score_engine}, require("rizu_mania.Engine"))}} --[[@as any]])
+	local mania = Gameplay({gameplayInteractor = {rhythm_engine = setmetatable({score_engine = score_engine}, require("rizu.gamemodes.mania.Engine"))}} --[[@as any]])
 	t:tdeq({mania:getHitCounts()}, {1, 1})
 	t:eq(mania:getScore(), nil, "a missing source reads as nil")
 	t:eq(mania:getJudgementCount(), 2)

@@ -12,7 +12,7 @@ The library system is designed to provide a fast, flexible, and deeply hierarchi
 
 ## Experimental Aim Charts
 
-Native Mode=0 osu! charts retain `inputmode = "1osu"` metadata and can be launched without a competitive chartdiff. Hashing and difficulty tasks skip mania difficulty generation for these charts. Existing cached difficulty rows are preserved, not migrated or deleted; the built-in UI labels Aim experimental and does not present those values as Aim difficulty. No database schema or production configuration migration is required. See the Standard plugin documentation for circle-only support and local diagnostic replay policy.
+Native Mode=0 osu! charts retain `inputmode = "1osu"` metadata and can be launched without a competitive chartdiff. Hashing and difficulty tasks skip mania difficulty generation for these charts. Existing cached difficulty rows are preserved, not migrated or deleted; the built-in UI labels Aim experimental and does not present those values as Aim difficulty. No database schema or production configuration migration is required. See the [osu! mode documentation](../gamemodes/osu/spec.md) for circle-only support and local diagnostic replay policy.
 
 ## Data Entities
 The library is structured around a 5-level hierarchy, where each level represents a more specific view of the content:
@@ -216,15 +216,15 @@ If `primary_mode = chartmetas` and `secondary_mode = chartplays`, selecting a so
 
 ## Experimental Catch
 
-Native `1fruits` charts now skip mania difficulty generation like Aim; historical cache rows are retained and the formatter masks their difficulty. See the Catch plugin documentation.
+Native `1fruits` charts now skip mania difficulty generation like Aim; historical cache rows are retained and the formatter masks their difficulty. See the [Catch mode documentation](../gamemodes/catch/spec.md).
 
 ## Native Taiko Metadata
 
-New native Mode=1 decoding uses `1taiko`, not the legacy `2key`, and skips mania difficulty generation. Existing cached chartmeta rows are not rewritten; they remain searchable as `2key` until reimport/reindex. Ordinary gameplay re-decodes these files as Taiko; old competitive 2K replays are not migrated. Do not classify every `2key` osu! file as Taiko, since native osu!mania can also be 2K. See [../../pkg/rizu_taiko/rizu_taiko/spec.md](../../pkg/rizu_taiko/rizu_taiko/spec.md).
+New native Mode=1 decoding uses `1taiko`, not the legacy `2key`, and skips mania difficulty generation. Existing cached chartmeta rows are not rewritten; they remain searchable as `2key` until reimport/reindex. Ordinary gameplay re-decodes these files as Taiko; old competitive 2K replays are not migrated. Do not classify every `2key` osu! file as Taiko, since native osu!mania can also be 2K. See [../gamemodes/taiko/spec.md](../gamemodes/taiko/spec.md).
 
 ## Native SDVX
 
-Ordinary KSH decoding now preserves native BT/FX and laser geometry for experimental gameplay. The existing `4bt2fx2laserleft2laserright` cache identifier stays unchanged; `format=ksm` selects the experimental label and suppresses cached mania difficulty. New difficulty generation is skipped. Existing chartmeta titles/preview offsets are not rewritten automatically; reimport is needed to refresh them. Old directional-column KSH replays cannot be interpreted as native laser input and are explicitly rejected. Gameplay requires the `rizu_sdvx` plugin.
+Ordinary KSH decoding now preserves native BT/FX and laser geometry for experimental gameplay. The existing `4bt2fx2laserleft2laserright` cache identifier stays unchanged; `format=ksm` selects the experimental label and suppresses cached mania difficulty. New difficulty generation is skipped. Existing chartmeta titles/preview offsets are not rewritten automatically; reimport is needed to refresh them. Old directional-column KSH replays cannot be interpreted as native laser input and are explicitly rejected. Gameplay requires the built-in `rizu.gamemodes.sdvx` mode.
 
 ## Future Work and Open Questions
 

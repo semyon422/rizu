@@ -29,7 +29,7 @@ Preserve native KSH button and laser geometry for the experimental SDVX implemen
 
 Nearby tests cover BPM/meter/offset, option-row counting, BT/FX chips and holds, straight/reversing dual lasers, extended range, consecutive slams, EOF, malformed inputs, extreme real-chart timing and malformed-header warnings.
 
-The reader successfully decoded all 90 `.ksh` files under `/home/semyon422/rhythm/charts` (B.B.K. mini vol.3, sdvx, ksm). One Vanaheimr file has a stray `.jpg` header line, retained as a warning. This proves acceptance, not exact USC object/timing parity. The selected cached **405nm(Shu※mix) [challenge]**, hash `60d0a68390bc26d361a4d6eb0db809ea`, index 1, is available through `mounted_charts/2/ksm/4/ADV.ksh`; live filesystem decoding yielded 392 button objects, 13 laser chains, 38 segments and 5 slams, with `music.ogg` available. Worker/refchart tests preserve source geometry, audio offset, preview start and gain above 100%. Runtime integration lives in the `rizu_sdvx` plugin.
+The reader successfully decoded all 90 `.ksh` files under `/home/semyon422/rhythm/charts` (B.B.K. mini vol.3, sdvx, ksm). One Vanaheimr file has a stray `.jpg` header line, retained as a warning. This proves acceptance, not exact USC object/timing parity. The selected cached **405nm(Shu※mix) [challenge]**, hash `60d0a68390bc26d361a4d6eb0db809ea`, index 1, is available through `mounted_charts/2/ksm/4/ADV.ksh`; live filesystem decoding yielded 392 button objects, 13 laser chains, 38 segments and 5 slams, with `music.ogg` available. Worker/refchart tests preserve source geometry, audio offset, preview start and gain above 100%. Runtime integration lives in the built-in `rizu.gamemodes.sdvx` mode.
 
 ## Direct Chart Contract
 

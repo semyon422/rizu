@@ -101,9 +101,9 @@ function Result:getResult()
 end
 
 ---@param self rizu.api.Result
----@return rizu_mania.ScoreResult
+---@return rizu.gamemodes.mania.ScoreResult
 local function maniaResult(self)
-	return assert(self:getResult()) --[[@as rizu_mania.ScoreResult]]
+	return assert(self:getResult()) --[[@as rizu.gamemodes.mania.ScoreResult]]
 end
 
 ---Whether the result has full Mania judging data.

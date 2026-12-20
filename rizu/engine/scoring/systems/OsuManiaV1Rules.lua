@@ -8,11 +8,11 @@ Rules.round_to_ms = true
 
 local epsilon = 1e-9
 
----@param note rizu_mania.logic.notes.LogicNote
+---@param note rizu.gamemodes.mania.logic.notes.LogicNote
 ---@return boolean
 function Rules:canPress(note)
 	-- Stable locks the entire column until an early judgement reaches its start time.
-	local previous = note.previous_in_column ---@type rizu_mania.logic.notes.LogicNote?
+	local previous = note.previous_in_column ---@type rizu.gamemodes.mania.logic.notes.LogicNote?
 	local time = note.logic_info:getTime()
 	while previous and previous.linked_note:getStartTime() > time do
 		if not previous:isActive() then
@@ -23,7 +23,7 @@ function Rules:canPress(note)
 	return true
 end
 
----@param note rizu_mania.logic.notes.LogicNote
+---@param note rizu.gamemodes.mania.logic.notes.LogicNote
 ---@return integer
 function Rules:getPriority(note)
 	-- A broken hold can be picked back up before the next note in its column.
@@ -33,14 +33,14 @@ function Rules:getPriority(note)
 	return NoteRules.getPriority(self, note)
 end
 
----@param note rizu_mania.logic.notes.TapLogicNote
+---@param note rizu.gamemodes.mania.logic.notes.TapLogicNote
 function Rules:tapUpdate(note)
 	if note:getDeltaTime() >= note.logic_info.timing_values.ShortNote.hit[2] - epsilon then
 		note:switchState("missed")
 	end
 end
 
----@param note rizu_mania.logic.notes.HoldLogicNote
+---@param note rizu.gamemodes.mania.logic.notes.HoldLogicNote
 ---@param value any
 function Rules:holdInput(note, value)
 	-- Stable checks the timeout before reading the key, even on a release frame.
@@ -71,7 +71,7 @@ function Rules:holdInput(note, value)
 	end
 end
 
----@param note rizu_mania.logic.notes.HoldLogicNote
+---@param note rizu.gamemodes.mania.logic.notes.HoldLogicNote
 function Rules:holdUpdate(note)
 	local windows = note.logic_info.timing_values
 	local tail = windows.LongNoteEnd
