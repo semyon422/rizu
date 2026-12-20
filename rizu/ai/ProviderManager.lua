@@ -120,6 +120,7 @@ function ProviderManager:createClient(model_option)
 			model = model_option.model,
 			reasoning_effort = assert(provider.reasoning_effort),
 			timeout = assert(provider.timeout),
+			get_time = love.timer.getTime,
 			open_stream = self.open_stream,
 		})
 	end
@@ -131,6 +132,7 @@ function ProviderManager:createClient(model_option)
 			reasoning_effort = provider.reasoning_effort,
 			verbosity = provider.verbosity,
 			timeout = assert(provider.timeout),
+			get_time = love.timer.getTime,
 			open_stream = self.open_stream,
 		})
 	end
@@ -140,6 +142,7 @@ function ProviderManager:createClient(model_option)
 		model = model_option.model,
 		max_tokens = provider.max_tokens,
 		timeout = assert(provider.timeout),
+		get_time = love.timer.getTime,
 		request = self.request,
 		open_stream = self.open_stream,
 	})
