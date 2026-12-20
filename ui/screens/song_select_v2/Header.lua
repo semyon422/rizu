@@ -50,7 +50,9 @@ function Header:new(ui)
 
 	local actions = self:add(FlowContainer({direction = "row", align = 0.5}))
 	self.actions = actions
-	self.player_info = actions:add(PlayerInfo(ui.localization:get("song_select.username")))
+	self.player_info = actions:add(PlayerInfo(ui.localization:get("song_select.username"), function()
+		ui.modal_manager:showModal(ui.modal_manager.profile)
+	end))
 
 	local buttons = actions:add(TrackContainer({direction = "row"}))
 	buttons:setSize(BUTTON_WIDTH * 5, 50)

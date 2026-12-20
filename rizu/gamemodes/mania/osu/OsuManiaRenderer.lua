@@ -99,8 +99,10 @@ OsuManiaRenderer.hud_layers = {"screen", "conveyor"}
 ---@param input_mode string?
 ---@param config rizu.skin.SkinConfig?
 ---@param config_path string?
-function OsuManiaRenderer:new(game, skin, input_mode, config, config_path)
+---@param screen rizu.skin.Screen?
+function OsuManiaRenderer:new(game, skin, input_mode, config, config_path, screen)
 	PlayfieldRenderer.new(self, game)
+	self.screen = screen or "gameplay"
 	self.bga_view = BgaView(game)
 	self.background_hud:add(self.bga_view)
 	self.input_mode = input_mode or "4key"
@@ -181,7 +183,7 @@ function OsuManiaRenderer:load()
 	self:unloadHud()
 	self.skin_graphics:setFallbackArchive("resources/osu_default_assets.zip")
 	if self.skin_graphics.skin ~= skin then self.skin_graphics:setSkin(skin) end
-	self:buildHud()
+	if self.screen == "gameplay" then self:buildHud() end
 	if not self.skin_graphics.loaded then
 		local limits = love.graphics.getSystemLimits()
 		local texture_limit = limits.texturesize > 0 and limits.texturesize or 4096
@@ -191,7 +193,7 @@ function OsuManiaRenderer:load()
 		if not self.skin_graphics:loadAsync(self:getSkinAssets()) then return end
 	end
 	self.lighting_renderer:load(self)
-	self:loadHud()
+	if self.screen == "gameplay" then self:loadHud() end
 end
 
 function OsuManiaRenderer:unload()
@@ -362,7 +364,7 @@ function OsuManiaRenderer:setUpscroll(upscroll)
 	self.config:set("mania", self.input_mode, "scroll.upscroll", upscroll)
 	self.upside_down = upscroll
 	-- The default layout follows the scroll direction; a saved one stays where the player put it.
-	if self.skin_graphics.loaded and not self.config:getHud("mania", self.input_mode) then
+	if self.screen == "gameplay" and self.skin_graphics.loaded and not self.config:getHud("mania", self.input_mode) then
 		self:buildHud()
 		self:loadHud()
 	end

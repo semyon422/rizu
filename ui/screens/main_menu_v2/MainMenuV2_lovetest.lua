@@ -10,8 +10,9 @@ local LayerRow = require("ui.screens.main_menu_v2.LayerRow")
 local FakeFilesystem = require("fs.FakeFilesystem")
 local UiConfig = require("ui.UiConfig")
 local Colors = require("ui.Colors")
-local LocalProfile = require("ui.screens.main_menu_v2.LocalProfile")
+local LocalProfile = require("ui.views.LocalProfile")
 local UiActions = require("ui.UiActions")
+local ModalManager = require("ui.ModalManager")
 
 local test = {}
 
@@ -487,24 +488,33 @@ local function inputs_for(action)
 	} --[[@as gui.Inputs]]
 end
 
+---@param screen ui.screens.main_menu_v2.MainMenuV2
+---@return ui.ModalManager
+local function attachModalManager(screen)
+	local ui = screen.ui
+	local manager = screen.root:add(ModalManager(ui, ui.overlay.popup_container))
+	ui.modal_manager = manager
+	return manager
+end
+
 ---@param t testing.T
 function test.player_card_opens_the_local_profile(t)
 	setup()
 	local screen = newScreen()
-	screen:update(0)
-	screen:flush()
-	local profile = screen.profile_view
-	t:eq(screen.showing_profile, false)
-	t:assert(screen.menu_view.visible and screen.menu_view.enabled, "menu shown")
-	t:assert(not profile.visible and not profile.enabled, "profile hidden")
+	local manager = attachModalManager(screen)
+	local modal = manager.profile
+	local profile = modal.profile
+	t:eq(modal.visible, false)
 
 	screen.player_card:onMouseClick({button = 1} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
+	modal:finishTransforms()
 	screen:update(0)
 	screen:flush()
 
-	t:eq(screen.showing_profile, true)
-	t:assert(not screen.menu_view.visible and not screen.menu_view.enabled, "menu hidden")
-	t:assert(profile.visible and profile.enabled, "profile shown")
+	t:assert(manager.active_view == modal, "shared profile modal opened")
+	t:eq(modal.visible, true)
+	t:eq(modal.width, screen.root.width)
+	t:eq(modal.height, screen.root.height)
 	t:eq(profile.mode, "4key")
 	t:eq(profile.subtitle_prefix.text, "4K")
 	t:eq(profile.subtitle_suffix.text, "• Local")
@@ -554,41 +564,21 @@ function test.player_card_opens_the_local_profile(t)
 	local skills_center = profile.skills_row.y + profile.skills_row.height / 2
 	t:assert(math.abs(radar_center - skills_center) <= 1, "radar and skills aligned by Y")
 
-	-- Accept does not start a play from the profile, cancel goes back to the menu.
-	screen:onHandleInputs(inputs_for(UiActions.accept))
-	t:eq(screen.showing_profile, true)
-	screen:onHandleInputs(inputs_for(UiActions.cancel))
-	t:eq(screen.showing_profile, false)
-	t:assert(screen.menu_view.visible and screen.menu_view.enabled, "menu back")
-	t:assert(not profile.visible and not profile.enabled, "profile hidden again")
-
-	-- Clicking the profile header goes back too.
-	screen.player_card:onMouseClick({button = 1} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
-	profile:finishTransforms()
-	screen:update(0)
-	screen:flush()
-	local x, y = profile:getWorldBounds()
-	profile:onMouseClick({button = 1, x = x + 10, y = y + 10} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
-	t:eq(screen.showing_profile, false)
-
-	-- Leaving and re-entering the screen resets to the menu content.
-	screen:setShowingProfile(true)
-	screen:exit()
-	screen:enter()
-	t:eq(screen.showing_profile, false)
-	t:assert(screen.menu_view.visible, "menu after re-enter")
-	t:assert(not profile.visible, "profile hidden after re-enter")
-	screen.root:finishTransforms()
-	screen:draw()
-	love.graphics.present()
+	manager:onHandleInputs(inputs_for(UiActions.cancel))
+	modal:finishTransforms()
+	t:assert(manager.active_view == nil, "cancel dismisses the modal")
+	t:eq(modal.visible, false)
 end
 
 ---@param t testing.T
 function test.local_profile_shows_online_leaderboards(t)
 	setup()
 	local screen = newScreen()
-	local profile = screen.profile_view
-	screen:setShowingProfile(true)
+	local manager = attachModalManager(screen)
+	local modal = manager.profile
+	local profile = modal.profile
+	manager:showModal(modal)
+	modal:finishTransforms()
 
 	local function source_button(source)
 		for _, button in ipairs(profile.source_buttons) do

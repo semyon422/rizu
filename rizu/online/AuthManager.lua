@@ -1,6 +1,5 @@
 local class = require("class")
 local thread = require("thread")
-local pprint = require("pprint")
 
 ---@class rizu.AuthManager
 ---@operator call: rizu.AuthManager
@@ -69,9 +68,6 @@ function AuthManager:checkUserAsync()
 
 	sea_client.remote:printAll("Hello from " .. (user and user.name or "unknown"))
 
-	local nums = sea_client.remote:getRandomNumbersFromAllClients()
-	print("random numbers from all clients:")
-	pprint(nums)
 end
 
 function AuthManager:checkSessionAsync()

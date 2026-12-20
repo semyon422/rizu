@@ -1,4 +1,4 @@
-local utf8 = require("utf8")
+local fitText = require("ui.formatters.fitText")
 local VirtualizedList = require("gui.VirtualizedList")
 local Resources = require("ui.Resources")
 local Colors = require("ui.Colors")
@@ -95,19 +95,7 @@ local function colored(color, alpha, text)
 	return cs
 end
 
----@param font love.Font
----@param text string
----@param max_width number
----@return string
-function ChartCarousel.fitText(font, text, max_width)
-	if font:getWidth(text) <= max_width then
-		return text
-	end
-	while #text > 0 and font:getWidth(text .. "…") > max_width do
-		text = text:sub(1, utf8.offset(text, -1) - 1)
-	end
-	return text .. "…"
-end
+ChartCarousel.fitText = fitText
 
 ---A loaded row whose file was found but not read yet.
 ---@param cv rizu.api.Chart

@@ -30,7 +30,7 @@ local function makeManager()
 end
 
 ---@param t testing.T
-function test.check_user_runs_diagnostic_rpcs(t)
+function test.check_user_refreshes_user(t)
 	local manager, sea_client, config_model, getValues = makeManager()
 	local calls = {}
 	sea_client.remote = {
@@ -39,12 +39,11 @@ function test.check_user_runs_diagnostic_rpcs(t)
 			return {id = 7, name = "player"}
 		end,
 		printAll = function() table.insert(calls, "printAll") end,
-		getRandomNumbersFromAllClients = function() table.insert(calls, "random") end,
 	}
 
 	manager:checkUserAsync()
 	local _, users = getValues()
-	t:tdeq(calls, {"getUser", "printAll", "random"})
+	t:tdeq(calls, {"getUser", "printAll"})
 	t:eq(users[1].id, 7)
 	t:eq(config_model.configs.online.user.id, 7)
 end

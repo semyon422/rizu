@@ -26,7 +26,7 @@ ManiaGamemode.osu_skin_per_input = true
 ---@return rizu.gameplay.views.PlayfieldRenderer
 function ManiaGamemode:createRenderer(game, skin, input_mode, screen, config, config_path)
 	if skin and skin.format == "osu" then
-		return require("rizu.gamemodes.mania.osu.OsuManiaRenderer")(game, skin, input_mode, config, config_path)
+		return require("rizu.gamemodes.mania.osu.OsuManiaRenderer")(game, skin, input_mode, config, config_path, screen)
 	end
 	return require("rizu.gamemodes.mania.render.ManiaPlayfieldRenderer")(game, input_mode, screen, config, config_path)
 end
