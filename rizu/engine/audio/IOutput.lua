@@ -11,8 +11,9 @@ function IOutput:update() end
 function IOutput:clear() end
 
 ---@param decoded_position number
+---@param rate number?
 ---@return number audible_position
-function IOutput:getPosition(decoded_position)
+function IOutput:getPosition(decoded_position, rate)
 	return decoded_position
 end
 

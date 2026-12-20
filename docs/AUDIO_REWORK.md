@@ -42,7 +42,9 @@ Ramp gain changes without softening hit attacks.
 
 ### 2. Mixer and voices
 
-- [ ] Add independent buses and one master. Cache short PCM samples with a memory budget, stream long sounds, and reuse voices. Test simultaneous hits of the same sample and dense BMS/IIDX charts.
+- [x] Mix independent music, keysound, preview and UI channels into one master on both BASS and SDL3.
+- [x] Cache up to 32 MiB of decoded PCM per one-shot mixer. Prepare manual keysounds during chart loading and UI sounds on first use. Stream sounds longer than two seconds or over budget.
+- [x] Reuse up to 64 idle voices per mixer. Verify overlapping playback and recycling with repeated 96-hit bursts from BMS and IIDX fixtures.
 
 ### 3. Gameplay migration
 

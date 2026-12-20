@@ -30,7 +30,7 @@ The engine module provides the low-level runtime systems for rhythm processing, 
 - The worker plays short UI effects on a separate mixer. The editor metronome and direct UI fallback use `rizu.audio.bass.Sample`.
 
 ### ADR: Central Audio Engine Coordination
-- `App` starts and joins one `PlaybackWorker`. Gameplay uses `ThreadedEngine`, song select uses `ThreadedPlayer`, and UI sounds have their own mixer. The worker selects the initialized BASS device for direct output or uses decode streams for SDL.
+- `App` starts and joins one `PlaybackWorker`. Gameplay uses `ThreadedEngine`, song select uses `ThreadedPlayer`, and UI sounds have their own mixer. The worker feeds one master mixer with independent music, keysound, preview and UI sources. BASS plays the master on the selected device or decodes its output for SDL.
 - `Playback` sends commands and consumes the latest clock snapshot. Gameplay rejects stale chart generations and seek serials, then interpolates the audible position by elapsed monotonic time and rate. Charts without music use the game clock.
 - `rizu.audio.Engine` coordinates background playback and foreground hitsounds in the worker. The editor and offline tools still use it locally. Disabled audio and direct playback fallback work without a worker.
 - `rizu.audio.SoftwareMixer` is used when multiple streams need software-level combination, such as waveform rendering or preview workflows.
@@ -43,12 +43,13 @@ The engine module provides the low-level runtime systems for rhythm processing, 
 - The worker waits for commands or half a device period between refills. Empty queue observations count as underruns. Gameplay pause detaches its sources while preview and UI channels remain independent.
 
 ### ADR: Streaming Decode Stays In BASS Channels
-- Runtime playback uses BASS streams so encoded files are decoded on demand instead of fully decoded before playback. BASS output backends play these streams directly; SDL3 output configures them as decode-only children of the master mixer.
+- Music and automatic chart sounds stream through the existing frame-based decoders. Manual keysounds and UI effects share the one-shot playback implementation.
 - The BASS_FFMPEG plugin lets BASS streams decode through FFmpeg while preserving BASS mixer, tempo, seeking, and keysound behavior.
 - `IDecoder` positions, durations, and reads are frame-based (`getFrames`, `getFramePosition`, `setFramePosition`, `getFrameDuration`). A frame contains one sample per channel and is independent of channel count and sample representation. Byte-oriented helpers remain compatibility boundary methods and must not be used as internal timeline state.
 - Decoder buffer representation is explicit through `rizu.audio.SampleFormat` (`"int16"` or `"float32"`) rather than boolean flags.
 - `SoftwareMixer` accepts int16 decoders internally. Runtime preview and gameplay background playback request normalized `"float32"` output from the mixer. Offline `Engine:renderWave()` explicitly converts that float output back to the int16 `Wave` format.
-- `MixerSource` requires all added decoders to match its configured sample format. Gameplay configures both the foreground mixer and its one-shot keysound decoders for `"float32"` output.
+- `MixerSource` caches PCM by encoded content. The chart and UI mixers each have a 32 MiB PCM budget. Sounds longer than two seconds or beyond that budget use streaming decoders. Manual keysounds are prepared at chart load and UI samples on first use.
+- Each cached hit gets its own BASS decoding stream with independent position and gain. Up to 64 finished voices per mixer stay available for reuse. Concurrent hits can exceed that limit. A repeated UI sound restarts its named voice. Releasing the mixer frees its samples and voices.
 
 ### ADR: Session-Level Policy Outside Core Timing
 - Flags such as autoplay or promode should be coordinated by higher-level gameplay/session code where possible, even if legacy paths still exist elsewhere.

@@ -6,7 +6,8 @@ local AudioPreviewPlayer = require("rizu.preview.AudioPreviewPlayer")
 
 local bass = require("bass")
 local MixerSource = require("rizu.engine.audio.bass.MixerSource")
-local Decoder = require("rizu.engine.audio.bass.Decoder")
+local Master = require("rizu.engine.audio.bass.Master")
+local Provider = require("rizu.engine.audio.bass.Provider")
 local Output = require("rizu.engine.audio.sdl.Output")
 local IProvider = require("rizu.engine.audio.IProvider")
 local Engine = require("rizu.engine.audio.Engine")
@@ -26,7 +27,7 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 ---| {op: "mute", muted: boolean}
 ---| {op: "volume", generation: integer, music: number, keysounds: number}
 ---| {op: "offset", generation: integer, offset: number}
----| {op: "load", generation: integer, sounds: rizu.ChartAudioSound[], resources: {[string]: string}, mode: {primary: string, secondary: string}}
+---| {op: "load", generation: integer, sounds: rizu.ChartAudioSound[], sample_names: {[string]: true}, resources: {[string]: string}, mode: {primary: string, secondary: string}}
 ---| {op: "play"|"pause"|"unload", generation: integer}
 ---| {op: "seek", generation: integer, position: number, serial?: integer}
 ---| {op: "rate", generation: integer, rate: number}
@@ -52,18 +53,13 @@ local playing = false
 local generation = -1
 local rate = 1
 local serial = 0
-local muted = false
-local ui_volume = 1
-local music, keysounds = 1, 1
 ---@type rizu.audio.bass.MixerSource
 local ui
----@type rizu.audio.sdl.Output?
+---@type rizu.engine.audio.bass.Master
 local output
 
-local preview = AudioPreviewPlayer(nil, config.backend == "sdl3_pipewire")
+local preview = AudioPreviewPlayer(nil, true)
 local preview_id, preview_serial = 0, 0
----@type number
-local preview_volume = 1
 local preview_error ---@type string?
 local attached = false
 local last_fft, next_fft = nil, 0
@@ -71,10 +67,16 @@ local last_fft, next_fft = nil, 0
 local function updatePreview()
 	if preview_id == 0 then return end
 	preview:update()
-	if output and preview.audio_source and attached ~= preview.is_playing then
+	if preview.audio_source and attached ~= preview.is_playing then
 		attached = preview.is_playing
 		output:attach(preview.audio_source, attached, true)
 	end
+end
+
+local function updateOutput()
+	updatePreview()
+	ui:update()
+	output:update()
 end
 
 local function previewState()
@@ -94,16 +96,10 @@ local function previewState()
 	}
 end
 
-local function applyVolume()
-	preview:setVolume(muted and 0 or preview_volume)
-	ui:setVolume(muted and 0 or ui_volume)
-	engine:setVolume(muted and 0 or music, muted and 0 or keysounds)
-end
-
 local function publish()
 	local status = OutputConfig.getRuntimeStatus()
 	local position = engine:getPosition() or 0
-	if output and playing then
+	if status and playing then
 		position = output:getPosition(position, rate)
 	end
 	snapshots:clear()
@@ -127,7 +123,6 @@ local function handle(command)
 		preview_error = nil
 		last_fft, next_fft = nil, 0
 		preview_id, preview_serial = command.id, 0
-		preview_volume = command.volume or 1
 		attached = false
 		if command.dir then
 			preview:load(command.data, command.dir, command.tempo)
@@ -139,7 +134,7 @@ local function handle(command)
 				return
 			end
 		end
-		preview:setVolume(muted and 0 or preview_volume)
+		preview:setVolume(command.volume or 1)
 		preview:setRate(command.rate)
 		if command.fft then preview:setFFTSize(command.fft) end
 	elseif command.id then
@@ -155,21 +150,18 @@ local function handle(command)
 			preview_serial = command.serial
 			preview:seek(command.position)
 		elseif command.op == "preview_volume" then
-			preview_volume = command.volume or 1
-			preview:setVolume(muted and 0 or preview_volume)
+			preview:setVolume(command.volume or 1)
 		elseif command.op == "preview_rate" then
 			preview:setRate(command.rate)
 		elseif command.op == "preview_fft" then
 			preview:setFFTSize(command.size)
 		end
 	elseif command.op == "ui" then
-		ui:addSound(Decoder(command.data, "float32"), 1, command.name)
+		ui:playSample(command.data, 1, nil, command.name)
 	elseif command.op == "ui_volume" then
-		ui_volume = command.volume or 1
-		ui:setVolume(muted and 0 or ui_volume)
+		ui:setVolume(command.volume or 1)
 	elseif command.op == "mute" then
-		muted = command.muted
-		applyVolume()
+		output:setMuted(command.muted)
 	elseif command.op == "load" then
 		if command.generation <= generation then return end
 		engine:unload()
@@ -177,8 +169,9 @@ local function handle(command)
 		generation = command.generation
 		local chart_audio = ChartAudio()
 		chart_audio.sounds = command.sounds
+		chart_audio.keysounds = command.sample_names
 		engine:setAudioMode(command.mode)
-		engine:loadPrepared(chart_audio, command.resources)
+		engine:loadPrepared(chart_audio, command.resources, updateOutput)
 		rate, serial = 1, 0
 	elseif command.op == "stop" or command.generation ~= generation or not engine.chart_audio then
 		return
@@ -188,28 +181,23 @@ local function handle(command)
 	elseif command.op == "play" then
 		if playing then return end
 		engine:play()
-		if output then
-			output:attach(engine.source, true)
-			output:attach(engine.foregroundSource, true)
-		end
+		output:attach(engine.source, true)
+		output:attach(engine.foregroundSource, true)
 		playing = true
 	elseif command.op == "pause" then
 		if not playing then return end
-		if output then
-			output:attach(engine.source, false)
-			output:attach(engine.foregroundSource, false)
-		end
+		output:attach(engine.source, false)
+		output:attach(engine.foregroundSource, false)
 		engine:pause()
 		playing = false
 	elseif command.op == "seek" then
 		serial = command.serial or serial + 1
 		engine:setPosition(command.position)
-		if output and playing then output:clear() end
+		if playing then output:clear() end
 	elseif command.op == "offset" then
 		engine:setOffset(command.offset)
 	elseif command.op == "volume" then
-		music, keysounds = command.music, command.keysounds
-		applyVolume()
+		engine:setVolume(command.music, command.keysounds)
 	elseif command.op == "rate" then
 		rate = command.rate
 		engine:setRate(rate)
@@ -229,20 +217,18 @@ local function run()
 		return "Could not initialize the audio worker's BASS device"
 	end
 	OutputConfig.set(config)
-	engine:setEnabled(true)
-	ui = MixerSource(false, "float32", sdl)
-	if sdl then
-		-- The master outlives each chart so UI sounds continue through pause and unload.
-		engine.provider.createOutput = IProvider.createOutput
-		output = Output({ui}, config)
-		output:play()
-	end
+	-- Both backends mix all live channels into one app-owned output.
+	engine.provider = Provider(true)
+	engine.provider.createOutput = IProvider.createOutput
+	ui = MixerSource(false, "float32", true)
+	output = sdl and Output({ui}, config) or Master({ui})
+	output:play()
 	publish()
 	while true do
 		local status = OutputConfig.getRuntimeStatus()
 		---@type rizu.engine.audio.PlaybackWorker.Command?
 		local command
-		if output or playing or preview_id ~= 0 or #ui.active_sounds > 0 then
+		if sdl or playing or preview_id ~= 0 or #ui.active_sounds > 0 then
 			command = commands:demand(status and math.max(0.001, status.period_ms / 2000) or 0.005)
 		else
 			command = commands:demand()
@@ -254,9 +240,7 @@ local function run()
 		if playing then
 			engine:update()
 		end
-		updatePreview()
-		ui:update()
-		if output then output:update() end
+		updateOutput()
 		publish()
 	end
 end

@@ -18,7 +18,7 @@ function Provider:createChartSource(decoder, use_tempo)
 end
 
 function Provider:createMixerSource(use_tempo, sample_format)
-	return MixerSource(sample_format)
+	return MixerSource(self, sample_format)
 end
 
 return Provider

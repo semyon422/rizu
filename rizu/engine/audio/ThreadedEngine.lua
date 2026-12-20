@@ -28,6 +28,10 @@ function ThreadedEngine:load(chart, resources, auto_key_sound, checkpoint)
 			end
 		end
 	end
+	for name in pairs(chart_audio.keysounds) do
+		self.sent[name] = resources[name]
+		if checkpoint then checkpoint() end
+	end
 	for i, sound in ipairs(chart_audio.sounds) do
 		self.sent[sound.name] = resources[sound.name]
 		if checkpoint and i % 256 == 0 then checkpoint() end
@@ -37,7 +41,7 @@ function ThreadedEngine:load(chart, resources, auto_key_sound, checkpoint)
 	self.serial = 0
 	Playback.send({
 		op = "load", generation = self.generation, sounds = chart_audio.sounds,
-		mode = self.mode, resources = self.sent,
+		mode = self.mode, resources = self.sent, sample_names = chart_audio.keysounds,
 	})
 	while Playback.thread do
 		Playback.poll()

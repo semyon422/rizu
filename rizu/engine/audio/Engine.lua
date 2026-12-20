@@ -3,6 +3,7 @@ local ffi = require("ffi")
 local Wave = require("audio.Wave")
 local ChartAudio = require("rizu.engine.audio.ChartAudio")
 local IOutput = require("rizu.engine.audio.IOutput")
+local IMixerSource = require("rizu.engine.audio.IMixerSource")
 local ISource = require("rizu.engine.audio.ISource")
 local OutputConfig = require("rizu.engine.audio.OutputConfig")
 local SoftwareMixer = require("rizu.engine.audio.SoftwareMixer")
@@ -11,7 +12,7 @@ local FakeProvider = require("rizu.engine.audio.fake.Provider")
 ---@class rizu.audio.Engine
 ---@operator call: rizu.audio.Engine
 ---@field source rizu.audio.ISource
----@field foregroundSource rizu.audio.ISource
+---@field foregroundSource rizu.engine.audio.IMixerSource
 ---@field provider rizu.audio.IProvider
 ---@field output rizu.audio.IOutput
 local Engine = class()
@@ -20,11 +21,9 @@ Engine.music_volume = 1
 Engine.keysounds_volume = 1
 
 function Engine:new()
-	---@type {[string]: audio.Wave}
-	self.soundDataCache = {}
 	self.mode = {primary = "bass_sample", secondary = "bass_sample"}
 	self.source = ISource()
-	self.foregroundSource = ISource()
+	self.foregroundSource = IMixerSource()
 	self.output = IOutput()
 	self.provider = FakeProvider()
 	self.offset = 0
@@ -66,6 +65,11 @@ function Engine:loadPrepared(chart_audio, resources, checkpoint)
 	local use_tempo_secondary = self.mode.secondary == "bass_fx_tempo"
 	self.foregroundSource = self.provider:createMixerSource(use_tempo_secondary, "float32")
 	self.foregroundSource:setVolume(self.keysounds_volume)
+	for name in pairs(chart_audio.keysounds) do
+		local data = resources[name]
+		if data then self.foregroundSource:prepare(data) end
+		if checkpoint then checkpoint() end
+	end
 
 	-- The mixer owns each decoder before a yield, so unload can release partial loads.
 	self.mixer = SoftwareMixer({}, {}, "float32")
@@ -97,11 +101,7 @@ function Engine:playSample(name, volume, offset)
 		return
 	end
 
-	local decoder = self.provider:createDecoder(data, "float32")
-	if offset and offset > 0 then
-		decoder:setPosition(offset)
-	end
-	self.foregroundSource:addSound(decoder, volume)
+	self.foregroundSource:playSample(data, volume, offset)
 end
 
 function Engine:unload()
@@ -122,12 +122,11 @@ function Engine:unload()
 
 	if self.foregroundSource then
 		self.foregroundSource:release()
-		self.foregroundSource = ISource()
+		self.foregroundSource = IMixerSource()
 	end
 
 	self.chart_audio = nil
 	self.resources = nil
-	self.soundDataCache = {}
 	self.offset = 0
 end
 

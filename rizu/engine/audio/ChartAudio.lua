@@ -20,6 +20,7 @@ local playable_types = table_util.invert({
 function ChartAudio:new()
 	---@type rizu.ChartAudioSound[]
 	self.sounds = {}
+	self.keysounds = {} ---@type {[string]: true}
 end
 
 function ChartAudio:sort()
@@ -47,7 +48,11 @@ function ChartAudio:load(chart, with_playable, checkpoint)
 		if checkpoint and i % 256 == 0 then checkpoint() end
 		---@type {sounds: {[1]: string, [2]: number?}[]?}
 		local note_data = note.data
-		if note_data.sounds and (with_playable or not playable_types[note.type] and not NativeNoteTypes[note.type]) then
+		if note_data.sounds and not with_playable and (playable_types[note.type] or NativeNoteTypes[note.type]) then
+			for _, sound in ipairs(note_data.sounds) do
+				self.keysounds[sound[1]] = true
+			end
+		elseif note_data.sounds then
 			for _, sound in ipairs(note_data.sounds) do
 				table.insert(sounds, {
 					time = note.visualPoint.point.absoluteTime,

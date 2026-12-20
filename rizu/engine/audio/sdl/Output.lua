@@ -1,18 +1,13 @@
 local ffi = require("ffi")
 local bass = require("bass")
 local bass_assert = require("bass.assert")
-local bass_flags = require("bass.flags")
-local bass_mix = require("bass.mix")
-local IOutput = require("rizu.engine.audio.IOutput")
+local Master = require("rizu.engine.audio.bass.Master")
 local Native = require("rizu.engine.audio.sdl.Native")
 local OutputConfig = require("rizu.engine.audio.OutputConfig")
 
----@class rizu.audio.sdl.MixSource
----@field channel integer
-
----@class rizu.audio.sdl.Output: rizu.audio.IOutput
+---@class rizu.audio.sdl.Output: rizu.engine.audio.bass.Master
 ---@operator call: rizu.audio.sdl.Output
-local Output = IOutput + {}
+local Output = Master + {}
 
 ---@param sample_rate integer
 ---@param device rizu.audio.sdl.DeviceStatus
@@ -28,17 +23,9 @@ end
 ---@param sources rizu.audio.ISource[]
 ---@param config rizu.audio.OutputConfigData
 function Output:new(sources, config)
-	self.sample_rate = 44100
-	self.channels = 2
+	Master.new(self, sources, true)
 	self.frame_size = self.channels * ffi.sizeof("float")
 	self.stream = Native.open(self.sample_rate, self.channels)
-
-	local flags = bass_flags.BASS_STREAM_DECODE + bass_flags.BASS_SAMPLE_FLOAT + bass_flags.BASS_MIXER_NONSTOP
-	self.mixer_channel = bass_mix.BASS_Mixer_StreamCreate(self.sample_rate, self.channels, flags)
-	bass_assert(self.mixer_channel ~= 0)
-	for _, source in ipairs(sources) do
-		self:attach(source, true)
-	end
 
 	self.period, self.target_frames = Output.getQueueTiming(self.sample_rate, self.stream.device, config.buffer)
 	self.target_bytes = self.target_frames * self.frame_size
@@ -47,31 +34,7 @@ function Output:new(sources, config)
 	self.started = false
 	self.was_empty = true
 	self.underruns = 0
-	self.released = false
 	self:updateRuntimeStatus(0)
-
-	self.gc_proxy = newproxy(true)
-	local mt = getmetatable(self.gc_proxy)
-	function mt.__gc()
-		if not self.released then
-			self:release()
-		end
-	end
-end
-
----@param source rizu.audio.ISource
----@param enabled boolean
----@param buffered boolean?
-function Output:attach(source, enabled, buffered)
-	local channel = (source --[[@as rizu.audio.sdl.MixSource]]).channel
-	if not channel then return end
-	if enabled then
-		local flags = bass_flags.BASS_MIXER_NORAMPIN
-		if buffered then flags = flags + bass_flags.BASS_MIXER_CHAN_BUFFER end
-		bass_assert(bass_mix.BASS_Mixer_StreamAddChannel(self.mixer_channel, channel, flags) == 1)
-	else
-		bass_assert(bass_mix.BASS_Mixer_ChannelRemove(channel) == 1)
-	end
 end
 
 ---@private
@@ -89,10 +52,16 @@ function Output:release()
 	if self.released then
 		return
 	end
-	self.released = true
-	self:updateRuntimeStatus(0)
-	Native.close(self.stream)
-	bass_assert(bass.BASS_ChannelFree(self.mixer_channel) == 1)
+	if self.stream then
+		self:updateRuntimeStatus(0)
+		Native.close(self.stream)
+	end
+	Master.release(self)
+end
+
+---@param muted boolean
+function Output:setMuted(muted)
+	self.muted = muted
 end
 
 function Output:play()
@@ -137,6 +106,7 @@ function Output:update()
 		local decoded = bass.BASS_ChannelGetData(self.mixer_channel, self.buffer, need_bytes)
 		bass_assert(decoded >= 0 and decoded ~= 0xFFFFFFFF)
 		if decoded > 0 then
+			if self.muted then ffi.fill(self.buffer, decoded) end
 			Native.put(self.stream, self.buffer, decoded)
 			queued = queued + decoded
 			self.was_empty = false
