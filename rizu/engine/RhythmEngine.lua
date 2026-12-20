@@ -1,6 +1,8 @@
 local ScoreResult = require("rizu.gameplay.ScoreResult")
 local class = require("class")
 
+local Playback = require("rizu.engine.audio.Playback")
+local ThreadedEngine = require("rizu.engine.audio.ThreadedEngine")
 local AudioEngine = require("rizu.engine.audio.Engine")
 local TimeEngine = require("rizu.engine.time.TimeEngine")
 local VisualInfo = require("rizu.engine.visual.VisualInfo")
@@ -97,6 +99,12 @@ end
 function RhythmEngine:loadAudio(resources, checkpoint)
 	self.chart_resources = resources
 	self.audio_engine:load(self.chart, resources, self.auto_key_sound, checkpoint)
+	if ThreadedEngine * self.audio_engine and not Playback.thread then
+		self.audio_engine = AudioEngine()
+		self.audio_engine:setEnabled(true)
+		if self.audio_mode then self.audio_engine:setAudioMode(self.audio_mode) end
+		self.audio_engine:load(self.chart, resources, self.auto_key_sound, checkpoint)
+	end
 
 	self.time_engine:setAdjustFunction(function()
 		return self.audio_engine:getPosition()
@@ -205,7 +213,15 @@ end
 
 ---@param enabled boolean
 function RhythmEngine:setAudioEnabled(enabled)
-	self.audio_engine:setEnabled(enabled)
+	if enabled and Playback.thread then
+		self.audio_engine = ThreadedEngine()
+	else
+		if ThreadedEngine * self.audio_engine then
+			self.audio_engine:unload()
+			self.audio_engine = AudioEngine()
+		end
+		self.audio_engine:setEnabled(enabled)
+	end
 end
 
 ---@param time number

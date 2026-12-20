@@ -37,15 +37,7 @@ function Output:new(sources, config)
 	self.mixer_channel = bass_mix.BASS_Mixer_StreamCreate(self.sample_rate, self.channels, flags)
 	bass_assert(self.mixer_channel ~= 0)
 	for _, source in ipairs(sources) do
-		local mix_source = source --[[@as rizu.audio.sdl.MixSource]]
-		if mix_source.channel then
-			local ok = bass_mix.BASS_Mixer_StreamAddChannel(
-				self.mixer_channel,
-				mix_source.channel,
-				bass_flags.BASS_MIXER_NORAMPIN
-			)
-			bass_assert(ok == 1)
-		end
+		self:attach(source, true)
 	end
 
 	self.period, self.target_frames = Output.getQueueTiming(self.sample_rate, self.stream.device, config.buffer)
@@ -64,6 +56,21 @@ function Output:new(sources, config)
 		if not self.released then
 			self:release()
 		end
+	end
+end
+
+---@param source rizu.audio.ISource
+---@param enabled boolean
+---@param buffered boolean?
+function Output:attach(source, enabled, buffered)
+	local channel = (source --[[@as rizu.audio.sdl.MixSource]]).channel
+	if not channel then return end
+	if enabled then
+		local flags = bass_flags.BASS_MIXER_NORAMPIN
+		if buffered then flags = flags + bass_flags.BASS_MIXER_CHAN_BUFFER end
+		bass_assert(bass_mix.BASS_Mixer_StreamAddChannel(self.mixer_channel, channel, flags) == 1)
+	else
+		bass_assert(bass_mix.BASS_Mixer_ChannelRemove(channel) == 1)
 	end
 end
 
@@ -139,10 +146,11 @@ function Output:update()
 end
 
 ---@param decoded_position number
+---@param rate number?
 ---@return number audible_position
-function Output:getPosition(decoded_position)
+function Output:getPosition(decoded_position, rate)
 	local queued_frames = Native.getQueued(self.stream) / self.frame_size
-	return decoded_position - queued_frames / self.sample_rate - self.period
+	return decoded_position - (queued_frames / self.sample_rate + self.period) * (rate or 1)
 end
 
 return Output

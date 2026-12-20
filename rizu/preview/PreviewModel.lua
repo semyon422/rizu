@@ -1,4 +1,6 @@
 local class = require("class")
+local Playback = require("rizu.engine.audio.Playback")
+local ThreadedPlayer = require("rizu.preview.ThreadedPlayer")
 local AudioPreviewPlayer = require("rizu.preview.AudioPreviewPlayer")
 local BgaPreviewPlayer = require("rizu.preview.BgaPreviewPlayer")
 local NotesPreviewPlayer = require("rizu.preview.NotesPreviewPlayer")
@@ -58,7 +60,8 @@ local Settings = require("rizu.config.Settings")
 ---@field loaded_hash string?
 ---@field loaded_audio_hash string?
 ---@field remote boolean The audio is the preview of a chart of a remote location, not a generated one.
----@field remote_audio rizu.preview.RemoteAudioPreviewPlayer?
+---@field audioPreviewPlayer rizu.preview.AudioPreviewPlayer|rizu.preview.ThreadedPlayer
+---@field remote_audio rizu.preview.RemoteAudioPreviewPlayer|rizu.preview.ThreadedPlayer|nil
 ---@field start_mode rizu.preview.StartMode
 ---@field end_action rizu.preview.EndAction
 ---@field waiting_next boolean The audio ended and the media of a random chart is awaited.
@@ -95,6 +98,11 @@ function PreviewModel:new(settings, configurator, game)
 end
 
 function PreviewModel:load()
+	if Playback.thread and not (ThreadedPlayer * self.audioPreviewPlayer) then
+		self.audioPreviewPlayer:release()
+		self.audioPreviewPlayer = ThreadedPlayer(self.settings)
+		self.remote_audio = ThreadedPlayer(self.settings)
+	end
 	self.active = true
 	self.released = false
 	self.paused = false
@@ -116,7 +124,7 @@ function PreviewModel:setModes(start_mode, end_action)
 end
 
 ---The player of the audio that is selected now.
----@return rizu.preview.AudioPreviewPlayer|rizu.preview.RemoteAudioPreviewPlayer
+---@return rizu.preview.AudioPreviewPlayer|rizu.preview.RemoteAudioPreviewPlayer|rizu.preview.ThreadedPlayer
 function PreviewModel:getAudioPlayer()
 	return self.remote and self.remote_audio or self.audioPreviewPlayer
 end
@@ -185,6 +193,12 @@ end
 
 ---@param dt number?
 function PreviewModel:update(dt)
+	if not Playback.thread and ThreadedPlayer * self.audioPreviewPlayer then
+		self.audioPreviewPlayer = AudioPreviewPlayer(self.settings)
+		self.remote_audio = nil
+		self.remote = false
+		self.loaded_audio_path, self.loaded_audio_hash = nil, nil
+	end
 	local player = self:getAudioPlayer()
 	if not self.active then
 		player:pause()
@@ -237,7 +251,11 @@ function PreviewModel:update(dt)
 
 	self:skipSilentChart()
 
-	player:update()
+	local err = player:update()
+	if err and self.loaded_audio_path == self.audio_path then
+		self:stopRemoteAudio()
+		self.loader.media_state, self.loader.media_error = "failed", err
+	end
 	self.bgaPreviewPlayer:update(self:getTime())
 	self.chartPreview:update()
 	self.skinCache:update(dt or 0, self.chartview)

@@ -49,7 +49,7 @@ function MixerSource:new(use_tempo, sample_format, decode_output)
 		bass.BASS_ChannelPlay(self.channel, false)
 	end
 
-	---@type {decoder: rizu.audio.bass.Decoder}[]
+	---@type {decoder: rizu.audio.bass.Decoder, name: string?}[]
 	self.active_sounds = {}
 
 	self.gc_proxy = newproxy(true)
@@ -77,7 +77,17 @@ end
 
 ---@param decoder rizu.audio.bass.Decoder
 ---@param volume number?
-function MixerSource:addSound(decoder, volume)
+---@param name string? Restart a matching UI sound.
+function MixerSource:addSound(decoder, volume, name)
+	if name then
+		for i, sound in ipairs(self.active_sounds) do
+			if sound.name == name then
+				sound.decoder:release()
+				table.remove(self.active_sounds, i)
+				break
+			end
+		end
+	end
 	if decoder:getFrameDuration() == 0 then
 		decoder:release()
 		return
@@ -98,6 +108,7 @@ function MixerSource:addSound(decoder, volume)
 
 	table.insert(self.active_sounds, {
 		decoder = decoder,
+		name = name,
 	})
 end
 

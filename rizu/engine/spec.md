@@ -27,10 +27,12 @@ The engine module provides the low-level runtime systems for rhythm processing, 
 - Current backends:
   - `rizu.audio.bass.*` for the primary BASS implementation, with BASS_FFMPEG plugin decoding
   - `rizu.audio.fake.*` for testing or disabled-audio scenarios
-- Short UI and metronome effects use `rizu.audio.bass.Sample`, a focused one-shot sample wrapper. Keep these effects out of the removed legacy `aqua/audio` playback hierarchy.
+- The worker plays short UI effects on a separate mixer. The editor metronome and direct UI fallback use `rizu.audio.bass.Sample`.
 
 ### ADR: Central Audio Engine Coordination
-- `rizu.audio.Engine` coordinates background playback and foreground hitsounds.
+- `App` starts and joins one `PlaybackWorker`. Gameplay uses `ThreadedEngine`, song select uses `ThreadedPlayer`, and UI sounds have their own mixer. The worker selects the initialized BASS device for direct output or uses decode streams for SDL.
+- `Playback` sends commands and consumes the latest clock snapshot. Gameplay rejects stale chart generations and seek serials, then interpolates the audible position by elapsed monotonic time and rate. Charts without music use the game clock.
+- `rizu.audio.Engine` coordinates background playback and foreground hitsounds in the worker. The editor and offline tools still use it locally. Disabled audio and direct playback fallback work without a worker.
 - `rizu.audio.SoftwareMixer` is used when multiple streams need software-level combination, such as waveform rendering or preview workflows.
 
 ### ADR: SDL3 Native Output
@@ -38,7 +40,7 @@ The engine module provides the low-level runtime systems for rhythm processing, 
 - The `sdl3_pipewire` backend initializes SDL's native `pipewire` audio driver and opens a float32 stereo `SDL_AudioStream`. Lua pushes bounded PCM blocks; no Lua callback runs on SDL's audio thread.
 - Gameplay background audio and foreground keysounds remain separate BASS decode sources, then feed one non-stop BASS decode mixer. Only that master stream is submitted to SDL.
 - The selected buffer preset is the target combined SDL queue plus one device period. SDL device sample frames come from the period preset; at least one period is kept queued. Runtime timing subtracts queued stream frames and one device period from the decoded source position.
-- The push prototype depends on regular engine updates. It counts empty-queue observations as underruns; a future native ring-buffer bridge is required if render stalls make Experimental settings unstable.
+- The worker waits for commands or half a device period between refills. Empty queue observations count as underruns. Gameplay pause detaches its sources while preview and UI channels remain independent.
 
 ### ADR: Streaming Decode Stays In BASS Channels
 - Runtime playback uses BASS streams so encoded files are decoded on demand instead of fully decoded before playback. BASS output backends play these streams directly; SDL3 output configures them as decode-only children of the master mixer.

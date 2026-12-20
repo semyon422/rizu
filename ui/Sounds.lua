@@ -1,10 +1,12 @@
 local Path = require("Path")
+local Playback = require("rizu.engine.audio.Playback")
 local Sample = require("rizu.engine.audio.bass.Sample")
 local Settings = require("rizu.config.Settings")
 
 ---@class ui.Sounds
 local Sounds = {}
 local mounted = false
+local files = {} ---@type {[string]: string}
 Sounds.archive_path = "resources/yi/sounds.zip"
 Sounds.sounds_dir = "ui_sounds"
 Sounds.cache = {} ---@type {[string]: rizu.audio.bass.Sample}
@@ -30,13 +32,27 @@ function Sounds.load(settings)
 	Sounds.settings = settings
 	local keys = Settings.keys.audio
 	local function updateVolume()
+		local volume = Sounds.getVolume()
+		if Playback.thread then
+			Playback.send({op = "ui_volume", volume = volume})
+			return
+		end
 		for _, sound in pairs(Sounds.cache) do
-			sound:setVolume(Sounds.getVolume())
+			sound:setVolume(volume)
 		end
 	end
 	settings:subscribeNumber(keys.volume_master, updateVolume)
 	settings:subscribeNumber(keys.volume_ui, updateVolume)
 	updateVolume()
+end
+
+---@param name string
+---@return string
+local function readSound(name)
+	if not files[name] then
+		files[name] = assert(love.filesystem.read(tostring(Path(Sounds.sounds_dir) .. name .. ".ogg")))
+	end
+	return files[name]
 end
 
 ---@param name string
@@ -46,8 +62,7 @@ function Sounds:loadSound(name)
 		return Sounds.cache[name]
 	end
 
-	local data = assert(love.filesystem.read(tostring(Path(Sounds.sounds_dir) .. name .. ".ogg")))
-	local source = Sample(data)
+	local source = Sample(readSound(name))
 	source:setVolume(Sounds.getVolume())
 	Sounds.cache[name] = source
 	return source
@@ -62,7 +77,6 @@ function Sounds.play(name)
 	if not Sounds.settings then
 		return
 	end
-	local sound = Sounds.cache[name] or Sounds:loadSound(name)
 	local last_time = sound_play_time[name] or -math.huge
 
 	if love.timer.getTime() < last_time + min_time then
@@ -70,6 +84,11 @@ function Sounds.play(name)
 	end
 
 	sound_play_time[name] = love.timer.getTime()
+	if Playback.thread then
+		Playback.send({op = "ui", name = name, data = readSound(name)})
+		return
+	end
+	local sound = Sounds:loadSound(name)
 	sound:stop()
 	sound:play()
 end

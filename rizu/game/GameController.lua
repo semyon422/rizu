@@ -254,7 +254,7 @@ function GameController:load()
 	self.network:setProxy(self.configModel.configs.network.socks5)
 
 	GameAi.load(self)
-	self.app:load()
+	self.app:load(self.notifications)
 
 	self.user_interface_manager:load()
 

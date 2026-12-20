@@ -3,6 +3,7 @@ local class = require("class")
 local DiscordModel = require("rizu.app.DiscordModel")
 local WindowModel = require("rizu.app.WindowModel")
 local ScreenshotModel = require("rizu.app.ScreenshotModel")
+local Playback = require("rizu.engine.audio.Playback")
 local AudioModel = require("rizu.app.AudioModel")
 
 ---@class rizu.App
@@ -20,7 +21,9 @@ function App:new(persistence)
 	self.persistence = persistence
 end
 
-function App:load()
+---@param notifications rizu.notifications.Notifications
+function App:load(notifications)
+	self.notifications = notifications
 	self.discordModel:load()
 
 	local Settings = require("rizu.config.Settings")
@@ -37,10 +40,14 @@ function App:load()
 		settings:getNumber(keys.device_buffer)
 	)
 	self.audioModel:load(device, device_id, backend)
+	---@type integer
+	local active_device = require("bass").BASS_GetDevice()
+	if active_device > 0 then Playback.start(active_device) end
 	self.windowModel:load()
 end
 
 function App:unload()
+	Playback.stop()
 	self.discordModel:unload()
 end
 
@@ -53,6 +60,7 @@ function App:updateMute()
 	if mute == (self.saved_volume ~= nil) then
 		return
 	end
+	Playback.send({op = "mute", muted = mute})
 	if mute then
 		self.saved_volume = bass.BASS_GetConfig(option)
 		bass.BASS_SetConfig(option, 0)
@@ -63,6 +71,15 @@ function App:updateMute()
 end
 
 function App:update()
+	Playback.poll()
+	if Playback.error then
+		self.audioModel.sdl_status = nil
+		self.notifications:post({
+			kind = "error", type = "audio_worker_failed", title = "Audio worker stopped",
+			text = Playback.error .. ". New playback will use direct BASS output.",
+		})
+		Playback.error = nil
+	end
 	self:updateMute()
 	self.discordModel:update()
 	self.windowModel:update()
