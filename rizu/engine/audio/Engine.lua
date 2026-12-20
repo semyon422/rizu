@@ -50,17 +50,22 @@ end
 ---@param auto_key_sound boolean?
 ---@param checkpoint (fun())?
 function Engine:load(chart, resources, auto_key_sound, checkpoint)
-	self.resources = resources or {}
+	local chart_audio = ChartAudio()
+	chart_audio:load(chart, auto_key_sound, checkpoint)
+	if checkpoint then checkpoint() end
+	self:loadPrepared(chart_audio, resources or {}, checkpoint)
+end
+
+---@param chart_audio rizu.ChartAudio
+---@param resources {[string]: string}
+---@param checkpoint (fun())?
+function Engine:loadPrepared(chart_audio, resources, checkpoint)
+	self.chart_audio = chart_audio
+	self.resources = resources
 
 	local use_tempo_secondary = self.mode.secondary == "bass_fx_tempo"
 	self.foregroundSource = self.provider:createMixerSource(use_tempo_secondary, "float32")
 	self.foregroundSource:setVolume(self.keysounds_volume)
-
-	local chart_audio = ChartAudio()
-	self.chart_audio = chart_audio
-
-	chart_audio:load(chart, auto_key_sound, checkpoint)
-	if checkpoint then checkpoint() end
 
 	-- The mixer owns each decoder before a yield, so unload can release partial loads.
 	self.mixer = SoftwareMixer({}, {}, "float32")

@@ -14,6 +14,17 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 ---@operator call: rizu.audio.sdl.Output
 local Output = IOutput + {}
 
+---@param sample_rate integer
+---@param device rizu.audio.sdl.DeviceStatus
+---@param buffer_ms number
+---@return number period_seconds
+---@return integer target_frames
+function Output.getQueueTiming(sample_rate, device, buffer_ms)
+	local period = device.sample_frames / device.sample_rate
+	local target = math.floor((buffer_ms / 1000 - period) * sample_rate + 0.5)
+	return period, math.max(math.ceil(period * sample_rate), target)
+end
+
 ---@param sources rizu.audio.ISource[]
 ---@param config rizu.audio.OutputConfigData
 function Output:new(sources, config)
@@ -37,9 +48,7 @@ function Output:new(sources, config)
 		end
 	end
 
-	local total_frames = math.floor(config.buffer / 1000 * self.sample_rate + 0.5)
-	local requested_frames = total_frames - self.stream.device.sample_frames
-	self.target_frames = math.max(requested_frames, self.stream.device.sample_frames)
+	self.period, self.target_frames = Output.getQueueTiming(self.sample_rate, self.stream.device, config.buffer)
 	self.target_bytes = self.target_frames * self.frame_size
 	self.buffer = ffi.new("uint8_t[?]", self.target_bytes)
 	self.playing = false
@@ -64,7 +73,7 @@ function Output:updateRuntimeStatus(queued_bytes)
 	OutputConfig.setRuntimeStatus({
 		queued_ms = queued_bytes / self.frame_size / self.sample_rate * 1000,
 		target_queue_ms = self.target_frames / self.sample_rate * 1000,
-		period_ms = self.stream.device.sample_frames / self.sample_rate * 1000,
+		period_ms = self.period * 1000,
 		underruns = self.underruns,
 	})
 end
@@ -119,7 +128,7 @@ function Output:update()
 	if need_bytes > 0 then
 		---@type integer
 		local decoded = bass.BASS_ChannelGetData(self.mixer_channel, self.buffer, need_bytes)
-		bass_assert(decoded ~= 0xFFFFFFFF)
+		bass_assert(decoded >= 0 and decoded ~= 0xFFFFFFFF)
 		if decoded > 0 then
 			Native.put(self.stream, self.buffer, decoded)
 			queued = queued + decoded
@@ -133,8 +142,7 @@ end
 ---@return number audible_position
 function Output:getPosition(decoded_position)
 	local queued_frames = Native.getQueued(self.stream) / self.frame_size
-	local device_frames = self.stream.device.sample_frames
-	return decoded_position - (queued_frames + device_frames) / self.sample_rate
+	return decoded_position - queued_frames / self.sample_rate - self.period
 end
 
 return Output
