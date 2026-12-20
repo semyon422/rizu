@@ -21,6 +21,12 @@ function test.resolves_latency_presets(t)
 	}
 	t:eq(AudioModel.resolveDeviceId("bass_default", devices), nil)
 	t:eq(AudioModel.resolveDeviceId("sdl3_pipewire", devices), nil)
+	t:eq(AudioModel.resolveDeviceId("sdl3_default", devices), nil)
+	for _, backend in ipairs({"sdl3_wasapi", "wasapi_exclusive"}) do
+		local id, warning = AudioModel.resolveDeviceId(backend, devices)
+		t:eq(id, nil)
+		t:eq(warning ~= nil, jit.os ~= "Windows")
+	end
 	local pipewire_id, pipewire_warning = AudioModel.resolveDeviceId("pipewire_low_latency", devices)
 	t:eq(pipewire_id, 4)
 	t:eq(pipewire_warning, nil)

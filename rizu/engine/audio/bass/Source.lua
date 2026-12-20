@@ -6,8 +6,6 @@ local bass_assert = require("bass.assert")
 local bass_flags = require("bass.flags")
 local bass_fft = require("bass.fft")
 
-ffi.cdef("DWORD BASS_Mixer_ChannelGetData(DWORD handle, void *buffer, DWORD length);")
-
 local fft_flags = {
 	[256] = bass_fft.BASS_DATA_FFT256,
 	[512] = bass_fft.BASS_DATA_FFT512,

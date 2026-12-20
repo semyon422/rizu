@@ -1,4 +1,4 @@
-local ffi = require("ffi")
+local C = require("sdl3.audio")
 local Playback = require("rizu.engine.audio.Playback")
 local OutputConfig = require("rizu.engine.audio.OutputConfig")
 local AudioPreview = require("rizu.preview.AudioPreview")
@@ -9,25 +9,25 @@ local Settings = require("rizu.config.Settings")
 local FakeFilesystem = require("fs.FakeFilesystem")
 local ChartFactory = require("chart.format.notechart.ChartFactory")
 local Wave = require("audio.Wave")
-require("rizu.engine.audio.sdl.Native")
+local SdlNative = require("rizu.engine.audio.sdl.Native")
 
 local test = {}
 
 ---@param t testing.T
 function test.playback_without_game_updates(t)
-	local C = ffi.C
-	ffi.cdef [[
-		void SDL_QuitSubSystem(SDL_InitFlags flags);
-		bool SDL_ResetHint(const char *name);
-	]]
-	local audio = 0x10
+	local audio = C.SDL_INIT_AUDIO
 	local init = C.SDL_WasInit(audio) == 0
 	if init then
 		C.SDL_SetHint("SDL_AUDIO_DRIVER", "dummy")
-		assert(C.SDL_InitSubSystem(audio))
 	end
 	local previous = OutputConfig.get()
-	OutputConfig.set({backend = "sdl3_pipewire", period = 5, buffer = 20})
+	local model = require("rizu.app.AudioModel")()
+	model:load({period = 5, buffer = 20}, nil, "sdl3_default")
+	t:assert(model.worker_only, model.startup_warning)
+	if init then
+		t:eq(model:getStatus().device_driver, "dummy")
+		t:eq(SdlNative.init(128, "wasapi"), nil)
+	end
 	Playback.start(0)
 
 	---@param predicate fun(state: rizu.engine.audio.PlaybackWorker.Snapshot): boolean
@@ -47,6 +47,7 @@ function test.playback_without_game_updates(t)
 	local path = "test-worker-" .. tostring(love.timer.getTime()) .. ".audio_preview"
 	local ok, err = pcall(function()
 		waitFor(function() return true end)
+		t:eq(model:getStatus().transport, "SDL3")
 		local wave = Wave()
 		wave:initBuffer(2, 44100 * 2)
 		local data = wave:encode()

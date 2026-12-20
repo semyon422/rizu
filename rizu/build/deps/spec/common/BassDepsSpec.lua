@@ -3,13 +3,14 @@ local Manifest = require("rizu.build.deps.Manifest")
 ---@class rizu.build.deps.spec.common.BassDepsSpec
 local BassDepsSpec = {}
 
----@alias rizu.build.deps.BassDependency "bass"|"bassmix"|"bass_fx"
+---@alias rizu.build.deps.BassDependency "bass"|"bassmix"|"bass_fx"|"basswasapi"
 
 ---@type rizu.build.deps.BassDependency[]
-local BASS_DEPS = {"bass", "bassmix", "bass_fx"}
+local BASS_DEPS = {"bass", "bassmix", "bass_fx", "basswasapi"}
 ---@type {[rizu.build.deps.BassDependency]: {[rizu.build.Target]: string}}
 local OUTPUT_NAME = {
 	bass = {linux = "libbass.so", windows = "bass.dll", macos = "libbass.dylib"},
+	basswasapi = {windows = "basswasapi.dll"},
 	bassmix = {linux = "libbassmix.so", windows = "bassmix.dll", macos = "libbassmix.dylib"},
 	bass_fx = {linux = "libbass_fx.so", windows = "bass_fx.dll", macos = "libbass_fx.dylib"},
 }

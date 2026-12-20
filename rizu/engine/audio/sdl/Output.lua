@@ -10,7 +10,7 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 local Output = Master + {}
 
 ---@param sample_rate integer
----@param device rizu.audio.sdl.DeviceStatus
+---@param device rizu.audio.OutputDevice
 ---@param buffer_ms number
 ---@return number period_seconds
 ---@return integer target_frames
@@ -45,6 +45,7 @@ function Output:updateRuntimeStatus(queued_bytes)
 		target_queue_ms = self.target_frames / self.sample_rate * 1000,
 		period_ms = self.period * 1000,
 		underruns = self.underruns,
+		device = self.stream.device,
 	})
 end
 

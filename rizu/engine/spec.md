@@ -30,14 +30,19 @@ The engine module provides the low-level runtime systems for rhythm processing, 
 - The worker plays short UI effects on a separate mixer. The editor metronome and direct UI fallback use `rizu.audio.bass.Sample`.
 
 ### ADR: Central Audio Engine Coordination
-- `App` starts and joins one `PlaybackWorker`. Gameplay uses `ThreadedEngine`, song select uses `ThreadedPlayer`, and UI sounds have their own mixer. The worker feeds one master mixer with independent music, keysound, preview and UI sources. BASS plays the master on the selected device or decodes its output for SDL.
+- `App` starts and joins one `PlaybackWorker`. Gameplay uses `ThreadedEngine`, song select uses `ThreadedPlayer`, and UI sounds have their own mixer. The worker feeds one master mixer with independent music, keysound, preview and UI sources. BASS plays the master on the selected device or decodes its output for SDL3 or BASSWASAPI.
 - `Playback` sends commands and consumes the latest clock snapshot. Gameplay rejects stale chart generations and seek serials, then interpolates the audible position by elapsed monotonic time and rate. Charts without music use the game clock.
 - `rizu.audio.Engine` coordinates background playback and foreground hitsounds in the worker. The editor and offline tools still use it locally. Disabled audio and direct playback fallback work without a worker.
 - `rizu.audio.SoftwareMixer` is used when multiple streams need software-level combination, such as waveform rendering or preview workflows.
 
+### ADR: Exclusive WASAPI
+- The Windows worker loads Aqua’s `bass.wasapi` binding on demand, selects the default playback endpoint and checks stereo support at 44.1 kHz, 48 kHz and the device mix rate. BASSmix resamples the sources at the master.
+- [BASSWASAPI](https://www.un4seen.com/doc/basswasapi/BASS_WASAPI_Init.html) pulls the float master through `WASAPIPROC_BASS`. Two event buffers split the selected latency target subject to the endpoint minimum. The clock subtracts buffered frames reported by `BASS_WASAPI_GetData`, scaled by gameplay rate.
+- Reset the buffers on seek. Mute the decode mixer with `BASS_ATTRIB_VOLDSP` and leave the device volume alone. Release WASAPI before freeing its mixer.
+
 ### ADR: SDL3 Native Output
-- LÖVE 12 already loads SDL3, so LuaJIT FFI accesses SDL symbols through `ffi.C` without packaging another library.
-- The `sdl3_pipewire` backend initializes SDL's native `pipewire` audio driver and opens a float32 stereo `SDL_AudioStream`. Lua pushes bounded PCM blocks; no Lua callback runs on SDL's audio thread.
+- LÖVE 12 ships SDL3. Aqua’s `sdl3.audio` binding resolves Windows symbols through `ffi.load("SDL3")` and uses `ffi.C` on other platforms.
+- The `sdl3_default` backend lets SDL choose its driver. The `sdl3_pipewire` and `sdl3_wasapi` backends request the matching native driver and check the active driver. All three open a float32 stereo `SDL_AudioStream`. Lua pushes bounded PCM blocks; no Lua callback runs on SDL's audio thread.
 - Gameplay background audio and foreground keysounds remain separate BASS decode sources, then feed one non-stop BASS decode mixer. Only that master stream is submitted to SDL.
 - The selected buffer preset is the target combined SDL queue plus one device period. SDL device sample frames come from the period preset; at least one period is kept queued. Runtime timing subtracts queued stream frames and one device period from the decoded source position.
 - The worker waits for commands or half a device period between refills. Empty queue observations count as underruns. Gameplay pause detaches its sources while preview and UI channels remain independent.

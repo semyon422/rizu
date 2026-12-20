@@ -24,8 +24,8 @@ The program around the game: which user interface runs, the audio device, screen
 ---@field device_name string
 ---@field device_driver string "" when the system does not say.
 ---@field warning string? Why the chosen device could not be used.
----@field transport string? "SDL3" when the game plays through SDL instead of BASS.
----@field queued_ms number? SDL3 only.
+---@field transport string? "BASS", "SDL3" or "BASSWASAPI".
+---@field queued_ms number? SDL3 or BASSWASAPI.
 ---@field underruns integer? SDL3 only.
 
 ---@class rizu.api.App

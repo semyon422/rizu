@@ -208,27 +208,33 @@ local function handle(command)
 end
 
 local function run()
-	local sdl = config.backend == "sdl3_pipewire"
-	if not sdl and device then
-		ffi.cdef("BOOL BASS_SetDevice(DWORD device);")
-		local setDevice = bass.BASS_SetDevice --[[@as fun(id: integer): integer]]
-		if setDevice(device) == 0 then return "Could not select the BASS output device" end
+	local sdl = OutputConfig.isSdl(config.backend)
+	if device then
+		if bass.BASS_SetDevice(device) == 0 and not (device == 0 and bass.initNoSound()) then
+			return "Could not select the BASS output device"
+		end
 	elseif not bass.initNoSound() then
 		return "Could not initialize the audio worker's BASS device"
 	end
 	OutputConfig.set(config)
-	-- Both backends mix all live channels into one app-owned output.
+	-- All backends mix all live channels into one app-owned output.
 	engine.provider = Provider(true)
 	engine.provider.createOutput = IProvider.createOutput
 	ui = MixerSource(false, "float32", true)
-	output = sdl and Output({ui}, config) or Master({ui})
+	if config.backend == "wasapi_exclusive" then
+		output = require("rizu.engine.audio.wasapi.Output")({ui}, config)
+	elseif sdl then
+		output = Output({ui}, config)
+	else
+		output = Master({ui})
+	end
 	output:play()
 	publish()
 	while true do
 		local status = OutputConfig.getRuntimeStatus()
 		---@type rizu.engine.audio.PlaybackWorker.Command?
 		local command
-		if sdl or playing or preview_id ~= 0 or #ui.active_sounds > 0 then
+		if status or playing or preview_id ~= 0 or #ui.active_sounds > 0 then
 			command = commands:demand(status and math.max(0.001, status.period_ms / 2000) or 0.005)
 		else
 			command = commands:demand()
@@ -247,8 +253,8 @@ end
 
 local ok, err = pcall(run)
 local released, release_error = pcall(function()
-	preview:release()
 	if output then output:release() end
+	preview:release()
 	engine:unload()
 	if ui then ui:release() end
 end)

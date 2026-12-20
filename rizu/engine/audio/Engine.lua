@@ -39,7 +39,7 @@ end
 function Engine:setEnabled(enabled)
 	if enabled then
 		local BassProvider = require("rizu.engine.audio.bass.Provider")
-		self.provider = BassProvider(OutputConfig.get().backend == "sdl3_pipewire")
+		self.provider = BassProvider(OutputConfig.isSdl(OutputConfig.get().backend))
 	else
 		self.provider = FakeProvider()
 	end

@@ -42,7 +42,10 @@ function App:load(notifications)
 	self.audioModel:load(device, device_id, backend)
 	---@type integer
 	local active_device = require("bass").BASS_GetDevice()
-	if active_device > 0 then Playback.start(active_device) end
+	if active_device > 0 or self.audioModel.worker_only then Playback.start(active_device) end
+	if self.audioModel.startup_warning then
+		notifications:post({kind = "error", type = "audio_fallback", title = "Audio output changed", text = self.audioModel.startup_warning})
+	end
 	self.windowModel:load()
 end
 
@@ -73,12 +76,25 @@ end
 function App:update()
 	Playback.poll()
 	if Playback.error then
-		self.audioModel.sdl_status = nil
-		self.notifications:post({
-			kind = "error", type = "audio_worker_failed", title = "Audio worker stopped",
-			text = Playback.error .. ". New playback will use direct BASS output.",
-		})
+		local message = Playback.error
 		Playback.error = nil
+		if self.audioModel.worker_only then
+			local model = self.audioModel
+			model:load(model.device, nil, "bass_default")
+			---@type integer
+			local device = require("bass").BASS_GetDevice()
+			model.startup_warning = message .. ". " .. (model.startup_warning or "Using BASS default.")
+			if device > 0 then
+				Playback.start(device)
+				if self.saved_volume then Playback.send({op = "mute", muted = true}) end
+			end
+			self.notifications:post({kind = "error", type = "audio_fallback", title = "Audio output changed", text = model.startup_warning})
+		else
+			self.notifications:post({
+				kind = "error", type = "audio_worker_failed", title = "Audio worker stopped",
+				text = message .. ". New playback will use direct BASS output.",
+			})
+		end
 	end
 	self:updateMute()
 	self.discordModel:update()

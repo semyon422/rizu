@@ -59,8 +59,9 @@ Ramp gain changes without softening hit attacks.
 
 ### 5. Device backends
 
-- [ ] Support SDL3 default, PipeWire and shared WASAPI. Add opt-in exclusive WASAPI via a separate native backend. [SDL's WASAPI implementation](https://github.com/libsdl-org/SDL/blob/main/src/audio/wasapi/SDL_wasapi.c) uses shared mode.
-- [ ] Handle unplug, unsupported formats, exclusive access failure and no device. Show actual format, period, queue depth, underruns, active voices and mixing CPU time.
+- [x] Support SDL3 default, PipeWire and shared WASAPI. Use [BASSWASAPI](https://www.un4seen.com/doc/basswasapi/BASS_WASAPI_Init.html) for opt-in event-driven exclusive output. [SDL's WASAPI implementation](https://github.com/libsdl-org/SDL/blob/main/src/audio/wasapi/SDL_wasapi.c) uses shared mode.
+- [x] Warn and fall back to BASS Default on startup failure, unsupported stereo formats or rejected exclusive access. Use the no-sound device if no output starts.
+- [ ] Verify exclusive playback on physical Windows devices and recover live streams after unplug. Show actual format, period, queue depth, underruns, active voices and mixing CPU time.
 
 ### 6. Cutover
 
