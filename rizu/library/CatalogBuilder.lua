@@ -585,8 +585,8 @@ function CatalogBuilder:exportCompact(entries, generated_at)
 				entry.background_path, hash, index,
 			}
 			-- 35 columns; the explicit range because some values are nil.
-			insert_chart:reset():bind(table.unpack(values, 1, 35)):step()
-			summarize(table.unpack(values, 1, 35))
+			insert_chart:reset():bind(unpack(values, 1, 35)):step()
+			summarize(unpack(values, 1, 35))
 		end
 	end
 	insert_location:close()
