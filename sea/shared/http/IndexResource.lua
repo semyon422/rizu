@@ -19,6 +19,7 @@ end
 ---@param res web.IResponse
 ---@param ctx sea.RequestContext
 function IndexResource:getIndex(req, res, ctx)
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/shared/http/index.etlua", ctx, true)
 end
 

@@ -7,6 +7,7 @@ local stage_titles = {
 	scanning = "Scanning charts",
 	hashing = "Hashing charts",
 	difficulty = "Computing difficulty",
+	patterns = "Computing patterns",
 	scores = "Updating scores",
 	hits = "Preparing scores for rescoring",
 }
@@ -178,7 +179,7 @@ function GameNotifications.connectApi(notifications, api)
 	end
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function GameNotifications.connect(game)
 	local notifications = game.notifications
 	GameNotifications.connectLibrary(notifications, game.library)

@@ -9,7 +9,7 @@ local Settings = require("rizu.config.Settings")
 local PauseModel = class()
 
 ---@param settings rizu.config.Config
----@param rhythm_engine rizu.RhythmEngine
+---@param rhythm_engine rizu.RhythmEngine?
 function PauseModel:new(settings, rhythm_engine)
 	self.settings = settings
 	self.rhythm_engine = rhythm_engine

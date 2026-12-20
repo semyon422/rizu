@@ -52,7 +52,7 @@ local UserInterface = RizuUserInterface + {}
 UserInterface.name = "my_ui"
 UserInterface.display_name = "My UI"
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param mount_path string
 function UserInterface:new(game, mount_path)
 	RizuUserInterface.new(self, game, mount_path, IScreenManager())

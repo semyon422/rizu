@@ -65,16 +65,17 @@ How the next play will go: the music speed, the mods, the mutators, how hits are
 
 ---Where a play starts and what it plays. `replay` is only for gamemodes without scoring, see hasLocalReplays().
 ---@class rizu.api.Play.StartOptions
+---@field path string? Open a standalone .osu or .ksh file without saving a score.
 ---@field autoplay boolean? The game plays the chart by itself.
----@field replay boolean? Watch the kept replay of the selected chart instead of playing it.
+---@field replay boolean? Watch the selected chart’s local replay. With path, use the last standalone result.
 
 ---@class rizu.api.Play : rizu.api.Events
 ---@operator call: rizu.api.Play
 ---@field on fun(self: rizu.api.Play, event: rizu.api.Play.Event, f: function): fun()
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 local Play = Events + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Play:new(game)
 	Events.new(self)
 	self.game = game
@@ -493,15 +494,28 @@ function Play:start(options, f)
 	interactor.replaying = false
 	interactor.autoplay = options.autoplay or false
 	if options.replay then
-		local chartview = game.chartSelector.chartview
-		if not chartview or not self:hasLocalReplays() then
+		local chart = game.chartSelector.chartview
+		local result = interactor.result
+		local hash, index, mode ---@type string?, integer?, string?
+		if options.path and result then
+			hash, index, mode = result.hash, result.index, result.mode
+		elseif not options.path and chart then
+			hash, index, mode = chart.hash, chart.index, chart.chartmeta_mode
+		end
+		if not hash or not index or not mode or not interactor.replay_stores[mode] then
 			return failed("The selected chart has no local replay.")
 		end
-		local ok, err = interactor:loadLocalReplay(chartview.hash, chartview.index, chartview.chartmeta_mode)
+		local ok, err = interactor:loadLocalReplay(hash, index, mode)
 		if not ok then return failed(err) end
 	end
 	thread.coro(function()
-		local ok, loaded = pcall(game.gameInteractor.loadGameplaySelectedChartAsync, game.gameInteractor)
+		---@type boolean, boolean|string
+		local ok, loaded
+		if options.path then
+			ok, loaded = pcall(interactor.loadFileAsync, interactor, options.path)
+		else
+			ok, loaded = pcall(game.gameInteractor.loadGameplaySelectedChartAsync, game.gameInteractor)
+		end
 		if ok and loaded then
 			return f(true)
 		end

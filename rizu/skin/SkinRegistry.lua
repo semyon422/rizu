@@ -15,6 +15,7 @@ local Settings = require("rizu.config.Settings")
 ---@field name string
 ---@field author string?
 ---@field version string?
+---@field config_path string? Built-in config relative to the skin root.
 ---@field format rizu.skin.SkinFormat
 ---@field gamemode string? builtin and lua skins. An osu! skin renders every osu!-based gamemode.
 ---@field input_modes string[]? lua skins. nil means any.
@@ -31,15 +32,16 @@ local Settings = require("rizu.config.Settings")
 ---@field listeners {[fun()]: true}
 local SkinRegistry = class()
 
-local OSU_GAMEMODES = {mania = true, osu = true, taiko = true, catch = true}
+local Gamemodes = require("rizu.gameplay.Gamemodes")
 
 ---Which settings key stores the skin for a gamemode.
 ---@param gamemode string
 ---@param input_mode string
 ---@return string
 local function settingKey(gamemode, input_mode)
-	if gamemode == "mania" then return "mania/" .. input_mode end
-	return ({osu = "osu/1osu", taiko = "osu/1taiko", catch = "osu/1fruits"})[gamemode] or gamemode
+	local mode = Gamemodes[gamemode]
+	if mode and mode.osu_skin_per_input then return gamemode .. "/" .. input_mode end
+	return mode and mode.osu_skin_key or gamemode
 end
 
 ---@param path string?
@@ -53,7 +55,10 @@ end
 ---@param input_mode string
 ---@return boolean
 local function supports(skin, gamemode, input_mode)
-	if skin.format == "osu" then return OSU_GAMEMODES[gamemode] == true end
+	if skin.format == "osu" then
+		local mode = Gamemodes[gamemode]
+		return not not (mode and (mode.osu_skin_key or mode.osu_skin_per_input))
+	end
 	if skin.gamemode ~= gamemode then return false end
 	if not skin.input_modes then return true end
 	for _, supported in ipairs(skin.input_modes) do
@@ -184,10 +189,10 @@ function SkinRegistry:scan(directory, read, skins)
 end
 
 function SkinRegistry:load()
-	local builtin = {
-		{path = "builtin/mania", name = "Rizu Default", author = "Rizu", format = "builtin", gamemode = "mania"},
-		{path = "builtin/sdvx", name = "Rizu SDVX", author = "Rizu", format = "builtin", gamemode = "sdvx"},
-	}
+	local builtin = {} ---@type rizu.skin.Skin[]
+	for _, mode in pairs(Gamemodes) do
+		if mode.builtin_skin then table.insert(builtin, mode.builtin_skin) end
+	end
 	local lua_skins, osu_skins = {}, {}
 	self:scan(self.skins_rizu_path, self.readLuaSkin, lua_skins)
 	self:scan(self.skins_osu_path, self.readOsuSkin, osu_skins)
@@ -232,7 +237,8 @@ end
 function SkinRegistry:resolve(gamemode, input_mode)
 	local paths = self.paths
 	-- One choice for the whole osu! family unless a gamemode has its own.
-	local family = gamemode ~= "mania" and (paths["osu/1osu"] or paths.osu) or nil
+	local mode = Gamemodes[gamemode]
+	local family = mode and mode.osu_skin_key and (paths["osu/1osu"] or paths.osu) or nil
 	for _, path in ipairs({paths[settingKey(gamemode, input_mode)] or false, family or false}) do
 		local skin = path and self:getSkin(path)
 		if skin and supports(skin, gamemode, input_mode) then return skin end
@@ -251,18 +257,18 @@ function SkinRegistry:select(gamemode, input_mode, skin)
 	self.settings:setStringMap(Settings.keys.gameplay.skins, paths)
 end
 
----@param skin rizu.skin.Skin?
+---@param skin rizu.skin.Skin
 ---@return string
 function SkinRegistry:getConfigPath(skin)
-	if not skin or skin.format == "builtin" then
-		return path_util.join(self.skins_rizu_path, "base/rizu_mania.skin-config.json")
+	if skin.config_path then
+		return path_util.join(self.skins_rizu_path, skin.config_path)
 	end
 	return path_util.join(skin.path, "skin-config.json")
 end
 
 ---Builds the renderer for a skin. The config is returned only for the gamemode that has skin settings.
 ---@param skin rizu.skin.Skin?
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param gamemode string
 ---@param input_mode string
 ---@param screen rizu.skin.Screen
@@ -270,23 +276,15 @@ end
 ---@return rizu.skin.SkinConfig? config
 ---@return string? config_path
 function SkinRegistry:createRenderer(skin, game, gamemode, input_mode, screen)
-	if gamemode ~= "mania" and not (skin and skin.format == "lua") then
-		local renderer
-		if gamemode == "osu" then
-			renderer = require("rizu.skin.osu.OsuAimRenderer")(game, skin)
-		elseif gamemode == "taiko" then
-			renderer = require("rizu.skin.osu.OsuTaikoRenderer")(game, skin)
-		elseif gamemode == "catch" then
-			renderer = require("rizu.skin.osu.OsuFruitsRenderer")(game, skin)
-		else
-			assert(gamemode == "sdvx", "no renderer for gamemode " .. tostring(gamemode))
-			renderer = require("rizu.skin.base.SdvxRenderer")(game)
-		end
-		return renderer
+	local mode = assert(Gamemodes[gamemode], "No gamemode installed for " .. gamemode .. ".")
+	if not mode.createRenderer and not (skin and skin.format == "lua") then
+		---@type fun(game: rizu.game.GameController, skin: rizu.skin.Skin?): rizu.gameplay.views.PlayfieldRenderer
+		local Renderer = require(assert(mode.renderer))
+		return Renderer(game, skin)
 	end
 
 	local config = SkinConfig()
-	local config_path = self:getConfigPath(skin)
+	local config_path = self:getConfigPath(assert(skin or mode.builtin_skin))
 	if self.fs:getInfo(config_path) then
 		local loaded, load_error = config:load(self.fs, config_path)
 		if not loaded then
@@ -294,13 +292,11 @@ function SkinRegistry:createRenderer(skin, game, gamemode, input_mode, screen)
 		end
 	end
 
-	local renderer
+	local renderer ---@type rizu.gameplay.views.PlayfieldRenderer
 	if skin and skin.format == "lua" then
 		renderer = skin.load(game.api, skin.path, input_mode, config, screen)
-	elseif skin and skin.format == "osu" then
-		renderer = require("rizu.skin.osu.OsuManiaRenderer")(game, skin, input_mode, config, config_path)
 	else
-		renderer = require("rizu.skin.base.ManiaPlayfieldRenderer")(game, input_mode, screen, config, config_path)
+		renderer = mode:createRenderer(game, skin, input_mode, screen, config, config_path)
 	end
 	return renderer, config, config_path
 end

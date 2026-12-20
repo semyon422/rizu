@@ -8,7 +8,7 @@ local test = {}
 
 ---@param chart chart.Chart
 ---@param sample_id string
----@return notechart.Note?
+---@return chart.Note?
 local function find_sound_note(chart, sample_id)
 	for _, note in chart.notes:iter() do
 		local sounds = note.data.sounds
@@ -231,6 +231,7 @@ function test.positive_note_duration_creates_hold(t)
 	t:eq(hold.endNote.type, "hold")
 	t:eq(hold.endNote.weight, -1)
 	t:eq(hold.startNote.column, "key4")
+	t:eq(#charts[1].chart.notes:getColumnLinkedNotes().key4, 1)
 	t:eq(assert(hold.startNote.data.sounds)[1][1], "42")
 	t:eq(hold.endNote.data.sounds, nil)
 	t:aeq(hold.startNote:getTime(), 0.8, 0.0001)
@@ -257,6 +258,10 @@ function test.multi_spin_scratch_segments_are_chained_holds(t)
 			holds[#holds + 1] = note
 		end
 	end
+	local scratch = charts[1].chart.notes:getColumnLinkedNotes().scratch1
+	t:eq(#scratch, 3)
+	t:eq(scratch[3].startNote.type, "tap")
+	t:aeq(scratch[3].startNote:getTime(), 1.6, 0.0001)
 	t:eq(#holds, 2)
 	t:eq(holds[1].startNote.column, "scratch1")
 	t:eq(holds[2].startNote.column, "scratch1")
@@ -268,31 +273,32 @@ function test.multi_spin_scratch_segments_are_chained_holds(t)
 end
 
 ---@param t testing.T
-function test.mid_hold_scratch_keysound_is_release_sound(t)
+function test.scratch_tail_tap_plays_backspin_sound(t)
 	local charts = assert(ChartFactory:getCharts("01234/01234.1", Fixtures.chart1({
-		SPN = {
+		DPN = {
 			{tick = 0, type = 4, lane = 0, value = 150},
 			{tick = 0, type = 12, lane = 0, value = 0},
 			{tick = 1500, type = 12, lane = 0, value = 0},
-			{tick = 300, type = 2, lane = 7, value = 42},
-			{tick = 600, type = 0, lane = 7, value = 300},
-			{tick = 750, type = 2, lane = 7, value = 43},
-			{tick = 1200, type = 0, lane = 7, value = 0},
+			{tick = 300, type = 3, lane = 7, value = 42},
+			{tick = 600, type = 1, lane = 7, value = 300},
+			{tick = 750, type = 3, lane = 7, value = 43},
+			{tick = 900, type = 0, lane = 7, value = 0},
+			{tick = 1200, type = 1, lane = 7, value = 0},
 		},
 	}), nil, {song_id = 1234}))
 
-	local hold, tap
-	for _, note in ipairs(charts[1].chart.notes:getLinkedNotes()) do
-		if note:isLong() then
-			hold = note
-		elseif note.startNote.type == "tap" then
-			tap = note
-		end
-	end
-	assert(hold and hold.endNote and tap)
+	local columns = charts[1].chart.notes:getColumnLinkedNotes()
+	t:eq(#columns.scratch1, 1)
+	local scratch = columns.scratch2
+	t:eq(#scratch, 3)
+	local hold, tap, next_tap = scratch[1], scratch[2].startNote, scratch[3].startNote
+	local tail = assert(hold.endNote)
 	t:tdeq(hold.startNote.data.sounds, {{"42", 1}})
-	t:tdeq(hold.endNote.data.sounds, {{"43", 1}})
-	t:tdeq(tap.startNote.data.sounds, {{"43", 1}})
+	t:eq(tail.data.sounds, nil)
+	t:eq(tap.type, "tap")
+	t:eq(tap:getTime(), tail:getTime())
+	t:tdeq(tap.data.sounds, {{"43", 1}})
+	t:tdeq(next_tap.data.sounds, {{"43", 1}})
 end
 
 ---@param t testing.T
@@ -315,6 +321,37 @@ function test.note_duration_is_not_a_keysound_id(t)
 	end
 	assert(hold)
 	t:eq(hold.startNote.data.sounds, nil)
+end
+
+---@param t testing.T
+function test.missing_intro_barlines(t)
+	local charts = assert(ChartFactory:getCharts("01234/01234.1", Fixtures.chart1({
+		SPN = {
+			{tick = 0, type = 4, lane = 1, value = 182},
+			{tick = 10549, type = 7, lane = 0, value = 1},
+			{tick = 21099, type = 12, lane = 0, value = 0},
+			{tick = 22417, type = 12, lane = 0, value = 0},
+		},
+	}), nil, {song_id = 1234}))
+
+	t:aeq(assert(find_sound_note(charts[1].chart, "1")):getTime(), 10.549, 0.001)
+end
+
+---@param t testing.T
+function test.tempo_divisor_changes(t)
+	local charts = assert(ChartFactory:getCharts("01234/01234.1", Fixtures.chart1({
+		SPN = {
+			{tick = 0, type = 4, lane = 100, value = 18500},
+			{tick = 0, type = 12, lane = 0, value = 0},
+			{tick = 1297, type = 4, lane = 10, value = 925},
+			{tick = 1297, type = 12, lane = 0, value = 0},
+			{tick = 3892, type = 12, lane = 0, value = 0},
+			{tick = 3892, type = 7, lane = 0, value = 1},
+		},
+	}), nil, {song_id = 1234}))
+
+	t:eq(charts[1].chartmeta.tempo, 185)
+	t:aeq(assert(find_sound_note(charts[1].chart, "1")):getTime(), 3.892, 0.001)
 end
 
 ---@param t testing.T

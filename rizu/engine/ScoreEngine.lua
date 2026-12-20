@@ -23,6 +23,7 @@ local TimingSystems = require("rizu.engine.scoring.TimingSystems")
 ---@field charts {info: rizu.ScoreSystem.ChartInfo, first_event: integer}[] The charts begun, so late systems load them in turn.
 ---@field judgesSource rizu.IJudgesSource?
 ---@field scoreSource rizu.IScoreSource?
+---@field time number? Last chart time advanced to.
 ---@field sequence {[string]: table}[]
 local ScoreEngine = class()
 
@@ -107,6 +108,7 @@ end
 
 ---@param info rizu.ScoreSystem.ChartInfo
 function ScoreEngine:beginChart(info)
+	self.time = nil
 	-- Note indexes start again in each chart, move them past the ones received so hold states stay apart.
 	self.index_offset = self.max_index + 1
 	table.insert(self.charts, {info = info, first_event = #self.events + 1})
@@ -235,6 +237,9 @@ function ScoreEngine:addScoreSystem(score_system)
 		end
 	end
 
+	if score_system.update and self.time then
+		score_system:update(self.time)
+	end
 	return score_system
 end
 
@@ -268,6 +273,16 @@ function ScoreEngine:getSlice()
 		slice[scoreSystem:getKey()] = scoreSystem:getSlice()
 	end
 	return slice
+end
+
+---@param time number Absolute chart time.
+function ScoreEngine:update(time)
+	self.time = time
+	for _, system in ipairs(self.scoreSystems) do
+		if system.update then
+			system:update(time)
+		end
+	end
 end
 
 ---@param event rizu.LogicNoteChange

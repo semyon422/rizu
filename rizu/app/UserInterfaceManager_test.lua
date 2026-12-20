@@ -46,9 +46,9 @@ function CrashingDefaultUserInterface:new()
 end
 
 ---@param selected string
----@return sphere.GameController
+---@return rizu.game.GameController
 local function createGame(selected)
-	---@type sphere.GameController
+	---@type rizu.game.GameController
 	local game = {
 		api = {removeListeners = function() end},
 		settings = {
@@ -64,7 +64,7 @@ local function createGame(selected)
 	return game
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param default_ui rizu.app.UserInterface
 ---@return rizu.app.UserInterfaceManager
 local function createManager(game, default_ui)

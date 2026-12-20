@@ -1,4 +1,4 @@
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 

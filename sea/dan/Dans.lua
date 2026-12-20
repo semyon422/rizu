@@ -190,4 +190,38 @@ function Dans:getUserDanClears(user)
 	return self.dan_clears_repo:getUserDanClears(user.id)
 end
 
+---@alias sea.dan.Dans.Peak {dan_id: integer, category: string, name: string, rate: number, level: number, time: integer}
+
+---@param user sea.User
+---@return sea.dan.Dans.Peak[]
+function Dans:getBestUserDanClears(user)
+	---@type {[string]: sea.dan.Dans.Peak}
+	local peaks = {}
+	for _, clear in ipairs(self:getUserDanClears(user)) do
+		local dan = dan_list[clear.dan_id]
+		local peak = peaks[dan.category]
+		if not peak or dan.level > peak.level then
+			peaks[dan.category] = {
+				dan_id = clear.dan_id,
+				category = dan.category,
+				name = dan.name,
+				level = dan.level,
+				rate = clear.rate,
+				time = clear.time,
+			}
+		end
+	end
+
+	---@type sea.dan.Dans.Peak[]
+	local result = {}
+	for _, peak in pairs(peaks) do
+		table.insert(result, peak)
+	end
+	table.sort(result, function(a, b)
+		if a.level == b.level then return a.category < b.category end
+		return a.level > b.level
+	end)
+	return result
+end
+
 return Dans

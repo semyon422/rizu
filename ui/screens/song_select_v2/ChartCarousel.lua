@@ -314,6 +314,7 @@ function ChartCarousel:update(dt)
 	self.outline_set_y, self.outline_child_y, self.outline_child_alpha = nil, nil, nil
 	scroll = self:getVisualScrollPosition()
 	self.draw_scroll = scroll
+	self.cached_only = math.abs(scroll - self.scroll_target) > self.height
 	layout:visit(scroll - GAP, scroll + self.height, self.visit_set, self.visit_child)
 end
 
@@ -321,14 +322,14 @@ end
 ---@param index integer
 ---@param content_y number
 function ChartCarousel:addSet(index, content_y)
-	local cv = self.charts:getSet(index)
+	local cv = self.charts:getSet(index, self.cached_only)
 	if not cv then return end
 
 	local y = content_y - self.draw_scroll + GAP / 2
 	local is_selected = index == self.charts:getSelectedSetIndex()
 	local is_hovered = self.hover_kind == "set" and self.hover_set == index
 	local diff_column = self.settings:getChoice(Settings.keys.select.diff_column)
-	local diff = cv[diff_column] ---@type number?
+	local diff = cv[diff_column] or cv.difficulty ---@type number?
 	local diff_color = self.diff_color
 	if diff then
 		Color.diffToColor(diff_column, diff, diff_color)
@@ -408,7 +409,7 @@ function ChartCarousel:addChild(group, j, content_y, fade)
 	local cv
 	local is_open = group.target == 1
 	if is_open then
-		cv = self.charts:getChart(j)
+		cv = self.charts:getChart(j, self.cached_only)
 		group.items[j] = cv
 	else
 		cv = group.items[j]

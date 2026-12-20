@@ -1,3 +1,4 @@
+local bit = require("bit")
 local ChartBuilder = require("chart.format.notechart.ChartBuilder")
 local Objects = require("chart.format.osu.Objects")
 local AimDecoder = require("chart.format.osu.AimDecoder")
@@ -6,11 +7,18 @@ local SliderTiming = require("chart.format.osu.SliderTiming")
 
 ---@class chart.osu.CatchObject
 ---@field order integer? Temporary stable sort key.
+---@field new_combo boolean?
 ---@field time number
 ---@field x number
 ---@field kind "fruit"|"droplet"|"tiny"|"banana"
 ---@field sounds {[1]: string, [2]: number}[]
 
+---@class chart.osu.CatchData
+---@field circle_size number
+---@field approach_rate number
+---@field hp_drain_rate number
+---@field peppy_stars integer
+---@field breaks {start: number, finish: number}[]
 local CatchDecoder = {}
 
 ---@param osu chart.osu.Osu
@@ -24,8 +32,13 @@ function CatchDecoder.decode(osu, chart, layer, visual)
 	AimDecoder.decode(osu, source, builder:createAbsoluteLayer(), builder:getVisual("main"))
 	local ok, err = AimDecoder.isSupported(source)
 	assert(ok, err)
-	chart.data.circle_size, chart.data.approach_rate = source.data.circle_size, source.data.approach_rate
-	local objects = {}
+	local data = source.data ---@type chart.osu.AimData
+	local catch = chart.data ---@type chart.osu.CatchData
+	catch.circle_size, catch.approach_rate = data.circle_size, data.approach_rate
+	catch.hp_drain_rate = data.hp_drain_rate
+	catch.peppy_stars = data.peppy_stars
+	catch.breaks = data.breaks
+	local objects = {} ---@type chart.osu.CatchObject[]
 	local seed = 1337
 	local order = 0
 	---@param time number
@@ -37,14 +50,16 @@ function CatchDecoder.decode(osu, chart, layer, visual)
 		order = order + 1
 		objects[#objects + 1] = {time = time, x = math.max(0, math.min(512, x)), kind = kind, sounds = sounds, order = order}
 	end
-	for _, object in ipairs(Objects.get(source, "osu")) do
+	local original = Objects.get(source, "osu") ---@type chart.osu.AimObject[]
+	for i, object in ipairs(original) do
+		local first = #objects + 1
 		if object.kind == "circle" then
 			add(object.time, object.x, "fruit", object.sounds)
 		elseif object.kind == "slider" then
 			local slider = assert(object.slider)
 			local path = SliderPath(slider.curve_type, slider.controls, slider.length)
-			local timing = SliderTiming(object.time, path.length, slider.spans, source.data.slider_multiplier,
-				source.data.slider_tick_rate, source.data.timing_points, source.data.format_version)
+			local timing = SliderTiming(object.time, path.length, slider.spans, data.slider_multiplier,
+				data.slider_tick_rate, data.timing_points, data.format_version)
 			add(object.time, object.x, "fruit", object.sounds)
 			local previous = object.time
 			for _, checkpoint in ipairs(timing.checkpoints) do
@@ -71,6 +86,7 @@ function CatchDecoder.decode(osu, chart, layer, visual)
 				add(object.time + j * step, seed / 2147483647 * 512, "banana", {})
 			end
 		end
+		if bit.band(osu.rawOsu.HitObjects[i].type, 4) ~= 0 then objects[first].new_combo = true end
 	end
 	table.sort(objects, function(a, b)
 		if a.time ~= b.time then return a.time < b.time end

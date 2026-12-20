@@ -12,15 +12,7 @@ NoLongNote.description = "Remove long notes"
 ---@param config table
 ---@param chart chart.Chart
 function NoLongNote:apply(config, chart)
-	for _, note in ipairs(chart.notes:getLinkedNotes()) do
-		if note:getType() == "hold" or note:getType() == "laser" then
-			if note.endNote then
-				note.endNote.type = "ignore"
-			end
-			note:unlink()
-			note:setType("tap")
-		end
-	end
+	chart.notes = chart.notes:toTaps({hold = true, laser = true})
 end
 
 return NoLongNote

@@ -12,6 +12,7 @@ The `rizu/` tree contains the modern implementation of the game client. It shoul
 
 - `engine/`: low-level engine, audio, timing, and rendering primitives. See `rizu/engine/spec.md`.
 - `gameplay/`: high-level single-attempt gameplay orchestration. See `rizu/gameplay/spec.md`.
+- `gamemodes/` contains the five built-in modes registered in [Gamemodes.lua](gameplay/Gamemodes.lua).
 - `library/`: local chart database and navigation model. See `rizu/library/spec.md`.
 - `select/`: song selection state and list synchronization. See `rizu/select/spec.md`.
 - `preview/`: preview generation and synchronized playback. See `rizu/preview/spec.md`.

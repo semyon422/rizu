@@ -1,3 +1,4 @@
+local FilePicker = require("rizu.files.FilePicker")
 local AudioFilePicker = require("rizu.mapperatorinator.AudioFilePicker")
 
 local audio_file_picker = AudioFilePicker()
@@ -7,6 +8,25 @@ local audio_file_picker = AudioFilePicker()
 ---@return rizu.command.Command[]
 return function(ui)
 	local commands = {
+		{
+			id = "ui.global.open_chart",
+			title = "Open Chart",
+			description = "Play an .osu or .ksh file from disk without importing it or saving a score",
+			callback = function()
+				local screen = ui.screen_manager.input_screen
+				if screen == ui.chart_loading or screen == ui.gameplay then return end
+				local title = ui.localization:get("command.open_chart")
+				FilePicker():open(title, {["osu!"] = "osu", ["K-Shoot MANIA"] = "ksh"}, function(path, err)
+					if err then
+						ui.api.notifications:post("error", "open_chart", title, err)
+					elseif path and ui.screen_manager.input_screen == screen then
+						ui.play_options = {path = path}
+						ui.skin_editor = false
+						ui:setScreen(ui.chart_loading, screen == ui.song_select)
+					end
+				end)
+			end,
+		},
 		{
 			id = "ui.global.mapperatorinator",
 			title = "Mapperatorinator: Generate Chart",

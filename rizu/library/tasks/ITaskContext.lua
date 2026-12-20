@@ -1,6 +1,6 @@
 local class = require("class")
 
----@alias rizu.library.TaskStage "idle"|"scanning"|"hashing"|"difficulty"|"scores"|"hits"
+---@alias rizu.library.TaskStage "idle"|"scanning"|"hashing"|"difficulty"|"patterns"|"scores"|"hits"
 
 ---@class rizu.library.TaskStatus
 ---@field stage rizu.library.TaskStage
@@ -69,11 +69,8 @@ function ITaskContext:addError(err)
 	error("not implemented")
 end
 
-function ITaskContext:dbBegin()
-	error("not implemented")
-end
-
-function ITaskContext:dbCommit()
+---@param write fun()
+function ITaskContext:dbTransaction(write)
 	error("not implemented")
 end
 

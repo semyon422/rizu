@@ -10,6 +10,8 @@ local LayerRow = require("ui.screens.main_menu_v2.LayerRow")
 local FakeFilesystem = require("fs.FakeFilesystem")
 local UiConfig = require("ui.UiConfig")
 local Colors = require("ui.Colors")
+local LocalProfile = require("ui.screens.main_menu_v2.LocalProfile")
+local UiActions = require("ui.UiActions")
 
 local test = {}
 
@@ -86,14 +88,17 @@ function test.icon_copy_pulses_with_the_beat(t)
 end
 
 ---@param t testing.T
-function test.player_card_shows_the_name_and_local_msd(t)
+function test.player_card_shows_the_name_and_local_ratings(t)
 	setup()
 	local screen = newScreen()
 	local card = screen.player_card
 	t:eq(card.name.text, "Player")
-	t:eq(card.msd.text, "25.30")
-	-- Refitted to the new MSD, so the card hugs its content.
-	t:eq(card.width, card.msd_column.x + card.msd_column.width)
+	t:eq(card.rating.text, "1235.20")
+	t:eq(card.pp.text, "4321")
+	t:eq(card.rating_column.children[2].text, "LOCAL RATING") ---@diagnostic disable-line: undefined-field
+	t:eq(card.pp_column.children[2].text, "LOCAL PP") ---@diagnostic disable-line: undefined-field
+	-- Refitted to the new ratings, so the card hugs its content.
+	t:eq(card.width, card.pp_column.x + card.pp_column.width)
 	screen:update(0)
 	screen:draw()
 end
@@ -115,14 +120,15 @@ function test.player_card_offers_login_until_logged_in(t)
 	local card = screen.player_card
 	t:eq(card.children[1], card.account)
 	t:assert(not card.profile.parent, "profile hidden")
-	t:eq(card.msd.text, "25.30")
+	t:eq(card.rating.text, "1235.20")
+	t:eq(card.pp.text, "4321")
 
 	logged_in = true
 	on_account_changed()
 	t:eq(card.children[1], card.profile)
 	t:assert(not card.account.parent, "buttons hidden")
 	t:eq(card.name.text, "nimue")
-	t:eq(card.width, card.msd_column.x + card.msd_column.width)
+	t:eq(card.width, card.pp_column.x + card.pp_column.width)
 end
 
 ---@param t testing.T
@@ -348,14 +354,15 @@ function test.entering_again_counts_plays_made_since(t)
 	local screen = newScreen()
 	local scores = screen.ui.api.scores
 	scores.getSessionStats = function(_, f) f({plays = 3, firsts = 2}) end
-	scores.getTotalRatings = function(_, f) f({pp = 4900, msd = 24.5}) end
+	scores.getTotalRatings = function(_, f) f({pp = 700, rizu = 4900}) end
 
 	-- Off to song select and gameplay, then back: the screen is not loaded again.
 	screen:exit()
 	screen:enter()
 
 	t:eq(screen.session_panel.stats.plays, 3)
-	t:eq(screen.player_card.msd.text, "24.50")
+	t:eq(screen.player_card.rating.text, "4900.00")
+	t:eq(screen.player_card.pp.text, "700")
 end
 
 ---@param t testing.T
@@ -469,6 +476,195 @@ function test.chat_input_is_off_while_offline_or_logged_out(t)
 	on_account()
 	t:eq(input.enabled, true)
 	t:eq(input.placeholder, "Message")
+end
+
+---@param action string
+---@return gui.Inputs
+local function inputs_for(action)
+	---@diagnostic disable-next-line: missing-fields
+	return {
+		consumeActionJustPressed = function(_, pressed) return pressed == action end,
+	} --[[@as gui.Inputs]]
+end
+
+---@param t testing.T
+function test.player_card_opens_the_local_profile(t)
+	setup()
+	local screen = newScreen()
+	screen:update(0)
+	screen:flush()
+	local profile = screen.profile_view
+	t:eq(screen.showing_profile, false)
+	t:assert(screen.menu_view.visible and screen.menu_view.enabled, "menu shown")
+	t:assert(not profile.visible and not profile.enabled, "profile hidden")
+
+	screen.player_card:onMouseClick({button = 1} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
+	screen:update(0)
+	screen:flush()
+
+	t:eq(screen.showing_profile, true)
+	t:assert(not screen.menu_view.visible and not screen.menu_view.enabled, "menu hidden")
+	t:assert(profile.visible and profile.enabled, "profile shown")
+	t:eq(profile.mode, "4key")
+	t:eq(profile.subtitle_prefix.text, "4K")
+	t:eq(profile.subtitle_suffix.text, "• Local")
+	t:eq(profile.name_label.text, "Player")
+	t:eq(profile.rating_label.text, "RATING (4K)")
+	t:eq(profile.rating_value.text, "32.87")
+	t:eq(profile.accuracy_value.text, "96.84%")
+	t:eq(profile.time_value.text, "148.4h")
+	t:eq(profile.count_value.text, "4,120")
+	t:eq(profile.skill_values.speed.text, "34.82")
+	t:eq(profile.skill_values.stamina.text, "31.40")
+	t:eq(profile.skill_values.jacks.text, "29.15")
+	t:eq(profile.skill_values.technical.text, "36.10")
+
+	local fractions = LocalProfile.radarFractions(profile.data)
+	t:eq(fractions[1], 0.9684)
+	t:eq(fractions[2], 34.82 / 45)
+	t:eq(fractions[3], 31.40 / 45)
+	t:eq(fractions[4], 29.15 / 45)
+	t:eq(fractions[5], 36.10 / 45)
+	t:eq(LocalProfile.formatMode("14key2scratch"), "14K2S")
+	t:eq(LocalProfile.formatPlayTime(180), "3m")
+	t:eq(LocalProfile.formatCount(1000000), "1,000,000")
+
+	-- Picking another keymode asks for its numbers and moves the selection.
+	local scratch = profile.list_buttons[5]
+	t:eq(scratch.text, "7K1S")
+	t:eq(scratch.value, "7key1scratch")
+	scratch:onMouseClick({button = 1} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
+	t:eq(profile.mode, "7key1scratch")
+	t:eq(profile.source, "local")
+	t:eq(profile.rating_label.text, "RATING (7K1S)")
+	t:assert(scratch.selected, "picked mode selected")
+	t:assert(not profile.list_buttons[1].selected, "previous mode deselected")
+	screen.root:finishTransforms()
+	screen:draw()
+	love.graphics.present()
+
+	-- Radar and skill values are centered as one group, sharing their Y center.
+	screen:update(0)
+	screen:flush()
+	local group = profile.lower_group
+	local left = group.x + profile.radar.x
+	local right = group.x + profile.skills_row.x + profile.skills_row.width
+	t:assert(math.abs((left + right) / 2 - group.parent.width / 2) <= 1, "lower group centered in its area")
+	local radar_center = profile.radar.y + profile.radar.height / 2
+	local skills_center = profile.skills_row.y + profile.skills_row.height / 2
+	t:assert(math.abs(radar_center - skills_center) <= 1, "radar and skills aligned by Y")
+
+	-- Accept does not start a play from the profile, cancel goes back to the menu.
+	screen:onHandleInputs(inputs_for(UiActions.accept))
+	t:eq(screen.showing_profile, true)
+	screen:onHandleInputs(inputs_for(UiActions.cancel))
+	t:eq(screen.showing_profile, false)
+	t:assert(screen.menu_view.visible and screen.menu_view.enabled, "menu back")
+	t:assert(not profile.visible and not profile.enabled, "profile hidden again")
+
+	-- Clicking the profile header goes back too.
+	screen.player_card:onMouseClick({button = 1} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
+	profile:finishTransforms()
+	screen:update(0)
+	screen:flush()
+	local x, y = profile:getWorldBounds()
+	profile:onMouseClick({button = 1, x = x + 10, y = y + 10} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
+	t:eq(screen.showing_profile, false)
+
+	-- Leaving and re-entering the screen resets to the menu content.
+	screen:setShowingProfile(true)
+	screen:exit()
+	screen:enter()
+	t:eq(screen.showing_profile, false)
+	t:assert(screen.menu_view.visible, "menu after re-enter")
+	t:assert(not profile.visible, "profile hidden after re-enter")
+	screen.root:finishTransforms()
+	screen:draw()
+	love.graphics.present()
+end
+
+---@param t testing.T
+function test.local_profile_shows_online_leaderboards(t)
+	setup()
+	local screen = newScreen()
+	local profile = screen.profile_view
+	screen:setShowingProfile(true)
+
+	local function source_button(source)
+		for _, button in ipairs(profile.source_buttons) do
+			if button.value == source then return button end
+		end
+		error("no source button " .. source)
+	end
+
+	t:eq(profile.source, "local")
+	t:eq(#profile.list_buttons, 11, "local list is the keymodes")
+	t:assert(source_button("local").selected, "local selected")
+
+	source_button("online"):onMouseClick({button = 1} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
+	screen:update(0)
+	screen:flush()
+	t:eq(profile.source, "online")
+	t:assert(source_button("online").selected, "online selected")
+	t:eq(#profile.list_buttons, 2, "online list is the leaderboards")
+	t:eq(profile.list_buttons[1].text, "4K")
+	t:eq(profile.leaderboard_id, 1)
+	t:assert(profile.list_buttons[1].selected, "first leaderboard selected")
+	t:eq(profile.subtitle_prefix.text, "Rank #42")
+	t:eq(profile.subtitle_suffix.text, "• Global")
+	t:eq(profile.rating_label.text, "RATING")
+	t:eq(profile.rating_value.text, "31.70")
+	t:eq(profile.accuracy_value.text, "96.50%")
+	t:eq(profile.time_value.text, "30.0h")
+	t:eq(profile.count_value.text, "900")
+	t:eq(profile.skill_values.speed.text, "33.00")
+	t:eq(profile.skill_values.stamina.text, "30.00")
+	t:eq(profile.skill_values.jacks.text, "29.00")
+	t:eq(profile.skill_values.technical.text, "35.00")
+	screen:draw()
+	love.graphics.present()
+
+	-- A leaderboard without an entry shows dashes.
+	profile.list_buttons[2]:onMouseClick({button = 1} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
+	t:eq(profile.leaderboard_id, 2)
+	t:eq(profile.subtitle_prefix.text, "Online")
+	t:eq(profile.subtitle_suffix.text, "• Global")
+	t:eq(profile.rating_value.text, "-")
+	t:eq(profile.accuracy_value.text, "-")
+	t:eq(profile.skill_values.speed.text, "-")
+
+	-- leaderboards_changed refreshes the stats and truncates long board names.
+	local api = screen.ui.api
+	api.online.getLeaderboards = function()
+		return {
+			{id = 1, name = "4K", mode = "mania", rating_calc = "rizu"},
+			{id = 2, name = "A very long online leaderboard name that cannot fit", mode = "mania", rating_calc = "rizu"},
+		}
+	end
+	api.online.getLeaderboardStats = function(_, id)
+		if id ~= 2 then return nil end
+		return {
+			leaderboard_id = 2, rank = 3, rating = 28.5, accuracy = 0.95, play_count = 12, play_time = 7200,
+			skills = {speed = 27, stamina = 26, jacks = 25, technical = 29},
+		}
+	end
+	api.online:emit("leaderboards_changed")
+	screen:update(0)
+	screen:flush()
+	t:eq(profile.rating_value.text, "28.50")
+	t:eq(profile.subtitle_prefix.text, "Rank #3")
+	local long = profile.list_buttons[2]
+	t:assert(long.shown_text:sub(-3) == "…", "long board name is truncated")
+	local font = Resources.getFont("bold", 16)
+	t:assert(font:getWidth(long.shown_text) <= long.width - 28, "truncated name fits the row")
+
+	-- Back to local: the keymode list and its numbers return.
+	source_button("local"):onMouseClick({button = 1} --[[@as gui.MouseClickEvent]]) ---@diagnostic disable-line: missing-fields
+	t:eq(profile.source, "local")
+	t:eq(#profile.list_buttons, 11)
+	t:eq(profile.rating_value.text, "32.87")
+	t:eq(profile.subtitle_prefix.text, "4K")
+	t:eq(profile.subtitle_suffix.text, "• Local")
 end
 
 return test

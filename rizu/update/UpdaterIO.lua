@@ -1,30 +1,53 @@
 local class = require("class")
 local thread = require("thread")
 
----@class rizu.UpdaterIO
----@operator call: rizu.UpdaterIO
+---@class rizu.update.UpdaterIO
+---@operator call: rizu.update.UpdaterIO
 ---@field network rizu.NetworkService
 ---@field write_func fun(path: string, body: string): boolean?, string?
 ---@field remove_func fun(path: string): boolean?
 ---@field crc32_func fun(path: string): integer?
 local UpdaterIO = class()
 
-local async_write = thread.async(function(path, body)
+---@param path string
+---@param body string
+local function write(path, body)
 	local directory = path:match("^(.+)/.-$")
 	if directory and not love.filesystem.createDirectory(directory) then
 		return false, ("Could not open directory %s (not a directory)"):format(directory)
 	end
 
-	local ok, err = love.filesystem.write(path, body)
-	if ok then
-		return ok, err
+	return love.filesystem.write(path, body)
+end
+local async_write = thread.async(write)
+
+---@param staged string
+---@param path string
+local function install(staged, path)
+	local directory = path:match("^(.+)/.-$")
+	if directory and not love.filesystem.createDirectory(directory) then return false end
+	if not love.filesystem.getInfo(path, "file") then
+		return os.rename(staged, path)
+	end
+	local data = love.filesystem.read(staged)
+	if not data then return false end
+	-- Writing in place preserves the mode of Unix launchers.
+	if love.filesystem.write(path, data) then
+		love.filesystem.remove(staged)
+		return true
 	end
 
-	os.rename(path, path .. ".old")
-	return love.filesystem.write(path, body)
-end)
+	-- Windows cannot replace a loaded binary directly.
+	local backup = path .. ".old"
+	if not os.rename(path, backup) then return false end
+	if os.rename(staged, path) then return true end
+	os.rename(backup, path)
+	return false
+end
+local async_install = thread.async(install)
 
 local async_remove = thread.async(function(path)
+	if not love.filesystem.getInfo(path) then return true end
 	local ok = love.filesystem.remove(path)
 	if ok then
 		return ok
@@ -37,7 +60,7 @@ local async_crc32 = thread.async(function(path)
 	if not content then
 		return
 	end
-	return require("crc32").hash(content)
+	return require("zlib").crc32(0, content)
 end)
 
 ---@param network rizu.NetworkService
@@ -66,6 +89,19 @@ function UpdaterIO:downloadAsync(url, path)
 	end
 
 	return self.write_func(path, body)
+end
+
+---@param response string
+---@return boolean?
+function UpdaterIO:savePendingAsync(response)
+	return self.write_func("userdata/update.json", response)
+end
+
+---@param staged string
+---@param path string
+---@return boolean
+function UpdaterIO:installAsync(staged, path)
+	return async_install(staged, path)
 end
 
 function UpdaterIO:removeAsync(path)

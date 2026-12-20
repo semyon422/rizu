@@ -1,37 +1,27 @@
-<div class="centered-form">
-	<div class="form-container">
-		<div class="form">
-			<div class="form border-box">
-				<div class="content">
-					<h1 class="title">Change Email</h1>
+<% local AuthField = require("sea.shared.http.components.AuthField") %>
+<% local AuthErrors = require("sea.shared.http.components.AuthErrors") %>
+
+<section class="rizu-checker auth-v2">
+	<div class="auth-v2__panel">
+		<div class="zzz-hazard zzz-hazard--sm" aria-hidden="true"></div>
+		<div class="auth-v2__body">
+			<h1 class="auth-v2__title">Change Email</h1>
+
+			<form class="auth-v2__form" action="/users/update_email" method="post" x-data="{showPassword: false}">
+				<%- AuthField({id = "auth-new-email", label = "New Email", name = "new_email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", icon = "at-sign"}) %>
+
+				<%- AuthField({id = "auth-current-password", label = "Current Password", name = "current_password", type = "password", autocomplete = "current-password", placeholder = "••••••", icon = "key", toggle = "showPassword"}) %>
+
+				<div class="auth-v2__helpers">
+					<div>
+						<a class="auth-v2__link" hx-boost="false" href="/users/<%= session_user.id %>/settings">Back to settings</a>
+					</div>
 				</div>
-				<form action="/users/update_email" method="post">
-					<div class="field">
-						<label class="label">Current Password</label>
-						<div class="control has-icons-left">
-							<input class="input" type="password" name="current_password" required>
-							<span class="icon is-small is-left">
-								<i class="fas fa-key"></i>
-							</span>
-						</div>
-					</div>
-					<div class="field">
-						<label class="label">New Email</label>
-						<div class="control has-icons-left">
-							<input class="input" type="email" name="new_email" required>
-							<span class="icon is-small is-left">
-								<i class="fas fa-at"></i>
-							</span>
-						</div>
-					</div>
-					<div class="control">
-						<button class="button is-link">Change</button>
-					</div>
-					<% if update_email_error then %>
-						<p class="help is-danger"><%= update_email_error %></p>
-					<% end %>
-				</form>
-			</div>
+
+				<button class="zzz-btn-primary auth-v2__submit">Change</button>
+
+				<%- AuthErrors(update_email_error and {update_email_error} or nil) %>
+			</form>
 		</div>
 	</div>
-</div>
+</section>

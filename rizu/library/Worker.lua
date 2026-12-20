@@ -4,6 +4,7 @@ local Database = require("rizu.library.Database")
 local ChartviewsRepo = require("rizu.library.repos.ChartviewsRepo")
 local ChartsRepo = require("sea.chart.repos.ChartsRepo")
 local ChartplayHitsRepo = require("rizu.library.repos.ChartplayHitsRepo")
+local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 local TotalRating = require("sea.leaderboards.TotalRating")
 local RemoteCatalogLoader = require("rizu.library.RemoteCatalogLoader")
 
@@ -80,8 +81,15 @@ function Worker:computeChartdiffs()
 end
 
 ---@param prefer_preview boolean
+---@return boolean completed
 function Worker:computeIncompleteChartdiffs(prefer_preview)
-	self.processor:computeIncompleteChartdiffs(prefer_preview)
+	return self.processor:computeIncompleteChartdiffs(prefer_preview)
+end
+
+---@param since integer?
+---@return boolean completed
+function Worker:computeAllDifficulties(since)
+	return self.processor:computeAllDifficulties(since)
 end
 
 function Worker:computeChartplays()
@@ -158,16 +166,58 @@ function Worker:getChartplaysForChartmeta(chartmeta_key)
 	return repo:getChartplaysForChartmeta(chartmeta_key)
 end
 
----The local player's total PP and MSD, each over the best play of each chart by that rating.
+---The local player's Rizu rating uses the same overall and per-skillset top 20s as the leaderboard.
 ---shortcut: plays the last recompute could not play again (chart or replay gone) keep the ratings
 ---of their time, add a per-play compute version if they must be left out.
----@return {pp: number, msd: number}
+---@param repo sea.ChartsRepo
+---@param inputmode string?
+---@return sea.TotalRating
+local function getRizuRating(repo, inputmode)
+	local rizu = TotalRating()
+	---@type sea.Chartplay[]
+	local skillset_plays = {}
+	for _, skill in ipairs(TotalRating.skills) do
+		for _, cp in ipairs(repo:getBestChartplaysByRating(1, skill.column, TotalRating.avg_count, inputmode)) do
+			table.insert(skillset_plays, cp)
+		end
+	end
+	local overall = repo:getBestChartplaysByRating(1, "rating_rizu", TotalRating.avg_count, inputmode)
+	if #overall > 0 then
+		rizu:calc(overall --[[@as sea.Chartplayview[] ]], skillset_plays)
+	end
+	return rizu
+end
+
+---@return {pp: number, rizu: number}
 function Worker:getTotalRatings()
 	local repo = ChartsRepo(self.db.models)
-	local pp, msd = TotalRating(), TotalRating()
+	local rizu = getRizuRating(repo)
+	local pp = TotalRating()
 	pp:calc(repo:getBestChartplaysByRating(1, "rating_pp", 100) --[[@as sea.Chartplayview[] ]])
-	msd:calc(repo:getBestChartplaysByRating(1, "rating_msd", 100) --[[@as sea.Chartplayview[] ]])
-	return {pp = pp.rating_pp, msd = msd.rating_msd}
+	return {pp = pp.rating_pp, rizu = rizu.rating_rizu}
+end
+
+---@param inputmode string
+---@return rizu.api.Scores.LocalProfile
+function Worker:getLocalProfile(inputmode)
+	local models = self.db.models
+	local rating = getRizuRating(ChartsRepo(models), inputmode)
+	local stats = models.chartplays_list:select({
+		user_id = 1, mode = "mania", chartdiff_inputmode = inputmode,
+	}, {
+		columns = {"COUNT(*) AS play_count", "COALESCE(SUM(1000.0 * duration / rate), 0) AS play_time"},
+	})[1]
+	return {
+		inputmode = inputmode,
+		rating = rating.rating_rizu,
+		accuracy = rating.accuracy > 0 and LeaderboardUser.normalizeAccuracy(rating.accuracy) or 0,
+		play_count = stats.play_count,
+		play_time = stats.play_time,
+		skills = {
+			speed = rating.rating_speed, stamina = rating.rating_stamina,
+			jacks = rating.rating_jacks, technical = rating.rating_technical,
+		},
+	}
 end
 
 ---The local player's plays since a time: how many, the best ratings of the passed ones (nil before the first
@@ -183,7 +233,7 @@ function Worker:getSessionStats(since)
 		if chartplay.pass then
 			stats.best_rating = math.max(stats.best_rating or -math.huge, chartplay.rating)
 			stats.best_pp = math.max(stats.best_pp or -math.huge, chartplay.rating_pp)
-			stats.best_msd = math.max(stats.best_msd or -math.huge, chartplay.rating_msd)
+			stats.best_rizu = math.max(stats.best_rizu or -math.huge, chartplay.rating_rizu)
 		end
 		local key = chartplay.hash .. ":" .. chartplay.index
 		if not seen[key] then

@@ -11,7 +11,6 @@ local ModifiersMetaState = require("sea.compute.ModifiersMetaState")
 local TempoRange = require("chart.format.notechart.TempoRange")
 local Note = require("chart.model.notes.Note")
 local Notes = require("chart.model.notes.Notes")
-local ManiaEngine = require("rizu.gameplay.mania.Engine")
 local ChartplayComputedFactory = require("rizu.engine.ChartplayComputedFactory")
 local ReplayPlayer = require("rizu.engine.replay.ReplayPlayer")
 
@@ -21,6 +20,8 @@ local ReplayPlayer = require("rizu.engine.replay.ReplayPlayer")
 ---@field chart chart.Chart?
 ---@field chartmeta sea.Chartmeta?
 ---@field chartdiff sea.Chartdiff?
+---@field state sea.ModifiersMetaState?
+---@field diffcalc_context chart.DiffcalcContext?
 ---@field chartplay sea.Chartplay?
 ---@field score_engine rizu.ScoreEngine? Of the last computeReplay(), to score its events with other systems.
 local ComputeContext = class()
@@ -151,9 +152,7 @@ function ComputeContext:computeReplay(replay)
 	local chartmeta = assert(self.chartmeta)
 	local chartdiff = assert(self.chartdiff)
 	local state = assert(self.state)
-	local diffcalc_context = assert(self.diffcalc_context)
-
-	local rhythm_engine = ManiaEngine()
+	local rhythm_engine = require("rizu.gamemodes.mania.Engine")()
 
 	rhythm_engine:setChart(self.chart, chartmeta, chartdiff)
 	rhythm_engine:load()
@@ -173,7 +172,7 @@ function ComputeContext:computeReplay(replay)
 	self:computePlay(rhythm_engine, replay.frames)
 	self.score_engine = rhythm_engine.score_engine
 
-	local cc_factory = ChartplayComputedFactory(chartdiff, diffcalc_context, rhythm_engine.score_engine, chartmeta.timings)
+	local cc_factory = ChartplayComputedFactory(chartdiff, rhythm_engine.score_engine, chartmeta.timings)
 	local chartplay_computed = cc_factory:getChartplayComputed()
 
 	return chartplay_computed
@@ -198,22 +197,7 @@ end
 function ComputeContext:applyTapOnly()
 	local chart = assert(self.chart)
 
-	local long_types = table_util.invert({
-		"hold",
-		"laser",
-		"drumroll",
-	})
-
-	for _, note in ipairs(chart.notes:getLinkedNotes()) do
-		local t = note:getType()
-		if long_types[t] then
-			if note.endNote then
-				note.endNote.type = "ignore"
-			end
-			note:unlink()
-			note:setType("tap")
-		end
-	end
+	chart.notes = chart.notes:toTaps({hold = true, laser = true, drumroll = true})
 end
 
 ---@param columns_order integer[]?

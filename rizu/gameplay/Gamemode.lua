@@ -6,15 +6,27 @@ local table_util = require("table_util")
 ---Descriptors are singletons: call their methods on the class itself.
 ---They are also loaded by the chart worker thread: keep top-level requires light.
 ---@class rizu.gameplay.Gamemode
----@field name sea.Gamemode
+---@field name string
+---@field restore (fun(self: rizu.gameplay.Gamemode, ctx: sea.ComputeContext, base: sea.ReplayBase|rizu.gameplay.ReplayBase, data: table?))?
+---@field configurePlay (fun(self: rizu.gameplay.Gamemode, settings: rizu.config.Config, base: sea.ReplayBase|rizu.gameplay.ReplayBase, meta: sea.Chartmeta))?
+---@field matchesFile (fun(self: rizu.gameplay.Gamemode, filename: string, meta: sea.Chartmeta): boolean)?
 ---@field ReplayBase rizu.gameplay.ReplayBase|sea.ReplayBase Class of this gamemode's replay base.
----@field saves_scores boolean Plays produce a chartplay, a result screen and a server submission.
+---@field osu_skin_key string? Settings key for imported osu! skins.
+---@field hitsounds string? Fallback samples relative to the package root.
+---@field builtin_skin rizu.skin.Skin?
+---@field osu_skin_per_input boolean?
+---@field createRenderer (fun(self: rizu.gameplay.Gamemode, game: rizu.game.GameController, skin: rizu.skin.Skin?, input_mode: string, screen: rizu.skin.Screen, config: rizu.skin.SkinConfig, config_path: string): rizu.gameplay.views.PlayfieldRenderer)?
+---@field renderer string? Renderer module loaded on the main thread.
 ---@field deferred_input boolean Inputs carry their own timestamps and are resolved before deadlines.
 ---@field uses_pointer boolean
 ---@field resource_paths string[] Searched for chart resources after the chart directory.
 local Gamemode = class()
 
-Gamemode.saves_scores = false
+Gamemode.ReplayBase = require("rizu.gameplay.ReplayBase")
+---@type table
+Gamemode.bindings = {}
+---@type table
+Gamemode.settings = {}
 Gamemode.deferred_input = true
 Gamemode.uses_pointer = false
 Gamemode.resource_paths = {"userdata/hitsounds"}
@@ -42,11 +54,17 @@ function Gamemode:getReplayBase(source)
 	return self:createReplayBase(source)
 end
 
----Turns a decoded chart into a playable one: fills ctx.chartdiff, ctx.state and ctx.diffcalc_context.
----@param ctx sea.ComputeContext
+---@param chart chart.Chart
 ---@param replay_base rizu.gameplay.ReplayBase|sea.ReplayBase
+---@param meta sea.Chartmeta
 ---@param config rizu.GameplayChartConfig
-function Gamemode:prepare(ctx, replay_base, config) end
+---@return rizu.gameplay.Gameplay.Bounds bounds
+---@return sea.ModifiersMetaState? state
+---@return chart.DiffcalcContext? difficulty
+---@return table? mode_data Plain data for restore() on the main thread.
+function Gamemode:prepare(chart, replay_base, meta, config)
+	error("not implemented")
+end
 
 ---@param replay_base (rizu.gameplay.ReplayBase|sea.ReplayBase)?
 ---@return rizu.RhythmEngine
@@ -70,6 +88,7 @@ end
 ---@param engine rizu.RhythmEngine
 ---@param replay_base rizu.gameplay.ReplayBase|sea.ReplayBase
 ---@param settings rizu.config.Config
-function Gamemode:configureEngine(engine, replay_base, settings) end
+---@param mode_settings table
+function Gamemode:configureEngine(engine, replay_base, settings, mode_settings) end
 
 return Gamemode

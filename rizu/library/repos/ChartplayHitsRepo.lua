@@ -17,11 +17,11 @@ local ScoreEngine = require("rizu.engine.ScoreEngine")
 local ChartplayHitsRepo = class()
 
 -- Raise it when the engine judges the same replay differently, so the hits are made again from the replays.
-ChartplayHitsRepo.hits_version = 1
+ChartplayHitsRepo.hits_version = 2
 
 -- The fields of rizu.LogicNoteChange, written as one byte each.
 local buffer = string_buffer.new({dict = {
-	"index", "column", "type", "time", "delta_time", "press_delta_time", "old_state", "new_state",
+	"index", "column", "type", "time", "delta_time", "press_delta_time", "hold_end_time", "hold_start_time", "hold_rate", "old_state", "new_state",
 }})
 
 ---@param models rdb.Models

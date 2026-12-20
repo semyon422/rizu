@@ -46,13 +46,18 @@ end
 
 function FakeResult:getChartdiff()
 	return {
-		enps_diff = 14.2, osu_diff = 5.1, msd_diff = 21.4, user_diff = 14,
+		enps_diff = 14.2, osu_diff = 5.1, rizu_diff = 15.4,
 		notes_count = hit_count, judges_count = hit_count, duration = 140, rate = 1, inputmode = "4key",
 	}
 end
 
 function FakeResult:getRate() return 1 end
 function FakeResult:getMutators() return {} end
+function FakeResult:getResult()
+	local misses = self.judge_counts[#judge_names]
+	return {mode = "mania", hits = hit_count - misses, misses = misses, pause_count = self:getPauseCount()}
+end
+
 function FakeResult:hasScore() return true end
 function FakeResult:getRescoreSystems() return {"sphere", "osuod", "etternaj", "quaver", "bmsrank", "iidx"} end
 function FakeResult:rescore() return nil, "There is no game in the preview." end

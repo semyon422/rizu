@@ -1,3 +1,4 @@
+local ChartsRepo = require("sea.chart.repos.ChartsRepo")
 local table_util = require("table_util")
 local LjsqliteDatabase = require("rdb.db.LjsqliteDatabase")
 local ServerSqliteDatabase = require("sea.storage.server.ServerSqliteDatabase")
@@ -71,7 +72,7 @@ local function create_chartplay(ctx, values)
 	chartplay.submitted_at = values.submitted_at or 0
 	chartplay.computed_at = values.computed_at or 0
 	chartplay.created_at = values.created_at or 0
-	chartplay.compute_state = "valid"
+	chartplay.compute_state = values.compute_state or "valid"
 	chartplay.replay_hash = ("%032x"):format(ctx.db.models.chartplays:count() + 1)
 	chartplay.pause_count = chartplay.pause_count or 0
 	chartplay.nearest = not not chartplay.nearest
@@ -84,7 +85,6 @@ local function create_chartplay(ctx, values)
 	chartplay.max_combo = chartplay.max_combo or 0
 	chartplay.miss_count = chartplay.miss_count or 0
 	chartplay.rating_pp = chartplay.rating_pp or 0
-	chartplay.rating_msd = chartplay.rating_msd or 0
 	if values.pass ~= nil then
 		chartplay.pass = values.pass
 	else
@@ -115,13 +115,8 @@ local function create_chartdiff(ctx, values)
 	chartdiff.sv_data = chartdiff.sv_data or {}
 	chartdiff.enps_diff = chartdiff.enps_diff or 0
 	chartdiff.osu_diff = chartdiff.osu_diff or 0
-	chartdiff.msd_diff = chartdiff.msd_diff or 0
-	chartdiff.msd_diff_data = chartdiff.msd_diff_data or {}
-	chartdiff.msd_diff_rates = chartdiff.msd_diff_rates or {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
-	chartdiff.user_diff = chartdiff.user_diff or 0
-	chartdiff.user_diff_data = chartdiff.user_diff_data or ""
 	chartdiff.notes_preview = chartdiff.notes_preview or ""
-	return ctx.db.models.chartdiffs:create(chartdiff)
+	return ChartsRepo(ctx.db.models):createChartdiff(chartdiff)
 end
 
 ---@param t testing.T
@@ -137,6 +132,85 @@ function test.best_score_filter(t)
 	if t:eq(#chartplays, 2) then
 		t:eq(chartplays[1].rating, 4)
 		t:eq(chartplays[2].rating, 2)
+	end
+end
+
+---@param t testing.T
+function test.play_stats(t)
+	local ctx = create_test_ctx()
+	local lb = ctx.leaderboard
+	create_chartdiff(ctx, {hash = "1", duration = 180, rate = 1.5})
+	create_chartplay(ctx, {hash = "1", rate = 1.5})
+	create_chartplay(ctx, {hash = "1", rate = 1.5, submitted_at = 10})
+	create_chartplay(ctx, {hash = "1", rate = 1.5, compute_state = "invalid"})
+	create_chartplay(ctx, {hash = "1", rate = 1.5, user_id = 2})
+	create_chartplay(ctx, {hash = "2"})
+
+	lb.rate = 1.5
+	local stats = ctx.leaderboards:getPlayStats(lb, ctx.user.id)
+	t:eq(tostring(stats.total_plays), "2")
+	t:eq(stats.total_plays, 2)
+	t:eq(stats.play_time, 240)
+
+	ctx.leaderboards:updateLeaderboardUser(lb, ctx.user.id, true, 5)
+	local entry = assert(ctx.leaderboards:getLeaderboardUser(lb.id, ctx.user.id))
+	stats = ctx.leaderboards:getPlayStats(lb, ctx.user.id, entry)
+	t:eq(stats.total_plays, 1)
+	t:eq(stats.play_time, 120)
+
+	entry.play_time = nil
+	stats = ctx.leaderboards:getPlayStats(lb, ctx.user.id, entry)
+	t:eq(stats.total_plays, 2)
+	t:eq(stats.play_time, 240)
+
+	lb.rate = 2
+	stats = ctx.leaderboards:getPlayStats(lb, ctx.user.id)
+	t:eq(stats.total_plays, 0)
+	t:eq(stats.play_time, 0)
+end
+
+---@param t testing.T
+function test.recent_chartplays_only_valid(t)
+	local ctx = create_test_ctx()
+
+	create_chartplay(ctx, {hash = "1", submitted_at = 1})
+	-- Uncomputed charts have no chartmeta/chartdiff rows yet, so they must not leak into Recent as unknowns.
+	create_chartplay(ctx, {hash = "2", submitted_at = 2, compute_state = "new"})
+	create_chartplay(ctx, {hash = "3", submitted_at = 3, compute_state = "invalid"})
+
+	local chartplays = ctx.leaderboards_repo:getRecentChartplaysFull(ctx.leaderboard, ctx.user.id)
+	if t:eq(#chartplays, 1) then
+		t:eq(chartplays[1].hash, "1")
+	end
+end
+
+---@param t testing.T
+function test.best_skillset_ratings(t)
+	local ctx = create_test_ctx()
+
+	-- The best overall play is stamina-heavy, the best speed play ranks last overall.
+	create_chartplay(ctx, {rating = 100, hash = "1", rating_stamina = 50})
+	create_chartplay(ctx, {rating = 1, hash = "2", rating_speed = 99})
+	create_chartplay(ctx, {rating = 50, hash = "3", rating_stamina = 99})
+
+	create_chartplay(ctx, {hash = "2", rating_jacks = 77})
+	create_chartplay(ctx, {hash = "2", rating_jacks = 100, compute_state = "invalid"})
+	create_chartplay(ctx, {hash = "4", rating_speed = 150, user_id = 2})
+
+	local ratings = ctx.leaderboards_repo:getBestSkillsetRatings(ctx.leaderboard, ctx.user.id, 1)
+	---@type {[string]: sea.TotalRating.SkillValues}
+	local by_hash = {}
+	for _, cp in ipairs(ratings) do
+		t:eq(by_hash[cp.hash], nil, "each chart is returned once across skillsets")
+		by_hash[cp.hash] = cp
+	end
+
+	if t:ne(by_hash["2"], nil) then
+		t:eq(by_hash["2"].rating_speed, 99)
+		t:eq(by_hash["2"].rating_jacks, 77)
+	end
+	if t:ne(by_hash["3"], nil) then
+		t:eq(by_hash["3"].rating_stamina, 99)
 	end
 end
 
@@ -790,6 +864,8 @@ function test.difftable_filter_multiple(t)
 		change_index = 1,
 	})
 
+	t:eq(ctx.leaderboards:getPlayStats(ctx.leaderboard, ctx.user.id).total_plays, 1)
+
 	ctx.leaderboard.leaderboard_difftables = {{id = 1, leaderboard_id = 1, difftable_id = difftable_1.id}}
 	lb_update_select(ctx)
 
@@ -825,25 +901,35 @@ end
 function test.rating_calc_filter(t)
 	local ctx = create_test_ctx()
 
-	create_chartplay(ctx, {rating = 1, rating_pp = 2, hash = "1"})
-	create_chartplay(ctx, {rating = 2, rating_pp = 1, hash = "2"})
+	create_chartplay(ctx, {rating = 1, rating_pp = 3, rating_rizu = 2, hash = "1"})
+	create_chartplay(ctx, {rating = 2, rating_pp = 1, rating_rizu = 3, hash = "2"})
+	create_chartplay(ctx, {rating = 3, rating_pp = 2, rating_rizu = 1, hash = "3"})
 
 	ctx.leaderboard.rating_calc = "enps"
 	lb_update_select(ctx)
 
 	local chartplays = ctx.leaderboards_repo:getBestChartplays(ctx.leaderboard, ctx.user.id)
-	if t:eq(#chartplays, 2) then
-		t:eq(chartplays[1].rating, 2)
-		t:eq(chartplays[1].rating_pp, 1)
+	if t:eq(#chartplays, 3) then
+		t:eq(chartplays[1].rating, 3)
+		t:eq(chartplays[1].rating_pp, 2)
 	end
 
 	ctx.leaderboard.rating_calc = "pp"
 	lb_update_select(ctx)
 
 	local chartplays = ctx.leaderboards_repo:getBestChartplays(ctx.leaderboard, ctx.user.id)
-	if t:eq(#chartplays, 2) then
+	if t:eq(#chartplays, 3) then
 		t:eq(chartplays[1].rating, 1)
-		t:eq(chartplays[1].rating_pp, 2)
+		t:eq(chartplays[1].rating_pp, 3)
+	end
+
+	ctx.leaderboard.rating_calc = "rizu"
+	lb_update_select(ctx)
+
+	local chartplays = ctx.leaderboards_repo:getBestChartplays(ctx.leaderboard, ctx.user.id)
+	if t:eq(#chartplays, 3) then
+		t:eq(chartplays[1].rating, 2)
+		t:eq(chartplays[1].rating_rizu, 3)
 	end
 end
 
@@ -890,6 +976,71 @@ function test.total_rating(t)
 	---@cast lb_user sea.LeaderboardUser
 
 	t:eq(lb_user.total_rating, 0.3)
+end
+
+---@param t testing.T
+function test.rizu_total_rating_combines_overall_and_skillsets(t)
+	local ctx = create_test_ctx()
+
+	ctx.leaderboard.rating_calc = "rizu"
+	lb_update_select(ctx)
+	ctx.leaderboards.total_rating.avg_count = 2
+
+	create_chartplay(ctx, {hash = "1", rating_rizu = 100, rating_speed = 40, submitted_at = 10})
+	create_chartplay(ctx, {hash = "2", rating_rizu = 90, rating_stamina = 20, rating_jacks = 20, rating_technical = 20, submitted_at = 100})
+
+	-- Before the second play: speed (40+0)/2, the rest 0, so (20+0+0+0)/4.
+	ctx.leaderboards:updateLeaderboardUser(ctx.leaderboard, ctx.user.id, true, 50)
+	local lb_user = assert(ctx.db.models.leaderboard_users:find({user_id = ctx.user.id}))
+	---@cast lb_user sea.LeaderboardUser
+	t:eq(lb_user.total_plays, 1)
+	t:eq(lb_user.ranked_plays, 1)
+	t:eq(lb_user.total_rating, (50 + 5) / 2, "at a past time only the plays then submitted count")
+
+	-- Now: speed 20, stamina/jacks/technical 10 each, so 50/4.
+	ctx.leaderboards:updateLeaderboardUser(ctx.leaderboard, ctx.user.id, true)
+	lb_user = assert(ctx.db.models.leaderboard_users:find({user_id = ctx.user.id}))
+	---@cast lb_user sea.LeaderboardUser
+	t:eq(lb_user.rating_speed, 20)
+	t:eq(lb_user.rating_stamina, 10)
+	t:eq(lb_user.rating_jacks, 10)
+	t:eq(lb_user.rating_technical, 10)
+	t:eq(lb_user.total_rating, (95 + 12.5) / 2, "overall and the four skillsets have equal weight as groups")
+end
+
+---@param t testing.T
+function test.historical_rizu_ratings_respect_board_end(t)
+	local ctx = create_test_ctx()
+	local lb = ctx.leaderboard
+	lb.rating_calc = "rizu"
+	lb.ends_at = 100
+	ctx.leaderboards.total_rating.avg_count = 1
+	create_chartplay(ctx, {hash = "1", submitted_at = 100, rating_rizu = 20, rating_speed = 16})
+	create_chartplay(ctx, {hash = "2", submitted_at = 101, rating_rizu = 100, rating_speed = 80})
+	ctx.leaderboards:updateLeaderboardUser(lb, 1, true, 200)
+	local entry = assert(ctx.leaderboards:getLeaderboardUser(lb.id, 1))
+	t:eq(entry.rating_speed, 16)
+	t:eq(entry.total_rating, 12)
+	t:eq(entry.total_plays, 1)
+	t:eq(entry.ranked_plays, 1)
+end
+
+---@param t testing.T
+function test.skill_rankings(t)
+	local ctx = create_test_ctx()
+	local lb = ctx.leaderboard
+	lb.rating_calc = "rizu"
+	for id, speed in ipairs({10, 30, 30, 0}) do
+		create_chartplay(ctx, {user_id = id, rating_rizu = 100 - id * 10, rating_speed = speed, rating_jacks = id})
+		ctx.leaderboards:updateLeaderboardUser(lb, id, true)
+	end
+
+	local repo = ctx.leaderboards_repo
+	t:eq(ctx.leaderboards:getLeaderboardUsersCount(lb.id, "rating_speed"), 3)
+	t:eq(repo:getLeaderboardUsers(lb.id, 1, 0, "rating_speed")[1].user_id, 2)
+	t:eq(repo:getLeaderboardUsers(lb.id, 1, 1, "rating_speed")[1].user_id, 3)
+	t:eq(repo:getLeaderboardUsers(lb.id, 1, 0, "rating_jacks")[1].user_id, 4)
+	t:eq(repo:getLeaderboardUsers(lb.id, 1, 0)[1].user_id, 1)
 end
 
 ---@param t testing.T

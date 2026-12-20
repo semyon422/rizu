@@ -3,6 +3,7 @@ local FakeFilesystem = require("fs.FakeFilesystem")
 local Settings = require("rizu.config.Settings")
 local ChartplayHitsRepo = require("rizu.library.repos.ChartplayHitsRepo")
 local ScoreTask = require("rizu.library.tasks.ScoreTask")
+local DifficultyModel = require("chart.difficulty.DifficultyModel")
 
 local test = {}
 
@@ -184,11 +185,14 @@ function test.scores_recompute_once_per_version_and_resume(t)
 		return completed
 	end
 
-	-- A stopped run goes on at the next start from when the first one began.
+	-- A checkpoint from the previous formula must not skip plays it already processed.
+	settings:setNumber(keys.recompute_version, ScoreTask.version - 1)
+	settings:setNumber(keys.recompute_since, 1)
 	ctx.lib:updateScores(settings)
 	ctx:process()
 	local since = settings:getNumber(keys.recompute_since)
-	t:assert(since > 0)
+	t:assert(since > 1)
+	t:eq(settings:getNumber(keys.recompute_version), ScoreTask.version)
 	t:tdeq(sinces, {since})
 	t:eq(settings:getNumber(keys.compute_version), 0)
 
@@ -203,6 +207,40 @@ function test.scores_recompute_once_per_version_and_resume(t)
 	ctx.lib:updateScores(settings)
 	ctx:process()
 	t:eq(#sinces, 2)
+	ctx:cleanup()
+end
+
+---@param t testing.T
+function test.difficulties_recompute_once_per_version_and_resume(t)
+	local ctx = LibraryTestContext()
+	local settings = Settings.createConfig(FakeFilesystem())
+	local keys = Settings.keys.scores
+	---@type (integer?)[]
+	local sinces = {}
+	local completed = false
+	ctx.lib.worker.computeAllDifficulties = function(_, since)
+		table.insert(sinces, since)
+		return completed
+	end
+
+	-- A stopped run goes on at the next start from when the first one began.
+	ctx.lib:updateDifficulties(settings)
+	ctx:process()
+	local since = settings:getNumber(keys.difficulty_since)
+	t:assert(since > 0)
+	t:tdeq(sinces, {since})
+	t:eq(settings:getNumber(keys.difficulty_version), 0, "a stopped run leaves the version alone")
+
+	completed = true
+	ctx.lib:updateDifficulties(settings)
+	ctx:process()
+	t:tdeq(sinces, {since, since})
+	t:eq(settings:getNumber(keys.difficulty_version), DifficultyModel.version)
+	t:eq(settings:getNumber(keys.difficulty_since), 0)
+
+	ctx.lib:updateDifficulties(settings)
+	ctx:process()
+	t:eq(#sinces, 2, "done for this version")
 	ctx:cleanup()
 end
 

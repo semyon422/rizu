@@ -5,33 +5,41 @@ local Colors = require("ui.Colors")
 local Resources = require("ui.Resources")
 local Label = require("ui.views.Label")
 local AvatarShader = require("ui.views.AvatarShader")
+local Sounds = require("ui.Sounds")
 local MainMenuButton = require("ui.screens.main_menu.MainMenuButton")
 
 local lg = love.graphics
 
 local AVATAR_SIZE = 64
 local RING_WIDTH = 3
-local MSD_COLOR = {0xF5 / 255, 0xC8 / 255, 0x42 / 255, 1}
+local RATING_COLOR = Colors.cyan
+local PP_COLOR = {0xF5 / 255, 0xC8 / 255, 0x42 / 255, 1}
 local DIVIDER_COLOR = {0xF2 / 255, 0xF2 / 255, 1, 0.25}
 
 ---Top left of the main menu: round avatar and name, or Register and Login when connected but
----not logged in, then the local MSD.
+---not logged in, then the local Rizu rating and PP. Clicking the card opens the local profile.
 ---@class ui.screens.main_menu_v2.PlayerCard : gui.layout.FlowContainer
 ---@operator call: ui.screens.main_menu_v2.PlayerCard
 ---@field ui ui.UserInterface
 ---@field profile gui.layout.FlowContainer Avatar and name
 ---@field account gui.layout.FlowContainer Register and Login
 ---@field name ui.views.Label
----@field msd ui.views.Label
----@field msd_column gui.layout.FlowContainer
+---@field rating ui.views.Label
+---@field rating_column gui.layout.FlowContainer
+---@field pp ui.views.Label
+---@field pp_column gui.layout.FlowContainer
 ---@field avatar_shader love.Shader?
 ---@field unsubscribe fun()?
+---@field on_click fun()?
 local PlayerCard = FlowContainer + {}
 
 ---@param ui ui.UserInterface
-function PlayerCard:new(ui)
+---@param on_click fun()? Called when the card itself is clicked, outside its buttons
+function PlayerCard:new(ui, on_click)
 	FlowContainer.new(self, {direction = "row", gap = 18, align = 0.5})
 	self.ui = ui
+	self.on_click = on_click
+	self.handles_mouse_input = on_click ~= nil
 
 	local localization = ui.localization
 	self.profile = self:add(FlowContainer({direction = "row", gap = 18, align = 0.5}))
@@ -55,15 +63,24 @@ function PlayerCard:new(ui)
 		Resources.sprites.pixel:draw(math.floor(view.width / 2), 0, 0, 1, view.height)
 	end)
 
-	self.msd_column = self:add(FlowContainer({direction = "column", align = 0}))
-	self.msd = self.msd_column:add(Label({font_name = "bold", font_size = 32, text = "-", color = MSD_COLOR}))
-	self.msd_column:add(Label({
-		font_name = "medium",
-		font_size = 13,
-		text = localization:get("main_menu.local_msd"):upper(),
-		color = Colors.muted,
-	}))
-	self.msd_column:fitContent()
+	---@param key string
+	---@param color gui.Color
+	---@return gui.layout.FlowContainer
+	---@return ui.views.Label
+	local function add_stat(key, color)
+		local column = self:add(FlowContainer({direction = "column", align = 0}))
+		local value = column:add(Label({font_name = "bold", font_size = 32, text = "-", color = color}))
+		column:add(Label({
+			font_name = "medium",
+			font_size = 13,
+			text = localization:get(key):upper(),
+			color = Colors.muted,
+		}))
+		column:fitContent()
+		return column, value
+	end
+	self.rating_column, self.rating = add_stat("main_menu.local_rating", RATING_COLOR)
+	self.pp_column, self.pp = add_stat("main_menu.local_pp", PP_COLOR)
 	self:updateAccount()
 end
 
@@ -72,12 +89,14 @@ function PlayerCard:load()
 	self:updateAccount()
 end
 
----Asks for the local MSD again, so plays made since are counted.
+---Asks for the local ratings again, so plays made since are counted.
 function PlayerCard:refreshRatings()
 	self.ui.api.scores:getTotalRatings(function(totals)
 		if not totals then return end
-		self.msd:setText(("%.2f"):format(totals.msd))
-		self.msd_column:fitContent()
+		self.rating:setText(("%0.02f"):format(totals.rizu))
+		self.pp:setText(("%.0f"):format(totals.pp))
+		self.rating_column:fitContent()
+		self.pp_column:fitContent()
 		self:fitContent()
 	end)
 end
@@ -100,6 +119,18 @@ function PlayerCard:updateAccount()
 	self.name:setText(online:getUsername() or self.ui.localization:get("song_select.username"))
 	self.profile:fitContent()
 	self:fitContent()
+end
+
+---@param e gui.HoverEvent
+function PlayerCard:onHover(e)
+	Sounds.play("hover")
+end
+
+---@param e gui.MouseClickEvent
+function PlayerCard:onMouseClick(e)
+	if e.button ~= 1 or not self.on_click then return end
+	self.on_click()
+	return true
 end
 
 function PlayerCard:drawAvatar()

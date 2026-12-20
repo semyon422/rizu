@@ -5,7 +5,6 @@ The game offers several ways to filter your chart collection.
 Each of the calculators calculates difficulty differently, so you can choose from the following calculators:
 - **ENPS** - extended notes per second  
 - **osu!** star rate  
-- **MSD** calculator from Etterna, most suitable for 4K, also shows chart patterns.    
 
 1. Open the game settings by clicking on the gear icon in the lower left corner of the screen in the song selection menu.  
 2. Go to the `select` tab  
@@ -58,6 +57,7 @@ Example: `dj sharpnel difficulty>10 difficulty<20` - the list of charts will out
 
 Filters:
 - Difficulty: `difficulty`, `diff`, `d`.  
+- Top skillset of the chartdiff: `skillset`, `skill` — values `speed` (`spd`), `stamina` (`sta`), `jacks` (`jack`), `technical` (`tech`, `tec`), e.g. `skillset=speed`, `skill=tech`.
 - Chart duration: `duration`, `dur`, `len`, `l`  
 - BPM: `bpm`, `b`, `tempo`, `t`.  
 - Number of notes: `notes_count`, `nc`, `obj`.  

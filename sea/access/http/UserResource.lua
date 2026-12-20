@@ -9,7 +9,6 @@ local valid = require("valid")
 local types = require("sea.shared.types")
 local Roles = require("sea.access.Roles")
 local Timezone = require("sea.activity.Timezone")
-local ActivityDate = require("sea.activity.ActivityDate")
 local brand = require("brand")
 
 ---@class sea.UserResource: web.IResource
@@ -37,9 +36,6 @@ UserResource.routes = {
 	{"/users/:user_id/settings", {
 		GET = "getUserSettings",
 		POST = "updateSettings",
-	}},
-	{"/users/:user_id/teams", {
-		GET = "getUserTeams",
 	}},
 	{"/users/:user_id/roles", {
 		GET = "getUserRoles",
@@ -80,12 +76,6 @@ function UserResource:new(users, user_roles, user_badges, leaderboards, dans, us
 	self.user_activity_graph = user_activity_graph
 	self.views = views
 	self.user_connections = user_connections
-
-	self.testActivity = {
-		["21-03-2025"] = 30,
-		["24-03-2025"] = 40,
-		["25-03-2025"] = 10,
-	}
 end
 
 ---@param req web.IRequest
@@ -104,20 +94,11 @@ function UserResource:getUser(req, res, ctx)
 
 	local leaderboard_id = tonumber(ctx.query.lb) or 1
 	ctx.leaderboard = assert(self.leaderboards:getLeaderboard(leaderboard_id))
-	ctx.leaderboard_user = self.leaderboards:getLeaderboardUser(leaderboard_id, user.id)
 	ctx.leaderboard_user_history = self.leaderboards:getLeaderboardUserHistory(leaderboard_id, user.id)
 
-	local page = UserPage(self.users.users_access, ctx.session_user, user, self.leaderboards, self.dans)
+	local page = UserPage(self.users.users_access, ctx.session_user, user, self.leaderboards)
 
-	local date_t = os.date("*t", os.time() + 3600 * 24)
-	---@cast date_t -string
-
-	local user_activity_days = self.user_activity_graph:getUserActivityDays(
-		user.id,
-		user.activity_timezone,
-		ActivityDate(date_t.year - 1, date_t.month, date_t.day),
-		ActivityDate(date_t.year, date_t.month, date_t.day)
-	)
+	local user_activity_days = self.user_activity_graph:getYearActivity(user.id, user.activity_timezone)
 	page:setActivity(user_activity_days, user.activity_timezone)
 
 	ctx.page = page
@@ -125,27 +106,21 @@ function UserResource:getUser(req, res, ctx)
 
 	ctx.query.scores = ctx.query.scores or "top"
 
-	ctx.general_stats = page:getGeneralStats(user.id)
-	ctx.dan_clears = page:getDanClears()
+	ctx.dan_clears = self.dans:getBestUserDanClears(user)
 
 	ctx.main_container_type = "none"
 	ctx.edit_description = page:canUpdate() and ctx.query.edit_description == "true"
 	ctx.leaderboards = self.leaderboards:getLeaderboards()
-	ctx.scores, ctx.total_rating = page:getScores(ctx.leaderboard, user.id, ctx.query.scores)
+	ctx.scores = page:getScores(ctx.leaderboard, user.id, ctx.query.scores)
+	ctx.leaderboard_user, ctx.total_rating = page:getLeaderboardTotalRating(ctx.leaderboard, user.id)
+	ctx.leaderboard_player_count = self.leaderboards:getLeaderboardUsersCount(leaderboard_id)
+	ctx.play_stats = self.leaderboards:getPlayStats(ctx.leaderboard, user.id, ctx.leaderboard_user)
 
 	ctx.meta_tags["title"] = ("%s's profile - %s"):format(ctx.user.name or "Unknown", brand.name)
 	ctx.meta_tags["og:type"] = "profile"
 	ctx.meta_tags["profile:username"] = ctx.user.name
 	if ctx.user.avatar and ctx.user.avatar ~= "" then
 		ctx.meta_tags["og:image"] = ctx.user.avatar
-	end
-
-	if #ctx.general_stats ~= 0 then
-		local s = {}
-		for i, v in ipairs(ctx.general_stats) do
-			s[i] = ("%s: %s"):format(v.label, v.value)
-		end
-		ctx.meta_tags["description"] = table.concat(s, " | ")
 	end
 
 	ctx.user_badges = self.user_badges:getUserBadges(user)
@@ -221,7 +196,7 @@ function UserResource:getUserSettings(req, res, ctx)
 		return
 	end
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/user_settings.etlua", ctx, true)
 end
 
@@ -235,7 +210,7 @@ function UserResource:getUpdateEmail(req, res, ctx)
 		return
 	end
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
 end
 
@@ -249,15 +224,8 @@ function UserResource:getUpdatePassword(req, res, ctx)
 		return
 	end
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
-end
-
----@param req web.IRequest
----@param res web.IResponse
----@param ctx sea.RequestContext
-function UserResource:getUserTeams(req, res, ctx)
-	self.views:render_send(res, "sea/access/http/user_teams.etlua", ctx, true)
 end
 
 ---@param str string?
@@ -339,7 +307,7 @@ function UserResource:updateEmail(req, res, ctx)
 	})(body_params))
 
 	if not ok then
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		ctx.update_email_error = err
 		self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
 		return
@@ -351,7 +319,7 @@ function UserResource:updateEmail(req, res, ctx)
 	local user, err = self.users:updateEmail(ctx.session_user, current_password, new_email, ctx.time)
 
 	if not user then
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		ctx.update_email_error = err
 		self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
 		return
@@ -383,7 +351,7 @@ function UserResource:updatePassword(req, res, ctx)
 	local ok, err = validate_update_password(body_params)
 
 	if not ok then
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		ctx.update_password_error = err
 		self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
 		return
@@ -395,7 +363,7 @@ function UserResource:updatePassword(req, res, ctx)
 	local user, err = self.users:updatePassword(ctx.session_user, current_password, new_password, ctx.time)
 
 	if not user then
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		ctx.update_password_error = err
 		self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
 		return

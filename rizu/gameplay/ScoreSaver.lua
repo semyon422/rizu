@@ -8,8 +8,8 @@ local ReplayFactory = require("rizu.engine.replay.ReplayFactory")
 local ChartplayComputedFactory = require("rizu.engine.ChartplayComputedFactory")
 local ScoreSubmissionLog = require("rizu.gameplay.ScoreSubmissionLog")
 
----@class rizu.ScoreSaver
----@operator call: rizu.ScoreSaver
+---@class rizu.gameplay.ScoreSaver
+---@operator call: rizu.gameplay.ScoreSaver
 local ScoreSaver = class()
 
 ---@param fs fs.IFilesystem
@@ -36,8 +36,9 @@ end
 
 ---@param gameplay_session rizu.GameplaySession
 ---@param replayBase sea.ReplayBase Of the play.
+---@return string? err
 function ScoreSaver:saveScore(gameplay_session, replayBase)
-	local rhythm_engine = gameplay_session.rhythm_engine
+	local rhythm_engine = gameplay_session.rhythm_engine --[[@as rizu.gamemodes.mania.Engine]]
 	assert(rhythm_engine.score_engine, "Experimental modes cannot save or submit scores")
 	local pause_counter = rhythm_engine.pause_counter
 	local scoreEngine = rhythm_engine.score_engine
@@ -54,16 +55,17 @@ function ScoreSaver:saveScore(gameplay_session, replayBase)
 		pause_counter.count
 	)
 
-	self.fs:write("userdata/replays/" .. replay_hash, data)
+	local write_ok, written, write_err = pcall(self.fs.write, self.fs, "userdata/replays/" .. replay_hash, data)
+	if not write_ok or not written then
+		return "Replay write failed: " .. tostring(write_ok and write_err or written)
+	end
 
 	local chartdiff = assert(computeContext.chartdiff)
 	local chartdiff_copy = setmetatable(table_util.deepcopy(chartdiff), getmetatable(chartdiff))
 
-	chartdiff = self.library.chartsRepo:createUpdateChartdiff(chartdiff, created_at)
-
 	local chartplay = Chartplay()
 
-	local cc_factory = ChartplayComputedFactory(chartdiff, computeContext.diffcalc_context, scoreEngine, chartmeta.timings)
+	local cc_factory = ChartplayComputedFactory(chartdiff, scoreEngine, chartmeta.timings)
 	local chartplay_computed = cc_factory:getChartplayComputed()
 
 	chartplay:importChartplayBase(replay)
@@ -84,10 +86,19 @@ function ScoreSaver:saveScore(gameplay_session, replayBase)
 	chartplay.computed_at = created_at
 	chartplay.submitted_at = created_at
 
-	local _chartplay = self.library.chartsRepo:createChartplay(chartplay)
-	computeContext.chartplay = _chartplay
-
-	self.library.chartplayHitsRepo:setHits(_chartplay.id, scoreEngine.chart_info, scoreEngine.events)
+	local library = self.library
+	---@type sea.Chartplay
+	local saved
+	local ok, err = pcall(library.database.transaction, library.database, function()
+		library.chartsRepo:createUpdateChartdiff(chartdiff, created_at)
+		saved = library.chartsRepo:createChartplay(chartplay)
+		library.chartplayHitsRepo:setHits(saved.id, scoreEngine.chart_info, scoreEngine.events)
+	end)
+	if not ok then
+		print("Score save failed:", err)
+		return tostring(err):match("^[^\n]*")
+	end
+	computeContext.chartplay = saved
 
 	---@param event string
 	---@param fields {[string]: any}?
@@ -185,7 +196,7 @@ function ScoreSaver:saveScore(gameplay_session, replayBase)
 		end
 
 		log("rejected", {error = err or "unknown error"})
-		local events_data = string_buffer.encode(rhythm_engine.score_engine.events)
+		local events_data = string_buffer.encode(scoreEngine.events)
 		local events_path = "userdata/logs/score_submission_" .. replay_hash .. ".events"
 		local ok, write_err = self.fs:write(events_path, events_data)
 		if not ok then
@@ -204,7 +215,7 @@ function ScoreSaver:saveScore(gameplay_session, replayBase)
 
 	local config = self.configModel.configs.select
 	config.selected_chartplay_id = config.chartplay_id
-	config.chartplay_id = _chartplay.id
+	config.chartplay_id = saved.id
 end
 
 return ScoreSaver

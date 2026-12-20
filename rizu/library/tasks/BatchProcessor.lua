@@ -103,11 +103,11 @@ function BatchProcessor:processPrepared(items, stage, prepareFunc, applyFunc)
 		if #pending == 0 then
 			return
 		end
-		self.taskContext:dbBegin()
-		for _, prepared in ipairs(pending) do
-			applyFunc(prepared)
-		end
-		self.taskContext:dbCommit()
+		self.taskContext:dbTransaction(function()
+			for _, prepared in ipairs(pending) do
+				applyFunc(prepared)
+			end
+		end)
 		if self.onBatchCommitted then
 			self.onBatchCommitted(pending)
 		end

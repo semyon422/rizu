@@ -1,7 +1,7 @@
 local class = require("class")
 
----@class rizu.ScoreSubmissionLog
----@operator call: rizu.ScoreSubmissionLog
+---@class rizu.gameplay.ScoreSubmissionLog
+---@operator call: rizu.gameplay.ScoreSubmissionLog
 ---@field max_size integer
 ---@field path string
 local ScoreSubmissionLog = class()

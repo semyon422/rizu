@@ -70,13 +70,13 @@ Nothing here builds a table per call unless it says so.
 
 ---@class rizu.api.Gameplay
 ---@operator call: rizu.api.Gameplay
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 ---@field private bga_view rizu.skin.views.BgaView?
 ---@field private beat_chart table?
 ---@field private beat_points {time: number, beat_duration: number}[]
 local Gameplay = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Gameplay:new(game)
 	self.game = game
 end
@@ -89,7 +89,7 @@ local empty = {}
 ---@return boolean
 function Gameplay:isLoaded() return self.game.gameplayInteractor:getPlayfield() ~= nil end
 
----False for the experimental gamemodes: no score, no result screen. See finish().
+---False for the experimental gamemodes: hit counts only. See finish().
 ---@return boolean
 function Gameplay:hasScoring() return not self.game.gameplayInteractor.playfield:isExperimental() end
 
@@ -144,11 +144,11 @@ function Gameplay:resetLocalOffset() self.game.offsetController:resetLocalOffset
 -- Time
 
 ---@return number progress 0..1 from the first note to the last. The play is over at 1.
-function Gameplay:getProgress() return self.game.rhythm_engine:getProgress() end
+function Gameplay:getProgress() return self.game.gameplayInteractor.rhythm_engine:getProgress() end
 
 ---Seconds of chart time, the clock notes are drawn by.
 ---@return number
-function Gameplay:getTime() return self.game.rhythm_engine.visual_info:getTime() end
+function Gameplay:getTime() return self.game.gameplayInteractor.rhythm_engine.visual_info:getTime() end
 
 -- The score so far. nil in gamemodes without scoring, see getHitCounts() for those.
 
@@ -156,7 +156,7 @@ function Gameplay:getTime() return self.game.rhythm_engine.visual_info:getTime()
 ---@return string? text The way the judging system writes it.
 ---@return number? shown The number in `text`, for a skin that draws it its own way.
 function Gameplay:getScore()
-	local score_engine = self.game.rhythm_engine.score_engine
+	local score_engine = self.game.gameplayInteractor.rhythm_engine.score_engine
 	local source = score_engine and score_engine.scoreSource
 	if source then
 		local score = source:getScore()
@@ -168,7 +168,7 @@ end
 ---@return string? text "98.52%"
 ---@return number? shown The number in `text`, for a skin that draws it its own way.
 function Gameplay:getAccuracy()
-	local score_engine = self.game.rhythm_engine.score_engine
+	local score_engine = self.game.gameplayInteractor.rhythm_engine.score_engine
 	local source = score_engine and score_engine.accuracySource
 	if source then
 		local accuracy = source:getAccuracy()
@@ -179,30 +179,32 @@ end
 ---Gauges count 0..1 or 0..100, so this divides by the maximum.
 ---@return number? health 0..1
 function Gameplay:getHealths()
-	local score_engine = self.game.rhythm_engine.score_engine
-	local source = score_engine and score_engine.healthsSource
+	local engine = self.game.gameplayInteractor.rhythm_engine
+	if not engine then return end
+	local source = (engine.score_engine or engine).healthsSource
 	if source then return math.max(0, math.min(1, source:getHealths() / source:getMaxHealths())) end
 end
 
 ---@return boolean? failed The gauge is dead. nil without a gauge.
 ---@return boolean? passed The play counts as a clear if it ended now. nil without a gauge.
 function Gameplay:getGaugeStatus()
-	local score_engine = self.game.rhythm_engine.score_engine
-	local source = score_engine and score_engine.healthsSource
+	local engine = self.game.gameplayInteractor.rhythm_engine
+	if not engine then return end
+	local source = (engine.score_engine or engine).healthsSource
 	if source then return source:isFailed(), source:isPassed() end
 end
 
 ---@return integer? combo
 ---@return integer? max_combo
 function Gameplay:getCombo()
-	local score_engine = self.game.rhythm_engine.score_engine
+	local score_engine = self.game.gameplayInteractor.rhythm_engine.score_engine
 	local source = score_engine and score_engine.comboSource
 	if source then return source:getCombo(), source:getMaxCombo() end
 end
 
 ---@return number[]? windows Seconds from the note, one per judge from the best. nil without scoring.
 function Gameplay:getJudgeWindows()
-	local score_engine = self.game.rhythm_engine.score_engine
+	local score_engine = self.game.gameplayInteractor.rhythm_engine.score_engine
 	local source = score_engine and score_engine.judgesSource
 	local windows = source and (source --[[@as any]]).judge_windows
 	return windows and windows.windows
@@ -212,18 +214,12 @@ end
 ---@return integer hits
 ---@return integer misses
 function Gameplay:getHitCounts()
-	local engine = self.game.rhythm_engine
-	if engine.score_engine then
-		local base = engine.score_engine.scores.base
-		return base.hitCount, base.missCount
-	end
-	local rules = (engine --[[@as rizu.RulesEngine]]).rules
-	return rules.hits, rules.misses
+	return self.game.gameplayInteractor.rhythm_engine:getHitCounts()
 end
 
 ---@return string[] names From the best judge to the miss. Empty without scoring.
 function Gameplay:getJudgeNames()
-	local score_engine = self.game.rhythm_engine.score_engine
+	local score_engine = self.game.gameplayInteractor.rhythm_engine.score_engine
 	local source = score_engine and score_engine.judgesSource
 	return source and source:getJudgeNames() or empty
 end
@@ -231,7 +227,8 @@ end
 ---How many judgements getJudgement() has. Grows during the play; it starts again from 0 on retry.
 ---@return integer
 function Gameplay:getJudgementCount()
-	local score_engine = self.game.rhythm_engine.score_engine
+	local engine = self.game.gameplayInteractor.rhythm_engine
+	local score_engine = engine and engine.score_engine
 	return score_engine and #score_engine.sequence or 0
 end
 
@@ -241,7 +238,7 @@ end
 ---@return number delta Seconds off the note, negative is early. 0 unless kind is "hit".
 ---@return integer? judge Index in getJudgeNames().
 function Gameplay:getJudgement(i)
-	local score_engine = self.game.rhythm_engine.score_engine
+	local score_engine = assert(self.game.gameplayInteractor.rhythm_engine.score_engine)
 	local slice = score_engine.sequence[i]
 	local base = slice.base
 	local source = score_engine.judgesSource
@@ -254,29 +251,30 @@ end
 
 ---@return rizu.api.Note[] notes Sorted by time. The same table every frame, do not change it.
 function Gameplay:getVisibleNotes()
-	local visual_engine = self.game.rhythm_engine.visual_engine
+	local engine = self.game.gameplayInteractor.rhythm_engine --[[@as rizu.gamemodes.mania.Engine]]
+	local visual_engine = engine.visual_engine
 	return visual_engine and visual_engine.visible_notes or empty
 end
 
 ---Builds the list on every call: keep it.
 ---@return string[] columns "key1", "key2", "scratch1", in the order isColumnPressed() counts them.
 function Gameplay:getColumns()
-	local chart = self.game.rhythm_engine.chart
+	local chart = self.game.gameplayInteractor.rhythm_engine.chart
 	return chart and chart.inputMode:getInputs() or empty
 end
 
 ---@param column integer Index in getColumns().
 ---@return boolean
 function Gameplay:isColumnPressed(column)
-	local engine = self.game.rhythm_engine --[[@as rizu.gameplay.mania.Engine]]
+	local engine = self.game.gameplayInteractor.rhythm_engine --[[@as rizu.gamemodes.mania.Engine]]
 	return engine.isColumnPressed ~= nil and engine:isColumnPressed(column)
 end
 
 ---Where the play is inside the current beat, for something that pulses with the music.
 ---@return number? phase 0 on the beat up to 1 before the next one. nil without tempo data.
 function Gameplay:getBeatPhase()
-	local engine = self.game.rhythm_engine
-	local chart = engine.chart
+	local engine = self.game.gameplayInteractor.rhythm_engine
+	local chart = engine and engine.chart
 	if not chart then return end
 	if self.beat_chart ~= chart then
 		local points = {} ---@type {time: number, beat_duration: number}[]
@@ -371,15 +369,14 @@ function Gameplay:movePointer(x, y, width, height, transform, time)
 	interactor:movePointer(x, y, time or self.game.global_timer:getTime())
 end
 
--- The end of a play in a gamemode without scoring. It has no result screen: show a summary instead.
+-- The end of a play in a gamemode without scoring. Read the result through api.result:getResult().
 
 ---Call when getProgress() reaches 1. Stops taking input, pauses and keeps the replay of the attempt.
 ---@return string? status What happened to the replay, nil for autoplay and replays.
 function Gameplay:finish()
 	local interactor = self.game.gameplayInteractor
 	interactor:saveLocalReplay()
-	interactor.complete = true
-	interactor:pause()
+	interactor:finish()
 	return interactor.replay_status
 end
 
@@ -388,8 +385,10 @@ end
 ---@return string? err
 function Gameplay:watchLocalReplay()
 	local interactor = self.game.gameplayInteractor
-	local meta = self.game.rhythm_engine.chartmeta
-	local ok, err = interactor:loadLocalReplay(meta.hash, meta.index, meta.mode)
+	local engine = self.game.gameplayInteractor.rhythm_engine
+	if not engine then return false, "No chart loaded." end
+	local meta = engine.chartmeta
+	local ok, err = interactor:loadLocalReplay(meta.hash, meta.index, engine.mode)
 	if not ok then return false, err end
 	interactor:retry()
 	return true

@@ -1,33 +1,24 @@
-<section class="hero">
-	<div class="hero-body">
-		<p class="title">User role</p>
-		<p class="subtitle"><%= user_role.role %></p>
-	</div>
-</section>
+<div class="page-head">
+	<h1 class="page-title">User role</h1>
+	<p class="page-subtitle"><%= user_role.role %></p>
+</div>
 
-<nav class="level">
-	<div class="level-left">
-		<p class="level-item">
-			<a hx-patch hx-vals='{"duration": 2592000}' href="/users/<%= user.id %>/roles/<%= user_role.role %>" class="button is-success">Add 1 month</a>
-		</p>
-		<p class="level-item">
-			<a hx-patch hx-vals='{"duration": -2592000}' href="/users/<%= user.id %>/roles/<%= user_role.role %>" class="button is-success">Sub 1 month</a>
-		</p>
+<div class="toolbar">
+	<div class="toolbar__group">
+		<a hx-patch hx-vals='{"duration": 2592000}' href="/users/<%= user.id %>/roles/<%= user_role.role %>" class="zzz-btn-primary">Add 1 month</a>
+		<a hx-patch hx-vals='{"duration": -2592000}' href="/users/<%= user.id %>/roles/<%= user_role.role %>" class="zzz-btn-primary">Sub 1 month</a>
 		<% if user_role:isExpirable() then %>
-			<p class="level-item">
-				<a hx-patch hx-vals='{"unexpire": true}' hx-confirm="Make unexpirable?" href="/users/<%= user.id %>/roles/<%= user_role.role %>" class="button is-success">Unexpire</a>
-			</p>
+			<a hx-patch hx-vals='{"unexpire": true}' hx-confirm="Make unexpirable?" href="/users/<%= user.id %>/roles/<%= user_role.role %>" class="zzz-btn-primary">Unexpire</a>
 		<% end %>
 	</div>
 
-	<div class="level-right">
-		<p class="level-item">
-			<a hx-delete hx-confirm="Delete role?" href="/users/<%= user.id %>/roles/<%= user_role.role %>" class="button is-success">Delete</a>
-		</p>
+	<div class="toolbar__group">
+		<a hx-delete hx-confirm="Delete role?" href="/users/<%= user.id %>/roles/<%= user_role.role %>" class="zzz-btn-danger">Delete</a>
 	</div>
-</nav>
+</div>
 
-<table class="table is-fullwidth is-striped">
+<div class="zzz-panel table-panel">
+	<table class="data-table">
 	<thead>
 		<th>Started at</th>
 		<th>Expires at</th>
@@ -42,5 +33,5 @@
 			<td><%= user_role:getTotalTime(os.time()) %></td>
 		</tr>
 	</tbody>
-</table>
-
+	</table>
+</div>

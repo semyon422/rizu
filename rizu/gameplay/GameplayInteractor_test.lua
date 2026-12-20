@@ -2,12 +2,9 @@ local ReplayBase = require("sea.replays.ReplayBase")
 local InputMode = require("chart.core.InputMode")
 local GameplayInteractor = require("rizu.gameplay.GameplayInteractor")
 local GameplaySession = require("rizu.gameplay.GameplaySession")
-local RhythmEngine = require("rizu.gameplay.mania.Engine")
-local ManiaInput = require("rizu.gameplay.mania.Input")
+local RhythmEngine = require("rizu.gamemodes.mania.Engine")
+local ManiaInput = require("rizu.gamemodes.mania.Input")
 local Gamemodes = require("rizu.gameplay.Gamemodes")
-local ReplayStore = require("rizu.gameplay.ReplayStore")
-local ReplayRecorder = require("rizu.engine.replay.ReplayRecorder")
-local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 local TestChartFactory = require("sea.chart.TestChartFactory")
 local TimingValues = require("sea.chart.TimingValues")
 local PauseModel = require("sphere.models.PauseModel")
@@ -60,7 +57,7 @@ function test.paused_input_updates_binding(t)
 	local session = {receive = function() end}
 	local input = ManiaInput({["4key"] = {{{"a", "keyboard", 1}}}}, "4key")
 	local interactor = setmetatable({
-		game = {global_timer = {getTime = function() return 0 end}},
+		clock = {getTime = function() return 0 end}, game = {},
 		gameplay_session = session,
 		gamemode = Gamemodes.mania,
 		input = input,
@@ -69,6 +66,41 @@ function test.paused_input_updates_binding(t)
 	t:has_not_error(function()
 		interactor:receive({name = "inputchanged", "keyboard", 1, "a", true})
 	end)
+end
+
+---@param t testing.T
+function test.debounce_filters_press_release_pairs_per_key(t)
+	local events = {}
+	local interactor = setmetatable({
+		clock = {getTime = function() return 1 end}, game = {},
+		gameplay_session = {receive = function(_, event) table.insert(events, event) end},
+		gamemode = Gamemodes.mania,
+		input = ManiaInput({["4key"] = {
+			{{"a", "keyboard", 1}},
+			{{"s", "keyboard", 1}},
+		}}, "4key"),
+		input_debounce = 0.01,
+		next_press = {},
+		keys_down = {},
+	}, {__index = GameplayInteractor})
+	---@cast interactor rizu.GameplayInteractor
+
+	local function tap(key, time)
+		interactor:receive({name = "inputchanged", time = time, "keyboard", 1, key, true})
+		interactor:receive({name = "inputchanged", time = time + 0.001, "keyboard", 1, key, false})
+	end
+	tap("a", 0)
+	tap("a", 0.003)
+	tap("s", 0.005)
+	tap("a", 0.01)
+	t:eq(#events, 6)
+	t:eq(events[2].value, false)
+	t:eq(events[3].column, 2)
+	t:eq(events[5].column, 1)
+
+	interactor.input_debounce = 0
+	tap("a", 0.012)
+	t:eq(#events, 8)
 end
 
 ---@param t testing.T
@@ -90,7 +122,7 @@ function test.direct_engine_pause_preserves_long_note_and_binding(t)
 	session:update(2)
 	local time = 2
 	local interactor = setmetatable({
-		game = {global_timer = {getTime = function() return time end}},
+		clock = {getTime = function() return time end}, game = {},
 		gameplay_session = session,
 		gamemode = Gamemodes.mania,
 		input = ManiaInput({["4key"] = {
@@ -151,14 +183,15 @@ function test.retry_request_starts_one_fresh_attempt(t)
 				load = function() t:eq(attempts, 1); t:eq(plays, 0) end,
 			},
 			gameplay_session = session,
+			clock = {getTime = function() return 10 end},
 			game = {
 				pauseModel = pause_model,
-				global_timer = {getTime = function() return 10 end},
 				multiplayerModel = {client = {isInRoom = function() return false end}},
 			},
-			load = function(self, autoplay)
+			loadAttempt = function(self, autoplay)
 				t:eq(autoplay, true)
 				attempts = attempts + 1
+				self.playfield:load()
 				self.gameplay_session = {update = function() end, play = function()
 					plays = plays + 1
 				end}
@@ -180,86 +213,52 @@ function test.retry_request_starts_one_fresh_attempt(t)
 end
 
 ---@param t testing.T
-function test.aim_deadlines_wait_for_queued_input_and_score_is_never_saved(t)
+function test.taiko_deadlines_wait_for_queued_input_and_score_is_never_saved(t)
 	local updates, saves = 0, 0
-	local re = {mode = "osu", unloadAudio = function() end, setTime = function() end}
+	local re = {mode = "taiko", getResult = function() return {} end, unload = function() end, setTime = function() end}
 	local session = {
 		rhythm_engine = re, play_type = "manual",
 		update = function() updates = updates + 1 end,
-		hasResult = function() return false end,
+		hasResult = function() return true end,
 	}
 	local interactor = setmetatable({
-		loaded = true, load_generation = 0, gameplay_session = session, gamemode = Gamemodes.osu,
+		loaded = true, load_generation = 0, gameplay_session = session, gamemode = Gamemodes.taiko,
+		rhythm_engine = re,
+		clock = {getTime = function() return 10 end},
 		game = {
-			rhythm_engine = re, global_timer = {getTime = function() return 10 end},
 			pauseModel = {update = function() end}, windowModel = {setVsyncOnSelect = function() end},
 			discordModel = {setPresence = function() end}, multiplayerModel = {client = {setPlaying = function() end}},
 		},
-		replay_stores = {osu = {save = function() saves = saves + 1 return "local.json" end}},
-		score_saver = {saveScore = function() error("must not save/submit an Aim score") end},
+		replay_stores = {taiko = {save = function() saves = saves + 1 return "local.json" end}},
+		score_saver = {saveScore = function() error("must not save/submit a Taiko score") end},
 	}, {__index = GameplayInteractor})
-	interactor:update(0.25)
+	interactor:update(0.25, false)
 	t:eq(updates, 0)
 	interactor:update(0.25, true)
 	t:eq(updates, 1)
+	t:eq(interactor:hasResult(), false)
 	interactor:unloadGameplay()
 	t:eq(saves, 1)
 	t:eq(interactor.loaded, false)
 end
 
 ---@param t testing.T
-function test.local_replay_base_replaces_the_selection_without_touching_it(t)
-	local source = ReplayBase()
-	source.rate = 2
-	source.modifiers = {{id = 1}}
-	local fs = FakeFilesystem()
-	local hash = ("a"):rep(32)
-	local interactor = setmetatable({replay_base = source,
-		replay_stores = {osu = ReplayStore(fs, Gamemodes.osu.ReplayBase)}}, {__index = GameplayInteractor})
-	t:eq(interactor:getPreparationBase(), source)
-	-- Mania modifiers do not reach another gamemode: only the rate is shared.
-	local selected = Gamemodes.osu:getReplayBase(source)
-	t:eq(selected.rate, 2)
-	t:eq(selected.modifiers, nil)
-	t:eq(Gamemodes.mania:getReplayBase(source), source)
-
-	local recorder = ReplayRecorder()
-	recorder:record(0, VirtualInputEvent(1, true, 1, {1, 2}))
-	interactor.replay_stores.osu:save({play_type = "manual", replay_recorder = recorder, rhythm_engine = {
-		chartmeta = {hash = hash, index = 1}, time_engine = {timer = {rate = 1.5}}}})
-	t:eq(interactor:loadLocalReplay(hash, 1, "mania"), false)
-	t:eq(interactor:loadLocalReplay(hash, 1, "osu"), true)
-	local base = interactor:getPreparationBase()
-	t:eq(base.rate, 1.5)
-	t:eq(Gamemodes.osu:getReplayBase(base), base)
-	t:eq(source.rate, 2)
-	-- The worker thread receives plain data and rebuilds the same base from it.
-	local data = {}
-	base:exportReplayBase(data)
-	data.format = "rizu-aim-sliders-1"
-	local rebuilt = Gamemodes.osu:createReplayBase(data)
-	t:eq(rebuilt.rate, 1.5)
-	t:eq(rebuilt:hasStacking(), false)
-end
-
----@param t testing.T
 function test.core_runtime_preparation_precedes_playback_and_ui_getter(t)
-	local calls = {}
-	local engine = {chartmeta = {mode = "mania"}, chart = {inputMode = "4key"}, unloadAudio = function() end}
+	local calls = {} ---@type string[]
+	local engine = {mode = "mania", chart = {inputMode = "4key"}}
 	local renderer = require("rizu.gameplay.views.PlayfieldRenderer")({})
 	renderer.load = function() calls[#calls + 1] = "runtime" end
 	local settings = Settings.createConfig(FakeFilesystem())
 	local interactor = setmetatable({load_generation = 0, loaded = false,
-		game = {rhythm_engine = engine, settings = settings, skinRegistry = {
+		game = {settings = settings, skinRegistry = {
 			resolve = function() return {} end,
 			createRenderer = function() return renderer end,
-		}, unloadAudio = function() end,
-		windowModel = {setVsyncOnSelect = function() end}, discordModel = {setPresence = function() end},
-		multiplayerModel = {client = {setPlaying = function() end}}}, mania_renderer = renderer}, {__index = GameplayInteractor})
+		}},
+	}, {__index = GameplayInteractor})
 	interactor.game.gameplayInteractor = interactor
 	interactor.playfield = require("rizu.gameplay.Playfield")(interactor.game)
 	interactor.prepareGameplayAsync = function(self)
-		self.playfield:load()
+		self.playfield:load(engine)
 		calls[#calls + 1] = "play"
 		self.loaded = true
 		return true
@@ -268,7 +267,7 @@ function test.core_runtime_preparation_precedes_playback_and_ui_getter(t)
 	t:assert(interactor:loadGameplayAsync({}))
 	t:tdeq(calls, {"runtime", "play"})
 	t:eq(interactor:getPlayfield(), interactor.playfield)
-	interactor.playfield:load() -- UI entry must not duplicate runtime/HUD loading.
+	interactor.playfield:load(engine) -- UI entry must not duplicate runtime/HUD loading.
 	t:eq(#calls, 2)
 	interactor.playfield:unload()
 end
@@ -291,8 +290,7 @@ function test.update_advances_ready_playfield_after_session_and_pause(t)
 		update = function(_, dt) calls[#calls + 1] = "runtime"; t:eq(dt, 0.25) end,
 		updateBackgroundHud = function(_, dt) calls[#calls + 1] = "background"; t:eq(dt, 0.25) end,
 		updateHud = function(_, dt) calls[#calls + 1] = "hud"; t:eq(dt, 0.25) end,
-	}, gameplay_session = {update = function() calls[#calls + 1] = "session" end}, game = {
-		global_timer = {getTime = function() return 10 end},
+	}, gameplay_session = {update = function() calls[#calls + 1] = "session" end}, clock = {getTime = function() return 10 end}, game = {
 		pauseModel = {update = function() calls[#calls + 1] = "pause" end},
 	}}, {__index = GameplayInteractor})
 	interactor:update(0.25)
@@ -307,22 +305,18 @@ end
 
 ---@param t testing.T
 function test.after_input_pass_does_not_update_playfield_twice(t)
-	for _, gamemode in ipairs({Gamemodes.osu, Gamemodes.catch, Gamemodes.taiko, Gamemodes.sdvx}) do
-		local calls = {} ---@type string[]
-		local interactor = setmetatable({loaded = true, load_state = "ready", gamemode = gamemode, playfield = {
-			update = function(_, dt) calls[#calls + 1] = "runtime"; t:eq(dt, 0.25) end,
-			updateBackgroundHud = function() calls[#calls + 1] = "background" end,
-			updateHud = function() calls[#calls + 1] = "hud" end,
-		}, gameplay_session = {update = function() calls[#calls + 1] = "session" end}, game = {
-			rhythm_engine = {},
-			global_timer = {getTime = function() return 10 end},
-			pauseModel = {update = function() calls[#calls + 1] = "pause" end},
-		}}, {__index = GameplayInteractor})
-		interactor:update(0.25)
-		t:tdeq(calls, {"runtime", "background", "hud"})
-		interactor:update(0.25, true)
-		t:tdeq(calls, {"runtime", "background", "hud", "session", "pause"})
-	end
+	local calls = {} ---@type string[]
+	local interactor = setmetatable({loaded = true, load_state = "ready", gamemode = Gamemodes.taiko, playfield = {
+		update = function(_, dt) calls[#calls + 1] = "runtime"; t:eq(dt, 0.25) end,
+		updateBackgroundHud = function() calls[#calls + 1] = "background" end,
+		updateHud = function() calls[#calls + 1] = "hud" end,
+	}, gameplay_session = {update = function() calls[#calls + 1] = "session" end}, clock = {getTime = function() return 10 end}, game = {
+		pauseModel = {update = function() calls[#calls + 1] = "pause" end},
+	}}, {__index = GameplayInteractor})
+	interactor:update(0.25, false)
+	t:tdeq(calls, {"runtime", "background", "hud"})
+	interactor:update(0.25, true)
+	t:tdeq(calls, {"runtime", "background", "hud", "session", "pause"})
 end
 
 ---@param t testing.T
@@ -339,21 +333,21 @@ end
 ---@param t testing.T
 function test.unload_is_idempotent_for_loading_failed_and_ready_gameplay(t)
 	for _, state in ipairs({"loading", "failed", "ready"}) do
-		local calls = {playfield = 0, audio = 0, bga = 0, skip = 0, score = 0, playing = 0, lamps = 0}
+		local calls = {playfield = 0, unload = 0, skip = 0, score = 0, playing = 0, lamps = 0}
 		local session = {hasResult = function() return true end}
 		local replay_base = ReplayBase()
 		local interactor = setmetatable({load_state = state, loaded = state == "ready", replay_stores = {},
 			replay_base = replay_base,
-			load_generation = 0, gameplay_session = session,
+			load_generation = 0, gameplay_session = session, gamemode = Gamemodes.mania,
+			rhythm_engine = {
+				setTime = function() calls.skip = calls.skip + 1 end,
+				getTime = function() return 10 end,
+				chartdiff = {start_time = 0, duration = 10},
+				play_progress = {start_time = 0, duration = 10},
+				getResult = function() return {} end,
+				unload = function() calls.unload = calls.unload + 1 end,
+			},
 			game = {
-				rhythm_engine = {
-					setTime = function() calls.skip = calls.skip + 1 end,
-					getTime = function() return 10 end,
-					chartdiff = {start_time = 0, duration = 10},
-					play_progress = {start_time = 0, duration = 10},
-					unloadAudio = function() calls.audio = calls.audio + 1 end,
-					bga_engine = {unload = function() calls.bga = calls.bga + 1 end},
-				},
 				windowModel = {setVsyncOnSelect = function() end},
 				discordModel = {setPresence = function() end},
 				chartSelector = {updateLamps = function() calls.lamps = calls.lamps + 1 end},
@@ -368,7 +362,7 @@ function test.unload_is_idempotent_for_loading_failed_and_ready_gameplay(t)
 				calls.score = calls.score + 1
 			end},
 		}, {__index = GameplayInteractor})
-		interactor.playfield = {unload = function()
+		interactor.playfield = {load_generation = 0, unload = function()
 			t:eq(interactor.loaded, false)
 			t:eq(interactor.load_generation, 1)
 			calls.playfield = calls.playfield + 1
@@ -377,8 +371,8 @@ function test.unload_is_idempotent_for_loading_failed_and_ready_gameplay(t)
 		interactor:unloadGameplay()
 		interactor:unloadGameplay()
 		t:eq(calls.playfield, 1)
-		t:eq(calls.audio, 1)
-		t:eq(calls.bga, 1)
+		t:eq(calls.unload, 1)
+		t:eq(interactor.rhythm_engine, nil)
 		t:eq(calls.playing, 1)
 		t:eq(calls.skip, state == "ready" and 1 or 0)
 		t:eq(calls.score, state == "ready" and 1 or 0)
@@ -396,15 +390,15 @@ function test.partial_play_is_not_saved_until_chart_end(t)
 		local saves = 0
 		local interactor = setmetatable({load_state = "ready", loaded = true, replay_stores = {},
 			replay_base = ReplayBase(),
-			load_generation = 0, gameplay_session = {hasResult = function() return true end},
+			load_generation = 0, gamemode = Gamemodes.mania, gameplay_session = {hasResult = function() return true end},
+			rhythm_engine = {
+				getTime = function() return time end,
+				chartdiff = {start_time = 2, duration = 6},
+				play_progress = {start_time = 2, duration = 8},
+				setTime = function() end,
+				getResult = function() return {} end, unload = function() end,
+			},
 			game = {
-				rhythm_engine = {
-					getTime = function() return time end,
-					chartdiff = {start_time = 2, duration = 6},
-					play_progress = {start_time = 2, duration = 8},
-					setTime = function() end,
-					unloadAudio = function() end,
-				},
 				windowModel = {setVsyncOnSelect = function() end},
 				discordModel = {setPresence = function() end},
 				chartSelector = {updateLamps = function() end},
@@ -412,9 +406,27 @@ function test.partial_play_is_not_saved_until_chart_end(t)
 			},
 			score_saver = {saveScore = function() saves = saves + 1 end},
 		}, {__index = GameplayInteractor})
-		interactor.playfield = {unload = function() end, clearSkin = function() end}
+		interactor.playfield = {load_generation = 0, unload = function() end, clearSkin = function() end}
 		return interactor, function() return saves end
 	end
+
+	local standalone, standalone_saves = make_interactor(12)
+	local mounted ---@type string?
+	standalone.game.fs = {
+		mount = function(_, source) mounted = source return true end,
+		unmount = function(_, source) t:eq(source, mounted) mounted = nil return true end,
+	}
+	standalone.game.multiplayerModel.client.isInRoom = function() return false end
+	standalone.loadGameplayAsync = function(_, view)
+		t:eq(view.chartfile_name, "test.osu")
+		t:eq(view.location_path, view.location_dir .. "/test.osu")
+		return true
+	end
+	t:assert(standalone:loadFileAsync([[C:\songs\test.osu]]))
+	t:eq(mounted, "C:/songs/.")
+	standalone:unloadGameplay()
+	t:eq(mounted, nil)
+	t:eq(standalone_saves(), 0)
 
 	local partial, partial_saves = make_interactor(7.9)
 	partial:unloadGameplay()
@@ -444,7 +456,7 @@ function test.dead_gauge_stops_a_manual_play_and_is_saved_at_the_end(t)
 			getTime = function() return 10 end,
 			chartdiff = {start_time = 2, duration = 6},
 			setTime = function() end,
-			unloadAudio = function() end,
+			getResult = function() return {} end, unload = function() end,
 		}
 		local pause_model = PauseModel(settings, rhythm_engine)
 		pause_model:load()
@@ -458,11 +470,11 @@ function test.dead_gauge_stops_a_manual_play_and_is_saved_at_the_end(t)
 				update = function() end,
 				hasResult = function() return play_type == "manual" end,
 			},
+			rhythm_engine = rhythm_engine,
+			clock = {getTime = function() return 10 end},
 			game = {
 				settings = settings,
 				pauseModel = pause_model,
-				rhythm_engine = rhythm_engine,
-				global_timer = {getTime = function() return 10 end},
 				windowModel = {setVsyncOnSelect = function() end},
 				discordModel = {setPresence = function() end},
 				chartSelector = {updateLamps = function() end},
@@ -473,7 +485,7 @@ function test.dead_gauge_stops_a_manual_play_and_is_saved_at_the_end(t)
 			},
 			score_saver = {saveScore = function() saves = saves + 1 end},
 		}, {__index = GameplayInteractor})
-		interactor.playfield = {unload = function() end, clearSkin = function() end}
+		interactor.playfield = {load_generation = 0, unload = function() end, clearSkin = function() end}
 		interactor:update(0, true)
 		return interactor, function() return saves end
 	end
@@ -501,6 +513,42 @@ function test.dead_gauge_stops_a_manual_play_and_is_saved_at_the_end(t)
 	local replay = make_interactor("replay", false)
 	t:eq(replay.fail_stopped, nil)
 	t:eq(replay:isFailed(), false)
+end
+
+---@param t testing.T
+function test.mania_attempt_binds_the_new_engine_and_input(t)
+	local chart = TestChartFactory():create("4key", {{time = 1, column = 1}})
+	---@type rizu.RhythmEngine?, rizu.RhythmEngine?
+	local bound, calibrated
+	local game = {
+		computeContext = chart,
+		global_timer = require("rizu.game.GlobalTimer")(),
+		settings = Settings.createConfig(FakeFilesystem()),
+		configModel = {configs = {gamemodes = {}, input = {["4key"] = {{{"a", "keyboard", 1}}}}}},
+		resource_loader = {resources = {}},
+		resultController = {clearReplay = function() end},
+		pauseModel = {setRhythmEngine = function(_, engine) bound = engine end},
+		offsetController = {
+			setRhythmEngine = function(_, engine) calibrated = engine end,
+			updateAudioOffset = function() end,
+		},
+	}
+	local play = GameplayInteractor(game --[[@as any]])
+	play.audio_disabled = true
+	play.gamemode = Gamemodes.mania
+	play:setReplayBase(ReplayBase())
+	play:loadAttempt(false)
+	play:play()
+	t:eq(bound, play.rhythm_engine)
+	t:eq(calibrated, play.rhythm_engine)
+	play:receive({name = "inputchanged", "keyboard", 1, "a", true})
+	t:eq(#assert(play.gameplay_session).replay_recorder.frames, 1)
+	play:finish()
+	local result = assert(play.result) --[[@as rizu.gamemodes.mania.ScoreResult]]
+	play:unload()
+	t:eq(play.rhythm_engine, nil)
+	t:eq(result.mode, "mania")
+	t:assert(result.score_engine.judgesSource)
 end
 
 return test

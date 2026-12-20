@@ -84,6 +84,24 @@ function test.has_role(t)
 end
 
 ---@param t testing.T
+function test.validate_register_name_length(t)
+	local user_values = UserInsecure()
+	user_values.email = "user@example.com"
+	user_values.password = "password"
+
+	user_values.name = ("a"):rep(32)
+	t:assert(user_values:validateRegister())
+
+	user_values.name = ("é"):rep(32)
+	t:assert(user_values:validateRegister())
+
+	user_values.name = ("a"):rep(33)
+	local ok, errs = user_values:validateRegister()
+	t:eq(ok, nil)
+	t:eq(errs and errs[1], "name is too long")
+end
+
+---@param t testing.T
 function test.register_email_password(t)
 	local ctx = create_test_ctx()
 

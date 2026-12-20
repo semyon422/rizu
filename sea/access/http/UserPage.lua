@@ -2,14 +2,16 @@ local class = require("class")
 local format = require("sea.shared.format")
 local time_util = require("time_util")
 local math_util = require("math_util")
-local dan_list = require("sea.dan.dan_list")
 local RatingCalc = require("sea.leaderboards.RatingCalc")
 local TotalRating = require("sea.leaderboards.TotalRating")
 local ModifierModel = require("sphere.models.ModifierModel")
 local Format = require("sphere.views.Format")
+local UserScores = require("sea.access.UserScores")
+local UserProfile = require("sea.access.UserProfile")
 
 ---@class sea.UserPage
 ---@operator call: sea.UserPage
+---@field userProfile sea.access.UserProfile
 local UserPage = class()
 
 UserPage.activityWeeks = 53
@@ -18,13 +20,13 @@ UserPage.activityWeeks = 53
 ---@param session_user sea.User
 ---@param target_user sea.User
 ---@param leaderboards sea.Leaderboards
----@param dans sea.Dans
-function UserPage:new(users_access, session_user, target_user, leaderboards, dans)
+function UserPage:new(users_access, session_user, target_user, leaderboards)
 	self.usersAccess = users_access
 	self.sessionUser = session_user
 	self.targetUser = target_user
 	self.leaderboards = leaderboards
-	self.dans = dans
+	self.userScores = UserScores(leaderboards)
+	self.userProfile = UserProfile(leaderboards, self.userScores)
 end
 
 ---@return boolean
@@ -64,6 +66,7 @@ function UserPage:getActivityWeekLabels()
 	for week = 1, self.activityWeeks do
 		local delta = (((week - 1) * 7) + 1) - self.maxDays
 		local month = os.date("%b", self.currentDateStartTime + (delta * 60 * 60 * 24))
+		---@cast month string
 
 		if not current_month_name then
 			current_month_name = month
@@ -137,6 +140,40 @@ function UserPage:formatPlayTime()
 	return ("%i hours"):format(hours)
 end
 
+---@param play_time number
+---@return string
+function UserPage:formatPlayTimeHours(play_time)
+	return ("%dh"):format(math.floor(play_time / 3600))
+end
+
+---@param rank integer?
+---@param player_count integer?
+---@return number?
+function UserPage:getTopPercent(rank, player_count)
+	if not rank or rank <= 0 or not player_count or player_count <= 0 then
+		return nil
+	end
+
+	return math.min(100, rank / player_count * 100)
+end
+
+---@param rank integer?
+---@param player_count integer?
+---@return string
+function UserPage:formatTopPercent(rank, player_count)
+	local percent = self:getTopPercent(rank, player_count)
+
+	if not percent then
+		return "?"
+	end
+
+	if percent < 0.01 then
+		return "<0.01%"
+	end
+
+	return ("%.2f%%"):format(percent)
+end
+
 ---@return string
 function UserPage:formatRole()
 	local time = os.time()
@@ -154,79 +191,116 @@ function UserPage:formatRole()
 	return ""
 end
 
+---@param lb sea.Leaderboard
 ---@param user_id integer
----@return {label: string, value: string}[]
-function UserPage:getGeneralStats(user_id)
-	local lb_id = 1
-	local lb = self.leaderboards:getLeaderboard(lb_id)
-	local lb_user = self.leaderboards:getLeaderboardUser(lb_id, user_id)
+---@return sea.LeaderboardUser?
+---@return sea.TotalRating
+function UserPage:getLeaderboardTotalRating(lb, user_id)
+	return self.userProfile:getLeaderboardTotalRating(lb, user_id)
+end
 
-	if not lb_user or not lb then
-		return {}
+---@alias sea.UserPage.SkillsetRow { label: string, value: string, fraction: number, bar_fraction: number, x: number, y: number, vertex_x: number, vertex_y: number, label_x: number, label_y: number }
+---@alias sea.UserPage.Skillsets { rows: sea.UserPage.SkillsetRow[], points: string, outer_points: string, mid_points: string, inner_points: string }
+
+-- Radar/bar data for accuracy + the 4 skillsets of the given leaderboard,
+-- so switching leaderboards on the profile also switches the radar values.
+-- Always returned (zero-filled without an entry on that leaderboard) so the chart is shown on every profile.
+---@param lb sea.Leaderboard
+---@param user_id integer
+---@return sea.UserPage.Skillsets
+function UserPage:getSkillsets(lb, user_id)
+	local lb_user, total_rating = self:getLeaderboardTotalRating(lb, user_id)
+
+	local accuracy = lb_user and lb_user:getNormAccuracy() or 0
+	---@type sea.UserPage.SkillsetRow[]
+	local rows = {
+		{label = "Accuracy", value = ("%0.2f%%"):format(accuracy * 100), fraction = accuracy, bar_fraction = accuracy, x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0},
+	}
+	for _, skill in ipairs(TotalRating.skills) do
+		local value = lb_user and total_rating[skill.column] or 0
+		table.insert(rows, {
+			label = skill.name, value = format.float4(value), fraction = value / 45, bar_fraction = 0,
+			x = 0, y = 0, vertex_x = 0, vertex_y = 0, label_x = 0, label_y = 0,
+		})
 	end
 
-	local cells = {}
+	-- Bars read as a balance against the strongest skillset (website_design),
+	-- unlike the radar which keeps the absolute 0-45 scale. Accuracy keeps
+	-- its own 0-1 fraction as its bar width.
+	local max_skill_fraction = 0
 
-	table.insert(cells, {
-		label = RatingCalc:postfix(lb.rating_calc):upper(),
-		value = format.float4(lb_user.total_rating),
-	})
+	for i = 2, #rows do
+		max_skill_fraction = math.max(max_skill_fraction, rows[i].fraction)
+	end
 
-	table.insert(cells, {
-		label = "Accuracy",
-		value = ("%0.2f%%"):format(lb_user:getNormAccuracy() * 100),
-	})
+	for i = 2, #rows do
+		rows[i].bar_fraction = max_skill_fraction > 0 and rows[i].fraction / max_skill_fraction or 0
+	end
 
-	-- TODO: Get these values from the main leaderboard.
-	-- TODO: People have their preferences in rating calculators, let them choose one or two options in the settings. This is a personal option.
-	-- table.insert(cells, {label = "PP", value = "15028"})
-	-- table.insert(cells, {label = "MSD", value = "33.42"})
+	local cx, cy, radius = 120, 100, 62
+	local points = {}
+	local outer_points = {}
+	local mid_points = {}
+	local inner_points = {}
 
-	-- Accuracy should always be displayed
-	-- table.insert(cells, {label = "Accuracy", value = "90.81%"})
+	local function round(n)
+		return math.floor(n * 10 + 0.5) / 10
+	end
 
-	-- The owner of the profile decides which dans to display
-	-- table.insert(cells, {label = "4K Regular dan", value = "Delta"})
-	-- table.insert(cells, {label = "Satellite", value = "Lv.6"})
+	for i, row in ipairs(rows) do
+		row.fraction = math.max(0, math.min(1, row.fraction))
 
-	return cells
+		local angle = math.rad(-90 + (i - 1) * 360 / #rows)
+		local cos = math.cos(angle)
+		local sin = math.sin(angle)
+
+		row.x = round(cx + cos * radius * row.fraction)
+		row.y = round(cy + sin * radius * row.fraction)
+		row.vertex_x = round(cx + cos * radius)
+		row.vertex_y = round(cy + sin * radius)
+		row.label_x = round(cx + cos * radius * 1.29)
+		row.label_y = round(cy + sin * radius * 1.29)
+
+		table.insert(points, ("%s,%s"):format(row.x, row.y))
+		table.insert(outer_points, ("%s,%s"):format(row.vertex_x, row.vertex_y))
+		table.insert(mid_points, ("%s,%s"):format(
+			round(cx + cos * radius * 0.66),
+			round(cy + sin * radius * 0.66)
+		))
+		table.insert(inner_points, ("%s,%s"):format(
+			round(cx + cos * radius * 0.33),
+			round(cy + sin * radius * 0.33)
+		))
+	end
+
+	return {
+		rows = rows,
+		points = table.concat(points, " "),
+		outer_points = table.concat(outer_points, " "),
+		mid_points = table.concat(mid_points, " "),
+		inner_points = table.concat(inner_points, " "),
+	}
 end
 
 ---@param lb sea.Leaderboard
 ---@param user_id integer
 ---@param _type "top"|"first"|"recent"
----@return table
----@return sea.TotalRating
+---@return table[]
 function UserPage:getScores(lb, user_id, _type)
-	---@type sea.Chartplayview[]
-	local chartplayviews = {}
-
-	if _type == "top" then
-		chartplayviews = self.leaderboards:getBestChartplaysFull(lb, user_id)
-	elseif _type == "first" then
-		chartplayviews = self.leaderboards:getFirstPlaceChartplaysFull(lb, user_id)
-	elseif _type == "recent" then
-		chartplayviews = self.leaderboards:getRecentChartplaysFull(lb, user_id)
-	end
-
-	local total_rating = TotalRating()
-	total_rating:calc(chartplayviews)
-
+	local user_scores = self.userScores:getScores(lb, user_id, _type)
+	---@type table[]
 	local scores = {}
 
-	for i, cpv in ipairs(chartplayviews) do
-		local chartmeta = cpv.chartmeta
-		local chartdiff = cpv.chartdiff
-
-		---@type number
-		local rating = cpv[RatingCalc:column(lb.rating_calc)]
+	for i, score in ipairs(user_scores) do
+		local chartmeta = score.chartmeta
+		local chartdiff = score.chartdiff
 		local artist = chartmeta and chartmeta.artist or "?"
 		local title = chartmeta and chartmeta.title or "?"
 		local name = chartmeta and chartmeta.name or "?"
 		local creator = chartmeta and chartmeta.creator
 		local rate = chartdiff and chartdiff.rate or "?"
 		local inputmode = chartdiff and Format.inputMode(chartdiff.inputmode) or "?"
-		local modifiers = ModifierModel:getString(cpv.modifiers)
+		local modifiers = ModifierModel:getString(score.mods.modifiers)
 		local rating_postfix = RatingCalc:postfix(lb.rating_calc):upper()
 
 		local chart_name = ""
@@ -242,10 +316,10 @@ function UserPage:getScores(lb, user_id, _type)
 		if rate ~= 1 then
 			table.insert(mods, ("%sX"):format(rate))
 		end
-		if cpv.const then
+		if score.mods.const then
 			table.insert(mods, "CONST")
 		end
-		if cpv.tap_only then
+		if score.mods.tap_only then
 			table.insert(mods, "TAP")
 		end
 		table.insert(mods, modifiers)
@@ -253,55 +327,21 @@ function UserPage:getScores(lb, user_id, _type)
 		scores[i] = {
 			song_name = ("%s - %s"):format(artist, title),
 			chart_name = chart_name,
+			artist = artist,
+			title = title,
+			inputmode = inputmode,
+			difficulty = name,
+			creator = creator or "",
 			mods_line = table.concat(mods, " "),
-			norm_accuracy = cpv:getNormAccuracy(),
-			time_since = time_util.time_ago_in_words(cpv.created_at),
-			grade = cpv:getGrade(),
-			rating = lb.rating_calc == "pp" and math_util.round(rating, 1) or ("%0.2f"):format(rating),
+			norm_accuracy = score.norm_accuracy,
+			time_since = time_util.time_ago_in_words(score.created_at),
+			grade = score.grade,
+			rating = lb.rating_calc == "pp" and math_util.round(score.rating, 1) or ("%0.2f"):format(score.rating),
 			rating_postfix = rating_postfix,
 		}
 	end
 
-	return scores, total_rating
-end
-
----@alias sea.UserPage.DanRow { category: string, name: string, rate: number, level: number, time: number }}
-
-function UserPage:getDanClears()
-	local clears = self.dans:getUserDanClears(self.targetUser)
-
-	---@type {[string]: sea.UserPage.DanRow }
-	local peaks = {}
-
-	for _, clear in ipairs(clears) do
-		local dan = dan_list[clear.dan_id]
-		local peak = peaks[dan.category]
-
-		if (peak and dan.level > peak.level) or not peak then
-			peak = {
-				category = dan.category,
-				name = dan.name,
-				rate = clear.rate,
-				time = clear.time,
-				level = dan.level
-			}
-		end
-
-		peaks[dan.category] = peak
-	end
-
-	---@type sea.UserPage.DanRow[]
-	local t = {}
-
-	for _, v in pairs(peaks) do
-		table.insert(t, v)
-	end
-
-	table.sort(t, function (a, b)
-		return a.level > b.level
-	end)
-
-	return t
+	return scores
 end
 
 return UserPage

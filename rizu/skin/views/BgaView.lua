@@ -15,12 +15,12 @@ local lg = love.graphics
 
 ---@class rizu.skin.views.BgaView : rizu.skin.View
 ---@operator call: rizu.skin.views.BgaView
----@field game sphere.GameController
+---@field game rizu.game.GameController
 ---@field brightness number?
 ---@field scale_mode "cover"|"height"
 local BgaView = View + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param config rizu.skin.views.BgaView.Config?
 function BgaView:new(game, config)
 	assert(game, "BGA view requires a game")

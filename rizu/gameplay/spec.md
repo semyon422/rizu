@@ -1,7 +1,54 @@
 # Gameplay Session Architecture (`rizu.gameplay`)
 
-## Goal
-The gameplay module owns the orchestration of a single play attempt. It should coordinate timing, input source selection, replay recording, and game-facing integrations without leaking those responsibilities into lower-level engine code.
+## Playing a chart
+
+Mania is the only officially supported mode. Rizu also bundles [Taiko](../gamemodes/taiko/spec.md), osu!, Catch and SDVX for local play. They keep local replays and hit counts. They have no chartplays, score submission, competitive result screen or multiplayer. [Gamemodes.lua](Gamemodes.lua) registers all five built-in modes directly.
+
+[Gameplay](Gameplay.lua) runs a decoded chart. The constructor takes shared settings, a clock and an optional playfield. The caller supplies resolved audio and image resources. This example assumes the chart is decoded on an absolute timeline.
+
+```lua
+local Gameplay = require("rizu.gameplay.Gameplay")
+local Taiko = require("rizu.gamemodes.taiko.Gamemode")
+
+local play = Gameplay(settings, clock)
+play:load(Taiko, {chart = chart, chartmeta = meta}, {resources = resources})
+play:play()
+
+-- Each frame, advance the clock and deliver timestamped events before update.
+play:receive(event)
+play:update(dt)
+
+-- On player actions
+play:pause()
+play:play()
+play:retry()
+-- At completion the result survives unloading.
+play:finish()
+play:unload()
+local result = play.result
+```
+
+The [headless test](Gameplay_test.lua) runs this lifecycle without a database, network client or GameController. Pass a `Playfield(game)` as the third argument to enable drawing through `play:draw(width, height, transform)`. The playfield exposes the active engine to skins during rendering. Its UI draws the playfield and HUD layers separately. Some skins require the game API.
+
+[GameplayInteractor](GameplayInteractor.lua) extends the runtime for Rizu. It coordinates file mounts, worker cancellation, library selection, resources, pause transitions, local replay files and the Mania score path. The UI reads `api.result:getResult()` after completion. All modes provide hit and miss counts. Mania retains the judging history for rescoring. The local result screen offers replay and retry without creating chartplays. Custom modes can supply their own UI or patch it. Database and server support require separate integration.
+
+## Writing a mode
+
+See the [Taiko descriptor](../gamemodes/taiko/Gamemode.lua) for a built-in mode and the [package manifest](../pkg/spec.md) for user plugins.
+
+- `prepare(chart, base, meta, config)` runs on a decoded chart and returns a table with `start_time` and `duration` in seconds. Rizu runs it in a worker and restores the prepared chart on the main thread. A retry reuses that preparation. Mania also computes modifier and difficulty state. The optional fourth return value carries plain mode data to `restore(ctx, base, data)` on the main thread. Chart restoration and engine setup share a cooperative 4 ms budget.
+- `configurePlay(settings, base, meta)` resolves settings for a new play. Replays keep their recorded settings. Mania resolves timings, score version and gauge in `rizu.gamemodes.mania.ScoringSettings`.
+- `createEngine(base)` and `createInput(bindings, input_mode)` produce fresh instances for each attempt. The mode owns its rules and event mapping. `configureEngine(engine, base, settings, mode_settings)` receives shared and per-mode settings.
+- A renderer module runs on the main thread. A mode can declare its own replay base for versioned local playback. The default base carries the playback rate without enabling replay storage.
+- The mode can expose default `bindings` and `settings` tables. Rizu reads replacements from `userdata/gamemodes.lua` under the mode name. Supply a complete replacement table for each field you override. Mania keeps its existing per-key-count input config. The UI does not generate controls from these tables.
+
+For example, this remaps Taiko's two don and two kat actions while keeping their replay IDs.
+
+```lua
+return {
+	taiko = {bindings = {a = 1, l = 2, s = 3, k = 4}},
+}
+```
 
 ## Timing and audio-offset policy
 
@@ -11,16 +58,18 @@ Gameplay and replay judgement use the engine clock directly. Universal, per-form
 
 - Starting a song should create a fresh gameplay session with deterministic timing and clean state.
 - Retrying a chart should behave like a brand-new attempt rather than reusing mutable state from the previous play.
-- The retry binding defaults to the backtick/tilde (`~`) key. Retry and play-to-pause require holding the key for their configured duration; early release cancels the transition. Resume uses a countdown (no hold required), cancelled by pressing pause again, matching the legacy UI. Zero duration executes immediately. `GameplayInteractor:update()` consumes `PauseModel.needRetry` by starting a fresh attempt; reloading the pause model clears the request and stops its tween. Multiplayer rooms continue to disallow local transitions.
+- The retry binding defaults to the backtick/tilde (`~`) key. Retry and play-to-pause require holding the key for their configured duration; early release cancels the transition. Resume uses a countdown (no hold required), cancelled by pressing pause again, matching the legacy UI. Zero duration executes immediately. `GameplayInteractor:advance()` consumes `PauseModel.needRetry` by starting a fresh attempt; reloading the pause model clears the request and stops its tween. Multiplayer rooms continue to disallow local transitions.
 - The Gameplay settings section exposes preparation time and separate play-to-pause, pause-to-play, play-to-retry, and pause-to-retry durations. `PauseModel` now receives the modern settings store and reads `gameplay.time.*`, not legacy `settings.gameplay.time`; legacy Lua values are not automatically migrated.
 - Manual play, autoplay, and replay should all feel like the same session flow from the player's perspective, differing only in the source of input events.
 - Gameplay input bindings follow the computed chart input mode after modifiers, so converted charts use bindings for their effective key count.
 
 ## Experimental Game Modes
 
-Requirements for the Aim, Catch, Taiko, and SDVX prototypes are tracked in [modes/spec.md](modes/spec.md). The Aim implementation and its limitations are documented in [aim/spec.md](aim/spec.md), and the native prototypes in [catch/spec.md](catch/spec.md), [taiko/spec.md](taiko/spec.md) and [sdvx/spec.md](sdvx/spec.md). The work covers core mechanics, ordinary chart selection, autoplay/replays, and investigation for future skinning work without mode-specific scoring or score submission.
+The [original prototype plan](modes/spec.md) records the first implementations.
 
-- Experimental mode playfields live in `rizu.gameplay`: `rizu.gameplay.Playfield` selects the Aim, Catch, Taiko, or SDVX renderer from the loaded engine. Renderers are not `gui.View`s; their `draw(width, height, transform)` contract uses drawable-pixel viewport dimensions plus a `love.Transform` which maps viewport coordinates to drawable pixels and may include translation, rotation, scale, or skew. The application UI owns the `gui.View` bridge, cancels its UI scale, and supplies the configured gameplay viewport. Renderers use only Love2D drawing primitives, so they do not depend on `ui.Resources` or screen implementation details.
+The command palette’s **Open Chart** command opens an individual `.osu` or `.ksh` file through `api.play:start({path = path}, callback)`. The chart folder stays mounted through retries and is released on close or load failure. The decoder chooses the mode. These plays skip library import, score saving and submission. Modes with local replays keep their normal replay behavior.
+
+- `rizu.gameplay.Playfield` requests the registered mode’s renderer from the skin registry. Renderers are not `gui.View`s; their `draw(width, height, transform)` contract uses drawable-pixel viewport dimensions plus a `love.Transform` which maps viewport coordinates to drawable pixels and may include translation, rotation, scale, or skew. The application UI owns the `gui.View` bridge, cancels its UI scale, and supplies the configured gameplay viewport. Renderers use only Love2D drawing primitives, so they do not depend on `ui.Resources` or screen implementation details.
 
 ## Core Components
 
@@ -75,7 +124,7 @@ local res = tcf:create("4key", {
 
 ## Invariants
 
-- Input binding stays in `GameplayInteractor`. Paused input continues to update engine captures, button state, and replay frames at frozen chart time; note input is deferred by `InputPauser` until resume.
+- Each mode creates its input adapter in `Gameplay:load()`. Paused input continues to update engine captures, button state, and replay frames at frozen chart time; note input is deferred by `InputPauser` until resume.
 - While paused, a press first tries to recapture an unmatched note held at pause time, before normal note priorities. Otherwise a following clear note can steal the press from the held LN, causing a false release on resume. Recapture must also work when rebinding assigns a new event ID.
 - Resume reconciles final button state: newly held buttons press notes, released buttons release notes, and a released/repressed LN remains held without an extra note input.
 

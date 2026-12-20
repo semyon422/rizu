@@ -38,7 +38,7 @@ local GameApi = class()
 ---One integer, raised when something is removed or changes what it means. Adding is free.
 GameApi.version = 1
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function GameApi:new(game)
 	self.charts = Charts(game.chartSelector, game.selectionCoordinator)
 	self.scores = Scores(game.scoreSelector, game.resultController)

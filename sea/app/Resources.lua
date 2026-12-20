@@ -11,16 +11,13 @@ local DiscordResource = require("sea.shared.http.DiscordResource")
 local AuthResource = require("sea.access.http.AuthResource")
 
 local UsersResource = require("sea.access.http.UsersResource")
+local UserApiResource = require("sea.access.http.UserApiResource")
 local UserResource = require("sea.access.http.UserResource")
 
 local RankingsResource = require("sea.leaderboards.http.RankingsResource")
 
 local LeaderboardsResource = require("sea.leaderboards.http.LeaderboardsResource")
 local LeaderboardResource = require("sea.leaderboards.http.LeaderboardResource")
-
-local TeamsResource = require("sea.teams.http.TeamsResource")
-local TeamResource = require("sea.teams.http.TeamResource")
-local TeamEditResource = require("sea.teams.http.TeamEditResource")
 
 local DifftablesResource = require("sea.difftables.http.DifftablesResource")
 local DifftableResource = require("sea.difftables.http.DifftableResource")
@@ -65,6 +62,7 @@ function Resources:new(domain, server_remote, views, sessions, app_config, packa
 	self.auth = AuthResource(sessions, domain.users, views)
 
 	self.users = UsersResource(domain.users, views)
+	self.user_api = UserApiResource(domain.users, domain.leaderboards, domain.user_activity_graph, domain.user_connections, domain.user_badges, domain.dans)
 	self.user = UserResource(domain.users, domain.user_roles, domain.user_badges, domain.leaderboards, domain.dans, domain.user_activity_graph, views, domain.user_connections)
 
 	self.rankings = RankingsResource(domain.users, domain.leaderboards, views, domain.user_connections)
@@ -72,9 +70,9 @@ function Resources:new(domain, server_remote, views, sessions, app_config, packa
 	self.leaderboards = LeaderboardsResource(domain.leaderboards, views)
 	self.leaderboard = LeaderboardResource(domain.leaderboards, domain.difftables, views)
 
-	self.teams = TeamsResource(domain.teams, views)
-	self.team = TeamResource(domain.teams, views)
-	self.team_edit = TeamEditResource(domain.teams, domain.users, views)
+	-- Teams are removed: templates and http resources in sea.teams.http were
+	-- deleted, only the sea.teams domain stays. Rebuilding the http layer is
+	-- required to bring teams back.
 
 	self.difftables = DifftablesResource(domain.difftables, views)
 	self.difftable = DifftableResource(domain.difftables, views)
@@ -121,15 +119,12 @@ function Resources:getList()
 
 		self.users,
 		self.user,
+		self.user_api,
 
 		self.rankings,
 
 		self.leaderboards,
 		self.leaderboard,
-
-		self.teams,
-		self.team,
-		self.team_edit,
 
 		self.difftables,
 		self.difftable,

@@ -1,5 +1,5 @@
 local TimingSystem = require("rizu.engine.scoring.TimingSystem")
-local QuaverTimings = require("sea.timings.quaver.QuaverTimings_v1")
+local QuaverTimings = require("sea.timings.quaver.QuaverTimings_v2")
 local QuaverScore = require("rizu.engine.ScoreEngine.scores.QuaverScore")
 
 ---Quaver's standard windows.
@@ -14,6 +14,15 @@ Quaver.grade_scale = "quaver"
 
 function Quaver:getName()
 	return "Quaver standard"
+end
+
+---@param subtimings sea.Subtimings?
+---@param windows sea.TimingValues
+---@return rizu.engine.logic.NoteRules?
+function Quaver:getNoteRules(subtimings, windows)
+	if QuaverTimings:match(windows) then
+		return require("rizu.engine.scoring.systems.QuaverRules")
+	end
 end
 
 function Quaver:newTimingValues()

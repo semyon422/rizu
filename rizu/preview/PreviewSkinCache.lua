@@ -14,7 +14,7 @@ local PlayfieldPreparation = require("rizu.skin.PlayfieldPreparation")
 ---reference to PreviewModel so preview and gameplay renderers remain separate.
 ---@class rizu.preview.PreviewSkinCache
 ---@operator call: rizu.preview.PreviewSkinCache
----@field game sphere.GameController
+---@field game rizu.game.GameController
 ---@field settings rizu.config.Config
 ---@field cache {[string]: rizu.preview.PreviewSkinCache.Entry}
 ---@field current rizu.preview.PreviewSkinCache.Entry?
@@ -24,7 +24,7 @@ local PlayfieldPreparation = require("rizu.skin.PlayfieldPreparation")
 ---@field chartview rizu.preview.PreviewChartview?
 local PreviewSkinCache = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param settings rizu.config.Config
 function PreviewSkinCache:new(game, settings)
 	self.game = game

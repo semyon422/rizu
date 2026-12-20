@@ -1,33 +1,19 @@
-<div class="section">
+<div class="admin-form-wrap">
+	<form class="zzz-panel admin-form" action="/leaderboards/<%= path_params.leaderboard_id %>/edit" method="post">
+		<h1 class="admin-form__title">Edit leaderboard</h1>
 
-<div class="columns">
-	<div class="column"></div>
-	<div class="column">
-		<form action="/leaderboards/<%= path_params.leaderboard_id %>/edit" method="post">
-			<h3 class="title is-3">Edit leaderboard</h3>
+		<%- view:render("sea/leaderboards/http/leaderboard_form_fields.etlua") %>
 
-			<%- view:render("sea/leaderboards/http/leaderboard_form_fields.etlua") %>
-
-			<div class="field is-grouped">
-				<div class="control">
-					<button class="button is-link">Update</button>
-				</div>
-				<div class="control">
-					<a class="button is-link is-light" href="/leaderboards/<%= path_params.leaderboard_id %>">Cancel</a>
-				</div>
-				<div class="control">
-					<button
-						class="button is-danger"
-						hx-delete="/leaderboards/<%= path_params.leaderboard_id %>"
-						hx-confirm="Delete leaderboard?"
-						hx-params="none"
-					>Delete</button>
-				</div>
-				<%- view:render("sea/shared/http/field_errors.etlua") %>
-			</div>
-		</form>
-	</div>
-	<div class="column"></div>
-</div>
-
+		<div class="form-actions">
+			<button class="zzz-btn-primary">Update</button>
+			<a class="zzz-btn-secondary" href="/leaderboards/<%= path_params.leaderboard_id %>">Cancel</a>
+			<button
+				class="zzz-btn-danger"
+				hx-delete="/leaderboards/<%= path_params.leaderboard_id %>"
+				hx-confirm="Delete leaderboard?"
+				hx-params="none"
+			>Delete</button>
+		</div>
+		<%- view:render("sea/shared/http/field_errors.etlua") %>
+	</form>
 </div>

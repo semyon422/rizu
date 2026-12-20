@@ -25,10 +25,10 @@ A skin is chosen per gamemode, and for mania per input mode ("4key", "7key", ...
 ---@class rizu.api.Skins : rizu.api.Events
 ---@operator call: rizu.api.Skins
 ---@field on fun(self: rizu.api.Skins, event: rizu.api.Skins.Event, f: function): fun()
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 local Skins = Events + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Skins:new(game)
 	Events.new(self)
 	self.game = game

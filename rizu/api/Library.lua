@@ -68,10 +68,10 @@ end
 ---@class rizu.api.Library : rizu.api.Events
 ---@operator call: rizu.api.Library
 ---@field on fun(self: rizu.api.Library, event: rizu.api.Library.Event, f: function): fun()
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 local Library = Events + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Library:new(game)
 	Events.new(self)
 	self.game = game

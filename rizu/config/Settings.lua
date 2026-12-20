@@ -27,6 +27,7 @@ local keys = {
 		primary_tempo = "gameplay.primary_tempo",
 		last_mean_values = "gameplay.last_mean_values",
 		rating_hit_timing_window = "gameplay.rating_hit_timing_window",
+		input_debounce_ms = "gameplay.input_debounce_ms",
 		auto_key_sound = "gameplay.auto_key_sound",
 		swap_velocity_type = "gameplay.swap_velocity_type",
 		skin_resources_top_priority = "gameplay.skin_resources_top_priority",
@@ -126,10 +127,16 @@ local keys = {
 		mirror_right = "replay_base.mirror_right",
 	},
 	scores = {
+		-- Internal: DifficultyModel.version of the last finished recompute, see Library:updateDifficulties().
+		difficulty_version = "scores.difficulty_version",
+		-- Internal: when the unfinished difficulty recompute began, 0 for none.
+		difficulty_since = "scores.difficulty_since",
 		-- Internal: ChartplayHitsRepo.hits_version of the last finished update, see Library:updateHits().
 		hits_version = "scores.hits_version",
 		-- Internal: ScoreTask.version of the last finished recompute, see Library:updateScores().
 		compute_version = "scores.compute_version",
+		-- Only resume an unfinished run of the same ScoreTask version.
+		recompute_version = "scores.recompute_version",
 		-- Internal: when the unfinished recompute began, 0 for none.
 		recompute_since = "scores.recompute_since",
 	},
@@ -221,6 +228,10 @@ Settings.cheat_keys = {
 	keys.gameplay.offset_input,
 }
 
+---Choices of select.diff_column: the chartview difficulty columns.
+---@type string[]
+Settings.diff_columns = {"rizu_diff", "enps_diff", "osu_diff"}
+
 ---@param filesystem fs.IFilesystem
 ---@return rizu.config.Config
 function Settings.createConfig(filesystem)
@@ -256,6 +267,7 @@ function Settings.createConfig(filesystem)
 	config:setDefaultNumber(g.primary_tempo, 120, 60, 240, 1)
 	config:setDefaultNumber(g.last_mean_values, 10, 1, 100, 1) -- Should go to UI, also should be removed from score system
 	config:setDefaultNumber(g.rating_hit_timing_window, 0.032, 0, 0.2, 0.001) -- Not used anymore
+	config:setDefaultNumber(g.input_debounce_ms, 0, 0, 100, 1)
 	config:setDefaultBoolean(g.auto_key_sound, false)
 	config:setDefaultBoolean(g.swap_velocity_type, false)
 	config:setDefaultBoolean(g.skin_resources_top_priority, false)
@@ -290,7 +302,7 @@ function Settings.createConfig(filesystem)
 	local chartview_modes = {"chartfile_sets", "chartfiles", "chartmetas", "chartdiffs", "chartplays"}
 	config:setDefaultChoice(s.primary_mode, "chartfile_sets", chartview_modes)
 	config:setDefaultChoice(s.secondary_mode, "chartmetas", chartview_modes)
-	config:setDefaultChoice(s.diff_column, "enps_diff", {"enps_diff", "osu_diff", "msd_diff", "user_diff"})
+	config:setDefaultChoice(s.diff_column, "rizu_diff", Settings.diff_columns)
 	config:setDefaultBoolean(s.locations_in_collections, false)
 	config:setDefaultBoolean(s.collapse, true) -- Deprecated?
 	config:setDefaultBoolean(s.chart_preview, true)
@@ -326,8 +338,11 @@ function Settings.createConfig(filesystem)
 	config:setDefaultBoolean(keys.replay_base.mirror_all, false)
 	config:setDefaultBoolean(keys.replay_base.mirror_left, false)
 	config:setDefaultBoolean(keys.replay_base.mirror_right, false)
+	config:setDefaultNumber(keys.scores.difficulty_version, 0, 0, math.huge, 1)
+	config:setDefaultNumber(keys.scores.difficulty_since, 0, 0, math.huge, 1)
 	config:setDefaultNumber(keys.scores.hits_version, 0, 0, math.huge, 1)
 	config:setDefaultNumber(keys.scores.compute_version, 0, 0, math.huge, 1)
+	config:setDefaultNumber(keys.scores.recompute_version, 0, 0, math.huge, 1)
 	config:setDefaultNumber(keys.scores.recompute_since, 0, 0, math.huge, 1)
 
 	config:setDefaultNumber(gr.fps, 240, 30, 1024, 2)
@@ -345,7 +360,9 @@ function Settings.createConfig(filesystem)
 	config:setDefaultBoolean(gr.dwmflush, false) -- Windows only
 	config:setDefaultBoolean(gr.asynckey, false) -- Windows only
 	config:setDefaultNumber(gr.busy_loop_ratio, 0, 0, 1, 0.01)
-	config:setDefaultChoice(gr.sleep_function, "love", {"love", "ffi"})
+	config:setDefaultChoice(gr.sleep_function,
+		jit.os == "Windows" and "winapi" or jit.os == "Linux" and "nanosleep" or "love",
+		{"love", "winapi", "nanosleep", "ffi"}) -- Legacy "ffi" resolves to the platform default.
 	config:setDefaultNumber(gr.window_width, 1280, 320, 7680, 1)
 	config:setDefaultNumber(gr.window_height, 720, 240, 4320, 1)
 	config:setDefaultChoice(gr.cursor, "circle", {"circle", "arrow", "system"}) -- Should go to UI

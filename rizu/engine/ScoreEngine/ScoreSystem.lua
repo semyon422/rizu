@@ -8,6 +8,7 @@ local class = require("class")
 ---@field judge_names string[]?
 ---@field timings sea.Timings?
 ---@field subtimings sea.Subtimings?
+---@field update (fun(self: rizu.ScoreSystem, time: number))?
 ---@field notes_count integer?
 ---@field judges_count integer?
 ---@field density number?
@@ -82,6 +83,10 @@ end
 
 ---@param event rizu.LogicNoteChange
 function ScoreSystem:receive(event)
+	-- Late systems and stored hits have no frame updates between events.
+	if self.update and event.time then
+		self:update(event.time)
+	end
 	self:before(event)
 
 	local handler =

@@ -1,58 +1,35 @@
-<script>
-function onSubmit(token) {
-	document.getElementById("login-form").submit();
-}
-</script>
-<div class="columns is-centered">
-	<div class="column is-one-third">
-		<div class="card">
-			<div class="card-content">
-				<form id="login-form" action="/login" method="post">
-					<h1 class="title is-3" align="center">Log in</h1>
+<% local AuthField = require("sea.shared.http.components.AuthField") %>
+<% local AuthErrors = require("sea.shared.http.components.AuthErrors") %>
 
-					<div class="block">
-						<div class="field">
-							<label class="label">Email</label>
-							<div class="control has-icons-left">
-								<input class="input" type="text" name="email" required value="<%= user and user.email or "" %>">
-								<span class="icon is-small is-left">
-									<i class="fas fa-at"></i>
-								</span>
-							</div>
-						</div>
+<section class="rizu-checker auth-v2">
+	<div class="auth-v2__panel">
+		<div class="zzz-hazard zzz-hazard--sm" aria-hidden="true"></div>
+		<div class="auth-v2__body">
+		<h1 class="auth-v2__title">Log in</h1>
 
-						<div class="field">
-							<label class="label">Password</label>
-							<div class="control has-icons-left">
-								<input class="input" type="password" name="password" required value="<%= user and user.password or "" %>">
-								<span class="icon is-small is-left">
-									<i class="fas fa-key"></i>
-								</span>
-							</div>
-						</div>
-					</div>
+		<form id="login-form" class="auth-v2__form" action="/login" method="post" x-data="{showPassword: false}">
+			<%- AuthField({id = "auth-email", label = "Email", name = "email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", value = user and user.email or "", icon = "at-sign"}) %>
 
-					<div class="block">
-						<p>Not registered? <a hx-boost="false" href="/register">Sign up</a></p>
-						<p><a hx-boost="false" href="/reset_password/send_code">Reset password</a></p>
-					</div>
+			<%- AuthField({id = "auth-password", label = "Password", name = "password", type = "password", autocomplete = "current-password", placeholder = "••••••", value = user and user.password or "", icon = "key", toggle = "showPassword"}) %>
 
-					<div class="block">
-						<div class="field">
-							<div class="control">
-								<button class="button is-link is-fullwidth g-recaptcha"
-									data-sitekey="<%= recaptcha_site_key %>"
-									data-callback="onSubmit"
-									data-action="login"
-								>Log in</button>
-							</div>
-						</div>
-					</div>
-					<div class="block">
-						<%- view:render("sea/shared/http/field_errors.etlua") %>
-					</div>
-				</form>
+			<div class="auth-v2__helpers">
+				<div>
+					Not registered?
+					<a class="auth-v2__link" hx-boost="false" href="/register">Sign up</a>
+				</div>
+				<div>
+					<a class="auth-v2__link" hx-boost="false" href="/reset_password/send_code">Reset password</a>
+				</div>
 			</div>
+
+			<button class="zzz-btn-primary auth-v2__submit g-recaptcha"
+				data-sitekey="<%= recaptcha_site_key %>"
+				data-callback="onSubmit"
+				data-action="login"
+			>Log in</button>
+
+			<%- AuthErrors(errors) %>
+		</form>
 		</div>
 	</div>
-</div>
+</section>

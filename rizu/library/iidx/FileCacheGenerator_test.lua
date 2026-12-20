@@ -211,8 +211,7 @@ function test.scans_large_catalog_without_transaction_boundaries(t)
 	assert(generator:scan(nil, 1, "data"))
 
 	for _, action in ipairs(context.actions) do
-		t:ne(action[1], "dbCommit")
-		t:ne(action[1], "dbBegin")
+		t:ne(action[1], "dbTransaction")
 	end
 end
 

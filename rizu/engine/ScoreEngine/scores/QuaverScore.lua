@@ -2,6 +2,7 @@
 
 local ScoreSystem = require("rizu.engine.ScoreEngine.ScoreSystem")
 local SimpleJudgesSource = require("rizu.engine.ScoreEngine.SimpleJudgesSource")
+local IComboSource = require("rizu.engine.ScoreEngine.IComboSource")
 local IAccuracySource = require("rizu.engine.ScoreEngine.IAccuracySource")
 local IHealthsSource = require("rizu.engine.ScoreEngine.IHealthsSource")
 local JudgeCounter = require("rizu.engine.ScoreEngine.JudgeCounter")
@@ -9,9 +10,9 @@ local JudgeWindows = require("rizu.engine.ScoreEngine.JudgeWindows")
 local JudgeAccuracy = require("rizu.engine.ScoreEngine.JudgeAccuracy")
 local Timings = require("sea.chart.Timings")
 
----@class rizu.QuaverScore :rizu.ScoreSystem, rizu.IAccuracySource, rizu.SimpleJudgesSource, rizu.IHealthsSource
+---@class rizu.QuaverScore :rizu.ScoreSystem, rizu.IComboSource, rizu.IAccuracySource, rizu.SimpleJudgesSource, rizu.IHealthsSource
 ---@operator call: rizu.QuaverScore
-local QuaverScore = ScoreSystem + IAccuracySource + SimpleJudgesSource + IHealthsSource
+local QuaverScore = ScoreSystem + IComboSource + IAccuracySource + SimpleJudgesSource + IHealthsSource
 
 QuaverScore.accuracy_multiplier = 100
 QuaverScore.accuracy_format = "%0.02f%%"
@@ -47,7 +48,11 @@ function QuaverScore:new()
 	self.timings = Timings("quaver")
 	self.judge_counter = JudgeCounter(6)
 	self.judge_windows = JudgeWindows(stdWindows)
+	-- Standard releases use 1.5x windows and extend Good through Okay.
+	self.tail_judge_windows = JudgeWindows({0.027, 0.0645, 0.114, 0.1905})
 	self.judge_accuracy = JudgeAccuracy(weights)
+	self.combo = 0
+	self.max_combo = 0
 	self.health = 100
 	self.health_weights = healthWeights
 end
@@ -105,15 +110,19 @@ end
 function QuaverScore:hit(event)
 	local is_release = event.new_state == "endPassed" or event.new_state == "endMissedPassed"
 
-	local delta_time = event.delta_time
-	if is_release then
-		delta_time = delta_time / 1.5
-	end
+	local windows = is_release and self.tail_judge_windows or self.judge_windows
+	local index = windows:get(event.delta_time) or -1
+	self:addJudge(index, event)
+end
 
-	local index = self.judge_windows:get(delta_time) or -1
-	-- Quaver gives no Okay on a release, the window of Good grows instead.
-	if is_release and index == 5 then
-		index = 4
+---@param index integer
+---@param event rizu.LogicNoteChange
+function QuaverScore:addJudge(index, event)
+	if index < 0 or index == 6 then
+		self.combo = 0
+	else
+		self.combo = self.combo + 1
+		self.max_combo = math.max(self.max_combo, self.combo)
 	end
 	self.judge_counter:add(index)
 	self:changeHealth(index)
@@ -122,16 +131,12 @@ end
 
 ---@param event rizu.LogicNoteChange
 function QuaverScore:releaseFail(event)
-	self.judge_counter:add(4)
-	self:changeHealth(4)
-	self:setSliceJudge(event, 4)
+	self:addJudge(event.delta_time < 0 and -1 or 4, event)
 end
 
 ---@param event rizu.LogicNoteChange
 function QuaverScore:miss(event)
-	self.judge_counter:add(-1)
-	self:changeHealth(-1)
-	self:setSliceJudge(event, -1)
+	self:addJudge(-1, event)
 end
 
 ---Quaver never shows a negative accuracy.
@@ -146,10 +151,22 @@ function QuaverScore:missLongNote(event)
 	self:miss(event)
 end
 
+---@return integer
+function QuaverScore:getCombo()
+	return self.combo
+end
+
+---@return integer
+function QuaverScore:getMaxCombo()
+	return self.max_combo
+end
+
 function QuaverScore:getSlice()
 	local input, judge_index = self:takeSliceJudge()
 	return {
 		input = input,
+		combo = self.combo,
+		max_combo = self.max_combo,
 		judge_index = judge_index,
 		accuracy = self:getAccuracy(),
 		last_judge = self:getLastJudge(),

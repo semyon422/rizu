@@ -3,10 +3,11 @@
 	text-align: center;
 	border-collapse: separate;
 	border-spacing: 0 4px;
+	font-variant-numeric: tabular-nums;
 }
 
 .ranking-table td {
-	background-color: var(--bulma-background);
+	background-color: var(--panel-bg);
 	vertical-align: middle;
 	white-space: nowrap;
 	overflow: hidden;
@@ -17,8 +18,8 @@
 	padding-right: 5px;
 }
 
-.ranking-table tr.has-text:hover td {
-	background-color: var(--bulma-border);
+.ranking-table tbody tr:hover td {
+	background-color: var(--well-bg);
 }
 
 .ranking-table td:first-child {
@@ -51,21 +52,7 @@
 	border-radius: 6px;
 }
 
-.ranking-table__team-avatar-cell {
-	vertical-align: middle;
-}
-
-.ranking-table__team-avatar-cell * {
-	display: block !important;
-	width: 48px;
-	height: 24px;
-}
-
 .ranking-table__main-cell {
 	width: 100%;
 }
 
-.ranking-table__rank-change-cell {
-	font-size: 14px;
-	text-align: start !important;
-}

@@ -27,10 +27,17 @@ function RulesEngine:load()
 end
 
 ---@param resources {[string]: string}
-function RulesEngine:loadAudio(resources)
+---@param checkpoint (fun())?
+function RulesEngine:loadAudio(resources, checkpoint)
 	-- These modes play hit sounds from their own judgements.
 	self.auto_key_sound = false
-	RhythmEngine.loadAudio(self, resources)
+	RhythmEngine.loadAudio(self, resources, checkpoint)
+end
+
+---@return integer hits
+---@return integer misses
+function RulesEngine:getHitCounts()
+	return self.rules.hits, self.rules.misses
 end
 
 function RulesEngine:updateNotes()

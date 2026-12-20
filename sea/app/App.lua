@@ -1,6 +1,7 @@
 local class = require("class")
 local LinuxFilesystem = require("fs.LinuxFilesystem")
 local http_util = require("web.http.util")
+---@type {parse: fun(uri: string): {path: string, query: string?}}
 local socket_url = require("socket.url")
 local LjsqliteDatabase = require("rdb.db.LjsqliteDatabase")
 local ServerSqliteDatabase = require("sea.storage.server.ServerSqliteDatabase")
@@ -20,10 +21,9 @@ local ComputeJobWorker = require("sea.compute.ComputeJobWorker")
 local NginxTcpSocket = require("web.nginx.NginxTcpSocket")
 local brand = require("brand")
 local SharedMemory = require("web.nginx.SharedMemory")
-local RestyNats = require("icc.nats.RestyNats")
 local NatsScope = require("sea.app.NatsScope")
-local bancho_config = require("server-state.bancho_config")
-local package_config = require("server-state.package_config")
+local JsonResponse = require("sea.shared.http.JsonResponse")
+local table_util = require("table_util")
 
 ---@class sea.RequestContext
 ---@field [any] any
@@ -48,6 +48,11 @@ local App = class()
 
 ---@param app_config sea.AppConfig
 function App:new(app_config)
+	local RestyNats = require("icc.nats.RestyNats")
+	---@type bancho.config.BanchoConfig
+	local bancho_config = require("server-state.bancho_config")
+	---@type {repo_url: string, servers: sphere.ServerConfig[]}
+	local package_config = require("server-state.package_config")
 	self.app_db = ServerSqliteDatabase(LjsqliteDatabase())
 	self.sessions = Sessions("sea", app_config.sessions_secret)
 	self.recaptcha = Recaptcha(app_config.recaptcha.secret_key, app_config.recaptcha.site_key, app_config.recaptcha.required_score)
@@ -200,6 +205,7 @@ function App:handleRequest(req, res, ip, port)
 	local host_name = host_header:match("^(%S+):") or host_header
 
 	local resource, path_params, methods = self.router:getResource(parsed_uri.path, host_name)
+	local is_api = parsed_uri.path:match("^/api/") ~= nil
 
 	---@type sea.RequestContext
 	local ctx = {
@@ -222,6 +228,9 @@ function App:handleRequest(req, res, ip, port)
 	self:handleSession(req, ctx)
 
 	if not resource or not path_params or not methods then
+		if is_api then
+			return JsonResponse.error(res, 404, "not_found", "Endpoint not found")
+		end
 		res.status = 404
 		self.views:render_send(res, "sea/shared/http/not_found.etlua", ctx, true)
 		res:send("")
@@ -232,6 +241,10 @@ function App:handleRequest(req, res, ip, port)
 	local _method = methods[method]
 
 	if method ~= method:upper() or not resource[_method] then
+		if is_api then
+			res.headers:set("Allow", table.concat(table_util.keys(methods), ", "))
+			return JsonResponse.error(res, 405, "method_not_allowed", "Method not allowed")
+		end
 		res.status = 403
 		res:set_chunked_encoding()
 		res:send("invalid method")
@@ -242,6 +255,9 @@ function App:handleRequest(req, res, ip, port)
 	local ok, err = xpcall(resource[_method], debug.traceback, resource, req, res, ctx)
 	if not ok then
 		print(err)
+		if is_api then
+			return JsonResponse.error(res, 500, "internal_error", "Internal server error")
+		end
 		local body = ("<pre>%s</pre>"):format(err)
 		res.status = 500
 		res:set_chunked_encoding()

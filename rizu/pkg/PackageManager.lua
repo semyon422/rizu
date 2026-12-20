@@ -1,3 +1,4 @@
+local LoveFilesystem = require("fs.LoveFilesystem")
 local class = require("class")
 local PackageMounter = require("rizu.pkg.PackageMounter")
 local PackageLoader = require("rizu.pkg.PackageLoader")
@@ -24,10 +25,10 @@ function PackageManager:load()
 	self.mounter:unmount()
 	self.mounter:mount(self.pkgs_path)
 	self.loader:removeLua()
-	self.loader:load(self.mounter.paths, self.mounter.real_paths)
+	self.loader:load(LoveFilesystem(), self.mounter.paths, self.mounter.real_paths)
 	self.loader:addLua()
 	self.packages = self.loader:getPackages()
-	self.packageRequire:require(self:getPackagesByType("require"))
+	self.packageRequire:require(self.loader)
 end
 
 ---@return rizu.Package[]

@@ -7,6 +7,7 @@ local Timezone = require("sea.activity.Timezone")
 ---@field id integer
 ---@field name string
 ---@field latest_activity integer
+---@field online boolean?
 ---@field activity_timezone sea.Timezone
 ---@field created_at integer
 ---@field is_banned boolean

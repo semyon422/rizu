@@ -59,7 +59,7 @@ function AuthResource:getLogin(req, res, ctx)
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_login_captcha_enabled
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/login.etlua", ctx, true)
 end
 
@@ -79,7 +79,7 @@ function AuthResource:login(req, res, ctx)
 
 	ctx.user = user
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_login_captcha_enabled
 
@@ -168,7 +168,7 @@ function AuthResource:getRegister(req, res, ctx)
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_register_captcha_enabled
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/register.etlua", ctx, true)
 end
 
@@ -182,7 +182,7 @@ function AuthResource:register(req, res, ctx)
 		return
 	end
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_register_captcha_enabled
 
@@ -242,7 +242,7 @@ function AuthResource:getResetPasswordSendCode(req, res, ctx)
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_login_captcha_enabled
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/reset_password_send_code.etlua", ctx, true)
 end
 
@@ -264,14 +264,14 @@ function AuthResource:resetPasswordSendCode(req, res, ctx)
 	local ok = types.email(email)
 	if not ok then
 		ctx.errors = {"invalid email"}
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		self.views:render_send(res, "sea/access/http/reset_password_send_code.etlua", ctx, true)
 	end
 
 	local ok, err = self.users:createAndSendPasswordResetAuthCode(ctx.ip, email, os.time(), 60 * 60 * 24, 60 * 5)
 	if not ok then
 		ctx.errors = {err}
-		ctx.main_container_type = "vertically_centered"
+		ctx.main_container_type = "none"
 		self.views:render_send(res, "sea/access/http/reset_password_send_code.etlua", ctx, true)
 	end
 
@@ -286,7 +286,7 @@ function AuthResource:getResetPassword(req, res, ctx)
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_login_captcha_enabled
 
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 	self.views:render_send(res, "sea/access/http/reset_password.etlua", ctx, true)
 end
 
@@ -303,7 +303,7 @@ function AuthResource:resetPassword(req, res, ctx)
 	ctx.body_params = body_params
 	ctx.recaptcha_site_key = self.recaptcha.site_key
 	ctx.is_captcha_enabled = self.is_login_captcha_enabled
-	ctx.main_container_type = "vertically_centered"
+	ctx.main_container_type = "none"
 
 	local validate_reset = valid.wrap_flatten(valid.struct({
 		code = types.string,

@@ -1,5 +1,8 @@
 <% meta_tags["title"] = "Page not found - " .. brand.name %>
-<section class="section has-text-centered">
-	<h1 class="title">Page not found</h1>
-	<p><a href="/">Go to the main page</a></p>
+<section class="notfound-v2">
+	<h1 class="notfound-v2__title">Page not found</h1>
+	<p class="notfound-v2__text">The page you are looking for does not exist or has been moved.</p>
+	<div class="notfound-v2__actions">
+		<a class="zzz-btn-primary" href="/">Go to the main page</a>
+	</div>
 </section>

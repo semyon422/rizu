@@ -6,9 +6,15 @@ local erfunc = require("chart.scoring.erfunc")
 ---@field id integer
 ---@field leaderboard_id integer
 ---@field user_id integer
+---@field user sea.User? Preloaded by getLeaderboardUsersFull
 ---@field total_rating number
 ---@field total_accuracy number
+---@field rating_speed number?
+---@field rating_stamina number?
+---@field rating_jacks number?
+---@field rating_technical number?
 ---@field total_plays integer
+---@field play_time number?
 ---@field ranked_plays integer
 ---@field rank integer
 ---@field updated_at integer
@@ -17,9 +23,15 @@ local LeaderboardUser = class()
 
 LeaderboardUser.change_days = 31
 
+---@param accuracy number
+---@return number
+function LeaderboardUser.normalizeAccuracy(accuracy)
+	return erfunc.erf(0.032 / (accuracy * math.sqrt(2)))
+end
+
 ---@return number
 function LeaderboardUser:getNormAccuracy()
-	return erfunc.erf(0.032 / (self.total_accuracy * math.sqrt(2)))
+	return LeaderboardUser.normalizeAccuracy(self.total_accuracy)
 end
 
 ---@param days integer?

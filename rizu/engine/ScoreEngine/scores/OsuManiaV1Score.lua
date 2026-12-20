@@ -4,6 +4,8 @@
 local math_util = require("math_util")
 
 local ScoreSystem = require("rizu.engine.ScoreEngine.ScoreSystem")
+local V5 = require("sea.timings.osumania.OsuManiaV1Timings_v5")
+local IComboSource = require("rizu.engine.ScoreEngine.IComboSource")
 local IAccuracySource = require("rizu.engine.ScoreEngine.IAccuracySource")
 local IScoreSource = require("rizu.engine.ScoreEngine.IScoreSource")
 local IHealthsSource = require("rizu.engine.ScoreEngine.IHealthsSource")
@@ -15,13 +17,13 @@ local Timings = require("sea.chart.Timings")
 local Subtimings = require("sea.chart.Subtimings")
 local osu_hp = require("rizu.engine.ScoreEngine.scores.osu_hp")
 
----@class rizu.OsuManiaV1Score: rizu.ScoreSystem, rizu.IAccuracySource, rizu.IScoreSource, rizu.SimpleJudgesSource, rizu.IHealthsSource
+---@class rizu.OsuManiaV1Score: rizu.ScoreSystem, rizu.IComboSource, rizu.IAccuracySource, rizu.IScoreSource, rizu.SimpleJudgesSource, rizu.IHealthsSource
 ---@operator call: rizu.OsuManiaV1Score
 ---@field health number 0..200
 ---@field hp number HPDrainRate of the chart, or of play_healths.
 ---@field play_healths sea.Healths? The HP picked for the play.
 ---@field hp_multiplier number
-local OsuManiaV1Score = ScoreSystem + IAccuracySource + IScoreSource + SimpleJudgesSource + IHealthsSource
+local OsuManiaV1Score = ScoreSystem + IComboSource + IAccuracySource + IScoreSource + SimpleJudgesSource + IHealthsSource
 
 OsuManiaV1Score.accuracy_multiplier = 100
 OsuManiaV1Score.accuracy_format = "%0.02f%%"
@@ -125,16 +127,8 @@ function OsuManiaV1Score:new(od, healths)
 	self.judge_accuracy = JudgeAccuracy(weights)
 	self.judge_counter = JudgeCounter(6)
 
-	local od3 = 3 * od
-
-	self.windows = {
-		16 / 1000,
-		(64 - od3) / 1000,
-		(97 - od3) / 1000,
-		(127 - od3) / 1000,
-		(151 - od3) / 1000,
-		(188 - od3) / 1000,
-	}
+	local windows = V5:getNoteWindows(od)
+	self.windows = {windows.perfect, windows.great, windows.good, windows.ok, windows.meh, windows.miss}
 	self.note_judge_windows = JudgeWindows(self.windows)
 	self.judge_windows = self.note_judge_windows
 
@@ -171,6 +165,8 @@ function OsuManiaV1Score:new(od, healths)
 	self.hitValue = 0
 	self.totalBonus = 0
 	self.combo = 0
+	self.max_combo = 0
+	self.possible_combo = 0
 
 	self.health = hp_max
 	self.hp = 5
@@ -181,7 +177,14 @@ end
 function OsuManiaV1Score:loadChart(info)
 	ScoreSystem.loadChart(self, info)
 	self.hp = osu_hp.getDrainRate(self.play_healths or info.healths)
-	self.hp_multiplier = computeHpMultiplier(osu_hp.getObjects(info.chart), self.hp)
+	local objects = osu_hp.getObjects(info.chart)
+	self.hp_multiplier = computeHpMultiplier(objects, self.hp)
+	self.possible_combo = self.possible_combo + info.notes_count
+	for _, object in ipairs(objects) do
+		if object[3] then
+			self.possible_combo = self.possible_combo + math.floor((object[2] - object[1]) / 100 + 1e-9)
+		end
+	end
 end
 
 ---@return string
@@ -216,7 +219,7 @@ function OsuManiaV1Score:addCounter(index, event)
 	if index == 6 then
 		self.combo = 0
 	else
-		self.combo = self.combo + 1
+		self:increaseCombo(1)
 	end
 
 	self.baseScore = (500000 / self.notes_count) * (self.hitValue / 320)
@@ -241,7 +244,52 @@ end
 ---@class rizu.OsuManiaV1Score.LongNoteState
 ---@field head_delta_time number
 ---@field broken boolean
----@field tail_missed boolean
+---@field pressed_at number?
+---@field start_time number?
+---@field end_time number?
+---@field ticks integer
+
+---@return integer
+function OsuManiaV1Score:getCombo()
+	return self.combo
+end
+
+---@return integer
+function OsuManiaV1Score:getMaxCombo()
+	return self.max_combo
+end
+
+---@return integer
+function OsuManiaV1Score:getMaxPossibleCombo()
+	return self.possible_combo
+end
+
+---@param count integer
+function OsuManiaV1Score:increaseCombo(count)
+	self.combo = self.combo + count
+	self.max_combo = math.max(self.max_combo, self.combo)
+end
+
+---@param time number
+function OsuManiaV1Score:update(time)
+	for _, state in pairs(self.pressedLongNotes) do
+		if state.pressed_at and state.end_time and time >= (state.start_time or state.pressed_at) then
+			local ticks = math.floor((math.min(time, state.end_time) - state.pressed_at) * 10 + 1e-9)
+			local count = ticks - state.ticks
+			if count > 0 then
+				-- The bonus resets before the event following a multiple of 384.
+				if self.combo + count > math.max(1, math.ceil(self.combo / 384)) * 384 then
+					self.bonus = 100
+				end
+				self:increaseCombo(count)
+				if not self:isFailed() then
+					self.health = math.min(hp_max, self.health + count * (0.5 - self.hp * 0.05))
+				end
+				state.ticks = ticks
+			end
+		end
+	end
+end
 
 ---@param event rizu.LogicNoteChange
 function OsuManiaV1Score:before(event)
@@ -287,7 +335,10 @@ function OsuManiaV1Score:longNoteStartHit(event)
 	self:setLongNoteState(event, {
 		head_delta_time = event.delta_time,
 		broken = false,
-		tail_missed = false,
+		pressed_at = event.time,
+		start_time = event.hold_start_time,
+		end_time = event.hold_end_time,
+		ticks = 0,
 	})
 end
 
@@ -297,54 +348,55 @@ end
 function OsuManiaV1Score:getLongNoteJudge(head_delta_time, tail_delta_time)
 	local head = math.abs(head_delta_time)
 	local total = head + math.abs(tail_delta_time)
-	local w = self.windows
+	-- Subtracting chart timestamps can move an exact boundary by a few ulps.
+	local epsilon = 1e-9
 
-	if head <= w[1] * 1.2 and total <= w[1] * 2.4 then
-		return 1
-	elseif head <= w[2] * 1.1 and total <= w[2] * 2.2 then
-		return 2
-	elseif head <= w[3] and total <= w[3] * 2 then
-		return 3
-	elseif head <= w[4] and total <= w[4] * 2 then
-		return 4
+	for i = 1, 4 do
+		if head <= self.headWindows[i] + epsilon and total <= self.tailWindows[i] + epsilon then
+			return i
+		end
 	end
 	return 5
 end
 
 ---@param event rizu.LogicNoteChange
 function OsuManiaV1Score:didntReleased(event)
-	local state = self:getLongNoteState(event)
-	if not state then
-		self:addCounter(6, event)
-		return
-	end
-
-	-- Releasing before the 50 window is a stable hold break and final miss.
 	if event.delta_time < -self.windows[5] then
-		self:addCounter(6, event)
+		self:miss(event)
 	else
-		self:addCounter(self:getLongNoteJudge(state.head_delta_time, event.delta_time), event)
+		self:longNoteRelease(event)
 	end
-	self:setLongNoteState(event, nil)
 end
 
 ---@param event rizu.LogicNoteChange
 function OsuManiaV1Score:longNoteFail(event)
 	local state = self:getLongNoteState(event)
-	if state then
-		-- Stable measures a broken LN from the latest re-press.
-		state.broken = true
-		-- A hold break is a zero-score miss in stable: it breaks combo right away.
+	local head = event.press_delta_time
+	if not head then
+		if self.combo > 0 and self.combo % 384 == 0 then
+			self.bonus = 100
+		end
 		self.combo = 0
-		state.head_delta_time = event.press_delta_time or state.head_delta_time
+		if state then
+			state.broken = true
+			state.pressed_at = nil
+		else
+			self:setLongNoteState(event, {head_delta_time = math.huge, broken = true, ticks = 0})
+		end
 		return
 	end
 
-	-- Stable retains an out-of-window head press for its combined tail result.
+	-- Stable substitutes EndTime - 1 ms for a press before the 50 window.
+	if head < -self.windows[5] and event.hold_start_time and event.hold_end_time then
+		head = (event.hold_end_time - event.hold_start_time - 0.001) / (event.hold_rate or 1)
+	end
 	self:setLongNoteState(event, {
-		head_delta_time = event.press_delta_time or math.huge,
-		broken = false,
-		tail_missed = false,
+		head_delta_time = head,
+		broken = state ~= nil,
+		pressed_at = event.time,
+		start_time = event.hold_start_time,
+		end_time = event.hold_end_time,
+		ticks = 0,
 	})
 end
 
@@ -397,6 +449,8 @@ function OsuManiaV1Score:getSlice()
 		last_judge = self:getLastJudge(), -- scoring judgement, only assigned at an LN tail
 		visual_judge = self:getVisualJudge(), -- immediate head/tail feedback for UI
 		score = self:getScore(),
+		combo = self.combo,
+		max_combo = self.max_combo,
 		healths = self:getHealths(),
 		max_healths = self:getMaxHealths(),
 	}

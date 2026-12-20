@@ -22,6 +22,9 @@ function Loop:init()
 	self.quitter = LoopQuitting(self)
 	self.graphics = LoopGraphics(self)
 	self.sleep_function_factory = SleepFunctionFactory()
+	-- Default to the OS high-resolution sleep (winapi waitable timer on
+	-- Windows, nanosleep elsewhere); WindowModel overrides from settings.
+	self.limiter.sleep_function = self.sleep_function_factory:get(nil)
 
 	self.time = 0
 	self.dt = 0
@@ -62,6 +65,7 @@ end
 -- Setters for configuration
 function Loop:setFpsLimit(limit) self.limiter.fps_limit = limit end
 function Loop:setUnlimitedFps(enabled) self.limiter.unlimited_fps = enabled end
+function Loop:setVsync(vsync) if self.limiter then self.limiter:setVsync(vsync) end end
 function Loop:setBusyLoopRatio(ratio) self.limiter.busy_loop_ratio = ratio end
 function Loop:setAsynckey(enabled) self.events.asynckey = enabled end
 function Loop:setGcStepSize(size) self.gc_step_size = size end
@@ -158,7 +162,7 @@ function Loop:run()
 
 		t.gc = measure_time()
 
-		local target_time, to_sleep = self.limiter:limit(time_1)
+		local target_time, to_sleep = self.limiter:limit(time, time_1)
 
 		self.limiter:sleep(to_sleep)
 		t.sleep = measure_time()

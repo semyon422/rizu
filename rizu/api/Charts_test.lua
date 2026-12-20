@@ -77,6 +77,32 @@ function test.lists_and_selection(t)
 end
 
 ---@param t testing.T
+function test.selected_patterns(t)
+	local charts, selector, library = createCharts()
+	selector.collectionSelector:load()
+	selector:load()
+	charts:moveSet(1)
+	t:eq(charts:getSelectedPatterns(), nil, "nothing until the chart is analyzed")
+
+	-- A chart can have a skillset without any named patterns.
+	library.database.models.chartdiffs:update({skillset = "speed"}, {id = 2})
+	local skillset_only = assert(charts:getSelectedPatterns())
+	t:eq(skillset_only.skillset, "speed")
+	t:eq(#skillset_only.patterns, 0, "no patterns without a pattern_1")
+
+	library.database.models.chartdiffs:update({
+		skillset = "jacks", pattern_1 = "stream", pattern_2 = "jumpstream",
+		pattern_share_1 = 0.8, pattern_share_2 = 0.4, pattern_bpm_1 = 180, pattern_bpm_2 = 170,
+	}, {id = 2})
+	local patterns = assert(charts:getSelectedPatterns())
+	t:eq(patterns.skillset, "jacks")
+	t:eq(#patterns.patterns, 2)
+	t:eq(patterns.patterns[1].pattern, "stream")
+	t:eq(patterns.patterns[2].rank, 2)
+	library:unload()
+end
+
+---@param t testing.T
 function test.random_set_history(t)
 	local charts, selector, library = createCharts()
 	selector.collectionSelector:load()
@@ -142,6 +168,29 @@ function test.filters(t)
 	t:eq(charts:getActiveFilterCount(), 0)
 	t:eq(charts:getSetCount(), 2)
 
+	library:unload()
+end
+
+---@param t testing.T
+function test.gamemode_filter(t)
+	local charts, selector, library = createCharts(nil, {
+		{chartfile_set_id = 1, chartfile_id = 1, hash = "a", mode = "mania"},
+		{chartfile_set_id = 1, chartfile_id = 2, hash = "b", mode = "taiko"},
+		{chartfile_set_id = 2, chartfile_id = 3, hash = "c", mode = "osu"},
+	})
+	selector.collectionSelector:load()
+	selector:load()
+
+	charts:setFilterValues("gamemode", {"taiko"})
+	t:eq(charts:getSetCount(), 1)
+	t:eq(charts:getChartCount(), 1)
+	t:eq(charts:getChart(1).chartmeta_mode, "taiko")
+	charts:setFilterValues("gamemode", {"taiko", "osu"})
+	t:eq(charts:getSetCount(), 2)
+	t:eq(charts:getActiveFilterCount(), 1)
+	charts:clearFilters()
+	t:tdeq(charts:getFilterValues("gamemode"), {})
+	t:eq(charts:getChartCount(), 2)
 	library:unload()
 end
 

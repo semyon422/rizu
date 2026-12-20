@@ -11,7 +11,7 @@ local LeaderboardResource = IResource + {}
 LeaderboardResource.routes = {
 	{"/leaderboards/:leaderboard_id", {
 		GET = "getLeaderboard",
-		POST = "deleteLeaderboard",
+		DELETE = "deleteLeaderboard",
 	}},
 	{"/leaderboards/:leaderboard_id/edit", {
 		GET = "getEditLeaderboard",

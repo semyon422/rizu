@@ -37,7 +37,7 @@ local json = require("web.json")
 ---@field input_schema table
 ---@field output_schema table
 ---@field annotations mcp.ToolAnnotations
----@field game sphere.GameController
+---@field game rizu.game.GameController
 local RuntimeStateTool = class()
 
 RuntimeStateTool.name = "get_runtime_state"
@@ -89,7 +89,7 @@ RuntimeStateTool.annotations = {
 	openWorldHint = false,
 }
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function RuntimeStateTool:new(game)
 	self.game = game
 end

@@ -39,20 +39,20 @@ function test.page_is_loaded_in_one_request(t)
 	local events = {}
 	store:onChanged(function(event) table.insert(events, event) end)
 
-	local row = store:get(1)
+	local row = assert(store:get(1))
 	t:eq(row.chartfile_id, 1)
 	t:eq(row.loaded, false)
 	t:eq(#library.requests, 1)
-	t:eq(#library.requests[1].requested, 64)
+	t:eq(#library.requests[1].requested, 16)
 
-	t:eq(store:get(20), store:get(20))
+	t:eq(store:get(8), store:get(8))
 	t:eq(#library.requests, 1)
 
 	library:answer()
 	t:eq(row.loaded, true)
 	t:eq(row.title, "title 1")
-	t:eq(store:get(64).title, "title 64")
-	t:tdeq(events, {{type = "list_items_loaded", first = 1, last = 64}})
+	t:eq(assert(store:get(16)).title, "title 16")
+	t:tdeq(events, {{type = "list_items_loaded", first = 1, last = 16}})
 end
 
 ---@param t testing.T
@@ -61,14 +61,41 @@ function test.neighbour_page_is_loaded_ahead(t)
 	local store = ListStore(library)
 	store:setResult(library.result, "chartmetas")
 
-	store:get(40)
+	store:get(8)
+	t:eq(#library.requests, 1)
+	store:get(9)
 	t:eq(#library.requests, 2)
-	t:eq(library.requests[2].requested[1].chartfile_id, 65)
+	t:eq(library.requests[2].requested[1].chartfile_id, 17)
 
-	-- The last page, and the one before it because row 168 is within reach.
+	-- The last page, and the one before it because row 192 is within reach.
 	store:get(200)
 	t:eq(#library.requests, 4)
 	t:eq(#library.requests[3].requested, 8)
+end
+
+---@param t testing.T
+function test.fast_scroll_skips_intermediate_pages(t)
+	local library = createLibrary(6400)
+	local store = ListStore(library)
+	store:setResult(library.result, "chartmetas")
+	local first = store:get(1)
+	library:answer()
+
+	local target = assert(store:get(6400))
+	for i = 32, 6384, 16 do
+		local row = assert(store:get(i, true))
+		t:eq(row.chartfile_id, i)
+		t:eq(row.loaded, false)
+	end
+	t:eq(store:get(1, true), first)
+	t:eq(#library.requests, 1)
+	library:answer()
+	t:eq(target.loaded, true)
+	t:eq(store:get(6400, true), target)
+
+	store:get(16)
+	t:eq(#library.requests, 1)
+	t:eq(library.requests[1].requested[1].chartfile_id, 17)
 end
 
 ---@param t testing.T
@@ -88,13 +115,13 @@ end
 
 ---@param t testing.T
 function test.old_pages_are_dropped(t)
-	local library = createLibrary(64 * 40)
+	local library = createLibrary(ListStore.page_size * 40)
 	local store = ListStore(library)
 	store.prefetch = 0
 	store:setResult(library.result, "chartmetas")
 	local first = store:get(1)
 	for page = 1, 39 do
-		store:get(page * 64 + 1)
+		store:get(page * store.page_size + 1)
 	end
 	t:eq(#library.requests, 40)
 	t:ne(store:get(1), first)

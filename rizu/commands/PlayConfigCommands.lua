@@ -9,7 +9,7 @@ local function getBooleanChoices()
 	}
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 local function updateReplayBase(game)
 	game.multiplayerModel.client:updateReplayBase()
 end
@@ -28,7 +28,7 @@ local function getRateTypeChoices(timeRateModel)
 	return choices
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return sea.ColumnsOrder columns_order
 local function getColumnsOrder(game)
 	local configurator = game.replayBaseConfigurator
@@ -36,14 +36,14 @@ local function getColumnsOrder(game)
 	return ColumnsOrder(inputMode, configurator.columns_order)
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param columns_order sea.ColumnsOrder
 local function setColumnsOrder(game, columns_order)
 	game.replayBaseConfigurator.columns_order = columns_order:export()
 	updateReplayBase(game)
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	return {

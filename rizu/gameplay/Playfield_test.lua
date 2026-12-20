@@ -7,7 +7,7 @@ local function maniaGame(renderer)
 	local settings = Settings.createConfig(FakeFilesystem())
 	local skin = {}
 	return {
-		rhythm_engine = {chartmeta = {mode = "mania"}, chart = {inputMode = "4key"}},
+		rhythm_engine = {mode = "mania", chart = {inputMode = "4key"}},
 		settings = settings,
 		skinRegistry = {
 			resolve = function() return skin end,
@@ -19,8 +19,8 @@ local test = {}
 
 ---@param t testing.T
 function test.asks_the_registry_for_a_skin_of_the_chart_gamemode(t)
-	for _, case in ipairs({{"osu", "1osu", true}, {"catch", "1fruits", false}, {"taiko", "1taiko", false},
-		{"sdvx", "4bt2fx2laserleft2laserright", false}, {"mania", "4key", false}}) do
+	for _, case in ipairs({{"taiko", "1taiko", false},
+		{"mania", "4key", false}}) do
 		local renderer = PlayfieldRenderer({})
 		local game = maniaGame(renderer)
 		local requested ---@type string[]
@@ -28,9 +28,9 @@ function test.asks_the_registry_for_a_skin_of_the_chart_gamemode(t)
 			requested = {gamemode, input_mode}
 			return {}
 		end
-		game.rhythm_engine = {chartmeta = {mode = case[1]}, chart = {inputMode = case[2]}}
+		game.rhythm_engine = {mode = case[1], chart = {inputMode = case[2]}}
 		local playfield = Playfield(game)
-		playfield:load()
+		playfield:load(game.rhythm_engine)
 		t:eq(playfield.renderer, renderer)
 		t:tdeq(requested, {case[1], case[2]})
 		t:eq(playfield:usesPointer(), case[3])
@@ -43,7 +43,7 @@ function test.keeps_skin_renderer_selection(t)
 	local skin_renderer = PlayfieldRenderer({})
 	local game = maniaGame(skin_renderer)
 	local playfield = Playfield(game)
-	playfield:load()
+	playfield:load(game.rhythm_engine)
 	t:eq(playfield.renderer, skin_renderer)
 end
 
@@ -60,7 +60,7 @@ function test.dispatches_hud_to_active_renderer(t)
 	end
 	local game = maniaGame(renderer)
 	local playfield = Playfield(game)
-	playfield:load()
+	playfield:load(game.rhythm_engine)
 	playfield:updateHud(0.25)
 	local transform = love.math.newTransform()
 	playfield:drawHud(320, 240, transform)
@@ -81,8 +81,9 @@ function test.unloads_renderer_and_clears_selection(t)
 	renderer.unload = function()
 		calls[#calls + 1] = "renderer"
 	end
-	local playfield = Playfield(maniaGame(renderer))
-	playfield:load()
+	local game = maniaGame(renderer)
+	local playfield = Playfield(game)
+	playfield:load(game.rhythm_engine)
 	playfield:unload()
 	t:eq(calls[1], "background")
 	t:eq(calls[2], "renderer")
@@ -97,10 +98,11 @@ function test.constructor_does_not_load_renderer(t)
 	local loads = 0
 	renderer.load = function() loads = loads + 1 end
 	renderer.loadBackgroundHud = function() loads = loads + 1 end
-	local playfield = Playfield(maniaGame(renderer))
+	local game = maniaGame(renderer)
+	local playfield = Playfield(game)
 	t:eq(playfield.renderer, nil)
 	t:eq(loads, 0)
-	playfield:load()
+	playfield:load(game.rhythm_engine)
 	t:eq(playfield.renderer, renderer)
 	t:eq(loads, 2)
 end
@@ -113,8 +115,9 @@ function test.skin_teardown_after_background_once(t)
 	renderer.load = function() calls[#calls + 1] = "runtime-load" end
 	renderer.unloadBackgroundHud = function() calls[#calls + 1] = "background-unload" end
 	renderer.unload = function() calls[#calls + 1] = "runtime-unload" end
-	local playfield = Playfield(maniaGame(renderer))
-	playfield:load()
+	local game = maniaGame(renderer)
+	local playfield = Playfield(game)
+	playfield:load(game.rhythm_engine)
 	playfield:unload()
 	playfield:unload()
 	t:tdeq(calls, {"background-load", "runtime-load", "background-unload", "runtime-unload"})
@@ -126,8 +129,9 @@ function test.runtime_load_failure_cleans_up_and_clears_renderer(t)
 	local released = 0
 	renderer.load = function() error("runtime failure") end
 	renderer.unload = function() released = released + 1 end
-	local playfield = Playfield(maniaGame(renderer))
-	t:assert(not pcall(playfield.load, playfield))
+	local game = maniaGame(renderer)
+	local playfield = Playfield(game)
+	t:assert(not pcall(playfield.load, playfield, game.rhythm_engine))
 	t:eq(playfield.renderer, nil)
 	t:eq(released, 1)
 end
@@ -144,10 +148,10 @@ function test.retry_reuses_renderer_and_dirty_config_after_engine_recreation(t)
 	end
 	renderer.load = function() loads = loads + 1 end
 	local playfield = Playfield(game)
-	playfield:load()
+	playfield:load(game.rhythm_engine)
 	playfield:unload()
-	game.rhythm_engine = {chartmeta = {mode = "mania"}, chart = {inputMode = "4key"}}
-	playfield:load()
+	game.rhythm_engine = {mode = "mania", chart = {inputMode = "4key"}}
+	playfield:load(game.rhythm_engine)
 	t:eq(creates, 1)
 	t:eq(loads, 2)
 	t:eq(playfield.skin_config, config)
@@ -172,15 +176,16 @@ function test.skin_replacement_saves_config_and_failed_save_preserves_it(t)
 		return renderer, config, "config.json"
 	end
 	local playfield = Playfield(game)
-	playfield:load()
+	playfield:load(game.rhythm_engine)
 	playfield:unload()
+	game.rhythm_engine = {mode = "mania", chart = {inputMode = "4key"}}
 	local replacement = {}
 	game.skinRegistry.resolve = function() return replacement end
-	t:eq(pcall(playfield.load, playfield), false)
+	t:eq(pcall(playfield.load, playfield, game.rhythm_engine), false)
 	t:eq(playfield.skin_config, config)
 	t:eq(creates, 1)
 	save_ok = true
-	playfield:load()
+	playfield:load(game.rhythm_engine)
 	t:eq(saves, 2)
 	t:eq(creates, 2)
 	playfield:unload()
@@ -195,7 +200,7 @@ function test.canceled_skin_construction_cannot_publish_or_start_runtime(t)
 	renderer.unload = function() unloads = unloads + 1 end
 	game.skinRegistry.createRenderer = function() coroutine.yield(); return renderer end
 	local playfield = Playfield(game)
-	local co = coroutine.create(function() playfield:load() end)
+	local co = coroutine.create(function() playfield:load(game.rhythm_engine) end)
 	assert(coroutine.resume(co))
 	playfield:unload()
 	playfield:clearSkin()

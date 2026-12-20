@@ -12,7 +12,7 @@ The library system is designed to provide a fast, flexible, and deeply hierarchi
 
 ## Experimental Aim Charts
 
-Native Mode=0 osu! charts retain `inputmode = "1osu"` metadata and can be launched without a competitive chartdiff. Hashing and difficulty tasks skip mania difficulty generation for these charts. Existing cached difficulty rows are preserved, not migrated or deleted; the built-in UI labels Aim experimental and does not present those values as Aim difficulty. No database schema or production configuration migration is required. See [../gameplay/aim/spec.md](../gameplay/aim/spec.md) for circle-only support and local diagnostic replay policy.
+Native Mode=0 osu! charts retain `inputmode = "1osu"` metadata and can be launched without a competitive chartdiff. Hashing and difficulty tasks skip mania difficulty generation for these charts. Existing cached difficulty rows are preserved, not migrated or deleted; the built-in UI labels Aim experimental and does not present those values as Aim difficulty. No database schema or production configuration migration is required. See the [osu! mode documentation](../gamemodes/osu/spec.md) for circle-only support and local diagnostic replay policy.
 
 ## Data Entities
 The library is structured around a 5-level hierarchy, where each level represents a more specific view of the content:
@@ -26,7 +26,7 @@ The library is structured around a 5-level hierarchy, where each level represent
   - **Single File**: Used for "Unrelated" self-contained charts (e.g., `.ojn`, `.mid`).
 - **Chartfile** (`chartfiles`): A single physical file containing chart data (e.g., `.osu`, `.sm`, `.bms`). It is identified by a content `hash` and linked to a set via `set_id`.
 - **Chartmeta** (`chartmetas`): The logical identity of a song. It is identified by a `ChartmetaKey` (content `hash` + `index` within the file). It contains high-level metadata like `title`, `artist`, `audio_path`, and `preview_time`.
-- **Chartdiff** (`chartdiffs`): A specific playable variation. It is identified by a `ChartdiffKey` (MetaKey + `mode` + `rate` + `modifiers`). It stores difficulty metrics (`msd`, `osu`, `enps`) and `notes_count`.
+- **Chartdiff** (`chartdiffs`): A specific playable variation. It is identified by a `ChartdiffKey` (MetaKey + `mode` + `rate` + `modifiers`). It stores difficulty metrics (`osu`, `enps`) and `notes_count`.
 - **Chartplay** (`chartplays`): A record of a performance attempt. It tracks `accuracy`, `grade`, `judges` (hit counts), and a `replay_hash`.
 
 ## Architecture Decisions (ADR)
@@ -58,6 +58,7 @@ Database schema 10 converts legacy text states to integers while preserving exis
 
 - Other modes are left out: the engine makes chartdiffs only for mania. They will be added when the engine learns to measure them.
 - The build is resumable. The library is kept in `catalog-work.sqlite` and a chart that is already known is not read again; assets are named after their content (`chart-files/v1/<md5>.<ext>`, `audio/v1/<sha256>-opus-96k-stereo-v1.webm`, `audio-previews/v1/<key>.webm`, `backgrounds/v2/<md5>.avif`), so existing files are reused and never rewritten. This is the naming of the web client's script, so files it made are found.
+- `scripts/catalog_web.lua` (`CatalogBuilder:runCompact`) exports the same mania charts and assets as the compact web catalog, schema 12: `catalog`, `locations`, `songs`, `charts` with one row per chart (`difficulty` is the osu! star rating, plus `enps_diff`, `rizu_diff`, the integer `skillset`/`pattern_1`/`pattern_2` codes of `chartdiffs` and their shares, the `.osu` CircleSize/ApproachRate/OverallDifficulty, bpm and the asset paths). The MSD skillset columns of schema 11 are gone; both catalogs share the work library and the asset files, so run either one.
 - A chart whose audio file is missing is left out. A missing or unreadable background only drops the background.
 
 ### Remote locations
@@ -215,15 +216,15 @@ If `primary_mode = chartmetas` and `secondary_mode = chartplays`, selecting a so
 
 ## Experimental Catch
 
-Native `1fruits` charts now skip mania difficulty generation like Aim; historical cache rows are retained and the formatter masks their difficulty. See [../gameplay/catch/spec.md](../gameplay/catch/spec.md).
+Native `1fruits` charts now skip mania difficulty generation like Aim; historical cache rows are retained and the formatter masks their difficulty. See the [Catch mode documentation](../gamemodes/catch/spec.md).
 
 ## Native Taiko Metadata
 
-New native Mode=1 decoding uses `1taiko`, not the legacy `2key`, and skips mania difficulty generation. Existing cached chartmeta rows are not rewritten; they remain searchable as `2key` until reimport/reindex. Ordinary gameplay re-decodes these files as Taiko; old competitive 2K replays are not migrated. Do not classify every `2key` osu! file as Taiko, since native osu!mania can also be 2K. See [../gameplay/taiko/spec.md](../gameplay/taiko/spec.md).
+New native Mode=1 decoding uses `1taiko`, not the legacy `2key`, and skips mania difficulty generation. Existing cached chartmeta rows are not rewritten; they remain searchable as `2key` until reimport/reindex. Ordinary gameplay re-decodes these files as Taiko; old competitive 2K replays are not migrated. Do not classify every `2key` osu! file as Taiko, since native osu!mania can also be 2K. See [../gamemodes/taiko/spec.md](../gamemodes/taiko/spec.md).
 
 ## Native SDVX
 
-Ordinary KSH decoding now preserves native BT/FX and laser geometry for experimental gameplay. The existing `4bt2fx2laserleft2laserright` cache identifier stays unchanged; `format=ksm` selects the experimental label and suppresses cached mania difficulty. New difficulty generation is skipped. Existing chartmeta titles/preview offsets are not rewritten automatically; reimport is needed to refresh them. Old directional-column KSH replays cannot be interpreted as native laser input and are explicitly rejected. See [../gameplay/sdvx/spec.md](../gameplay/sdvx/spec.md).
+Ordinary KSH decoding now preserves native BT/FX and laser geometry for experimental gameplay. The existing `4bt2fx2laserleft2laserright` cache identifier stays unchanged; `format=ksm` selects the experimental label and suppresses cached mania difficulty. New difficulty generation is skipped. Existing chartmeta titles/preview offsets are not rewritten automatically; reimport is needed to refresh them. Old directional-column KSH replays cannot be interpreted as native laser input and are explicitly rejected. Gameplay requires the built-in `rizu.gamemodes.sdvx` mode.
 
 ## Future Work and Open Questions
 
@@ -241,7 +242,6 @@ Ordinary KSH decoding now preserves native BT/FX and laser geometry for experime
 - **Export filesystem boundary**: Move `ChartExporter:exportToOsu` behind an `IFilesystem` abstraction so export code does not depend directly on concrete filesystem APIs.
 - **Database path ownership**: Make the database path required at `Database:load(path)` and move fallback resolution to a higher level. Add a command-line option for selecting a database path so developers can open a different database without renaming files.
 - **Logging**: Add a logging class or interface in `aqua` and use it instead of direct `print` calls. This is a repository-wide concern, not just a library change.
-- **DifficultyModel extensibility**: `DifficultyModel` can accept custom difficulty calculators, but that capability is not exposed well. Design a player- or developer-facing way to configure and use custom calculators.
 
 ### Types and Coroutines
 - **Model typing**: Add stronger annotations for library models where LuaLS currently sees broad or unknown shapes.

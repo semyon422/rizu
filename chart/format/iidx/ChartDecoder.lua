@@ -94,19 +94,35 @@ local function get_chart_data(filename, content, song_id)
 end
 
 ---@param events chart.iidx.Chart1Event[]
+---@param bpm number
 ---@return integer[]
-local function get_measure_ticks(events)
+local function get_measure_ticks(events, bpm)
 	---@type integer[]
 	local ticks = {}
 	---@type {[integer]: true}
 	local added = {}
+	local beats = 4
 	for _, event in ipairs(events) do
-		if event.type == 12 and not added[event.tick] then
+		if event.type == 5 and event.tick == 0 and event.raw_lane > 0 then
+			beats = event.value * 4 / event.raw_lane
+		elseif event.type == 12 and not added[event.tick] then
 			added[event.tick] = true
 			ticks[#ticks + 1] = event.tick
 		end
 	end
 	table.sort(ticks)
+	-- Some charts omit the opening barlines (e.g. 18002).
+	if ticks[1] and ticks[1] > 0 and bpm > 0 and beats > 0 then
+		local width = beats * 60000 / bpm
+		local count = math.floor(ticks[1] / width + 0.5)
+		-- Bound synthetic barlines for malformed timestamps.
+		if count > 1 and count <= 4096 and width >= 1 and math.abs(ticks[1] - count * width) <= 1 then
+			for i = 1, count - 1 do
+				ticks[#ticks + 1] = math.floor(i * width + 0.5)
+			end
+			table.sort(ticks)
+		end
+	end
 	if ticks[1] ~= 0 then
 		table.insert(ticks, 1, 0)
 	end
@@ -181,13 +197,13 @@ local function get_side(event)
 	return event.type == 1 and 2 or 1
 end
 
----@param value integer
+---@param event chart.iidx.Chart1Event
 ---@return number
-local function normalize_bpm(value)
-	if value > 1000 then
-		return value / 100
+local function get_bpm(event)
+	if event.raw_lane > 0 then
+		return event.value / event.raw_lane
 	end
-	return value
+	return event.value > 1000 and event.value / 100 or event.value
 end
 
 ---@param event chart.iidx.Chart1Event
@@ -295,16 +311,16 @@ function ChartDecoder:decodeSection(section, variation, song)
 	layer.visuals.bga = visual_bga
 	local visual_bga_columns = VisualColumns(visual_bga, false)
 
-	local ticks = get_measure_ticks(section.events)
 	local max_measure = 0
 
 	local first_bpm = 120
 	for _, event in ipairs(section.events) do
 		if event.type == 4 then
-			first_bpm = normalize_bpm(event.value)
+			first_bpm = get_bpm(event)
 			break
 		end
 	end
+	local ticks = get_measure_ticks(section.events, first_bpm)
 	layer:getPoint(Fraction(0))._tempo = Tempo(first_bpm)
 	layer:getPoint(Fraction(0))._signature = Signature()
 	visual:getPoint(layer:getPoint(Fraction(0)))
@@ -332,6 +348,8 @@ function ChartDecoder:decodeSection(section, variation, song)
 
 	---@type {[string]: chart.iidx.Chart1Event[]}
 	local note_sounds = {}
+	---@type table<integer, table<integer, boolean>>
+	local scratch_starts = {{}, {}}
 	for _, event in ipairs(section.events) do
 		if is_note_sound(event) then
 			local side = event.type == 3 and 2 or 1
@@ -342,6 +360,8 @@ function ChartDecoder:decodeSection(section, variation, song)
 				note_sounds[key] = sounds
 			end
 			sounds[#sounds + 1] = event
+		elseif is_playable_note(event) and get_note_lane(event) == 7 then
+			scratch_starts[get_side(event)][event.tick] = true
 		end
 	end
 	for _, sounds in pairs(note_sounds) do
@@ -356,7 +376,7 @@ function ChartDecoder:decodeSection(section, variation, song)
 	for _, event in ipairs(section.events) do
 		if event.type == 4 then
 			local point = layer:getPoint(tick_to_measure(ticks, event.tick))
-			point._tempo = Tempo(normalize_bpm(event.value))
+			point._tempo = Tempo(get_bpm(event))
 			visual:getPoint(point)
 		elseif event.type == 5 then
 			local point = layer:getPoint(tick_to_measure(ticks, event.tick))
@@ -392,14 +412,21 @@ function ChartDecoder:decodeSection(section, variation, song)
 				end_measure = tick_to_measure(ticks, event.tick + event.value)
 				local end_point = layer:getPoint(end_measure)
 				local end_note = Note(visualColumns:getPoint(end_point, column), column, "hold", -1)
-				-- scratch keysounds assigned mid-hold are the backspin release sound
-				local tail_tick = event.tick + event.value
-				while lane == 7 and queued_sounds and queued_sounds[1] and queued_sounds[1].tick < tail_tick do
-					local sound_event = table.remove(queued_sounds, 1)
-					end_note.data.sounds = {{tostring(sound_event.value), 1}}
-					inherited_sounds[inherited_key] = sound_event.value
-				end
 				chart.notes:insert(end_note)
+
+				local tail_tick = event.tick + event.value
+				-- A chained scratch already requires a new press at the tail.
+				if lane == 7 and not scratch_starts[side][tail_tick] then
+					local tap = Note(visualColumns:getPoint(end_point, column), column, "tap")
+					while queued_sounds and queued_sounds[1] and queued_sounds[1].tick <= tail_tick do
+						inherited_sounds[inherited_key] = table.remove(queued_sounds, 1).value
+					end
+					local sound = inherited_sounds[inherited_key]
+					if sound then
+						tap.data.sounds = {{tostring(sound), 1}}
+					end
+					chart.notes:insert(tap)
+				end
 			end
 			max_measure = math.max(max_measure, end_measure:tonumber())
 		elseif is_bgm_note(event) then

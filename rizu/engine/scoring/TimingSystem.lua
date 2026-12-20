@@ -36,6 +36,11 @@ function TimingSystem:getName(timings, subtimings)
 	return self.label
 end
 
+---@param subtimings sea.Subtimings?
+---@param windows sea.TimingValues
+---@return rizu.engine.logic.NoteRules?
+function TimingSystem:getNoteRules(subtimings, windows) end
+
 ---A press hits the nearest note instead of the earliest one.
 ---@param subtimings sea.Subtimings?
 ---@return boolean

@@ -48,7 +48,8 @@ end
 ---@param chart chart.Chart
 ---@param resources {[string]: string}?
 ---@param auto_key_sound boolean?
-function Engine:load(chart, resources, auto_key_sound)
+---@param checkpoint (fun())?
+function Engine:load(chart, resources, auto_key_sound, checkpoint)
 	self.resources = resources or {}
 
 	local use_tempo_secondary = self.mode.secondary == "bass_fx_tempo"
@@ -58,18 +59,19 @@ function Engine:load(chart, resources, auto_key_sound)
 	local chart_audio = ChartAudio()
 	self.chart_audio = chart_audio
 
-	chart_audio:load(chart, auto_key_sound)
+	chart_audio:load(chart, auto_key_sound, checkpoint)
+	if checkpoint then checkpoint() end
 
-	---@type {[integer]: rizu.audio.IDecoder}
-	local decoders = {}
-	for i, sound in ipairs(chart_audio.sounds) do
+	-- The mixer owns each decoder before a yield, so unload can release partial loads.
+	self.mixer = SoftwareMixer({}, {}, "float32")
+	for _, sound in ipairs(chart_audio.sounds) do
 		local data = self.resources[sound.name]
 		if data then
-			decoders[i] = self.provider:createDecoder(data)
+			self.mixer:addSound(sound, self.provider:createDecoder(data))
+			if checkpoint then checkpoint() end
 		end
 	end
-
-	self.mixer = SoftwareMixer(chart_audio.sounds, decoders, "float32")
+	self.mixer:setFramePosition(self.mixer.start_frame)
 	if not self.mixer.empty then
 		local use_tempo = self.mode.primary == "bass_fx_tempo"
 		self.source = self.provider:createChartSource(self.mixer, use_tempo)

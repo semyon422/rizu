@@ -23,9 +23,10 @@ end
 ---@param ctx sea.RequestContext
 function DownloadResource:getPage(req, res, ctx)
 	ctx.repo_url = self.repo_url
+	ctx.main_container_type = "none"
 	ctx.meta_tags["title"] = "Download " .. brand.name
 	ctx.meta_tags["description"] = "It's available for Windows, MacOS, and Linux! Follow the instructions to install and start playing!"
-	self.views:render_send(res, "sea/shared/http/download.html", ctx, true)
+	self.views:render_send(res, "sea/shared/http/download.etlua", ctx, true)
 end
 
 return DownloadResource

@@ -1,5 +1,5 @@
 local TimingSystem = require("rizu.engine.scoring.TimingSystem")
-local LunaticRaveTimings = require("sea.timings.bmsrank.LunaticRaveTimings_v2")
+local LunaticRaveTimings = require("sea.timings.bmsrank.LunaticRaveTimings_v3")
 local LunaticRaveScore = require("rizu.engine.ScoreEngine.scores.LunaticRaveScore")
 
 ---Lunatic Rave 2. Value: #RANK.
@@ -33,8 +33,18 @@ function LunaticRave:getName(timings)
 	return ("LR2 %s"):format(rank_names[timings.data])
 end
 
-function LunaticRave:newTimingValues()
-	return LunaticRaveTimings:getTimingValues()
+---@param subtimings sea.Subtimings?
+---@param windows sea.TimingValues
+---@return rizu.engine.logic.NoteRules?
+function LunaticRave:getNoteRules(subtimings, windows)
+	if LunaticRaveTimings:match(windows) then
+		return require("rizu.engine.scoring.systems.LunaticRaveRules")
+	end
+end
+
+---@param timings sea.Timings
+function LunaticRave:newTimingValues(timings)
+	return LunaticRaveTimings:getTimingValues(timings.data)
 end
 
 ---@param timings sea.Timings

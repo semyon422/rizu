@@ -1,4 +1,7 @@
+local find_leaderboard = require("sea.leaderboards.http.find_leaderboard")
+local table_util = require("table_util")
 local IResource = require("web.framework.IResource")
+local JsonResponse = require("sea.shared.http.JsonResponse")
 local http_util = require("web.http.util")
 local json = require("web.json")
 local Leaderboard = require("sea.leaderboards.Leaderboard")
@@ -11,6 +14,10 @@ local LeaderboardsResource = IResource + {}
 LeaderboardsResource.routes = {
 	{"/leaderboards", {
 		GET = "getLeaderboards",
+	}},
+	{"/api/v2/leaderboards/:leaderboard_id", {GET = "getLeaderboardJson"}},
+	{"/api/v2/leaderboards", {
+		GET = "getLeaderboardsJson",
 	}},
 	{"/leaderboards/create", {
 		GET = "getCreateLeaderboard",
@@ -28,9 +35,45 @@ end
 ---@param req web.IRequest
 ---@param res web.IResponse
 ---@param ctx sea.RequestContext
+function LeaderboardsResource:getLeaderboardJson(req, res, ctx)
+	local lb = find_leaderboard(res, self.leaderboards, ctx.path_params.leaderboard_id)
+	if not lb then return end
+
+	---@type table
+	local board = table_util.sub(lb, {
+		"id", "name", "description", "created_at", "rating_calc", "mode", "starts_at", "ends_at",
+		"nearest", "pass", "judges", "rate", "chartmeta_inputmode", "chartdiff_inputmode",
+		"allow_custom", "allow_const", "allow_pause", "allow_reorder", "allow_modifiers",
+		"allow_tap_only", "allow_free_timings", "allow_free_healths",
+	})
+	board.timings = lb.timings and {name = lb.timings.name, data = lb.timings.data}
+	board.healths = lb.healths and {name = lb.healths.name, data = lb.healths.data}
+	---@type integer[]
+	local ids = {}
+	for i, link in ipairs(lb.leaderboard_difftables) do
+		ids[i] = link.difftable_id
+	end
+	board.difftable_ids = ids
+	JsonResponse.send(res, board)
+end
+
+---@param req web.IRequest
+---@param res web.IResponse
+---@param ctx sea.RequestContext
 function LeaderboardsResource:getLeaderboards(req, res, ctx)
 	ctx.leaderboards = self.leaderboards:getLeaderboards()
 	self.views:render_send(res, "sea/leaderboards/http/leaderboards.etlua", ctx, true)
+end
+
+---@param req web.IRequest
+---@param res web.IResponse
+function LeaderboardsResource:getLeaderboardsJson(req, res)
+	---@type {id: integer, name: string, mode: sea.Gamemode, rating_calc: sea.RatingCalc}[]
+	local boards = {}
+	for i, lb in ipairs(self.leaderboards:getLeaderboards()) do
+		boards[i] = {id = lb.id, name = lb.name, mode = lb.mode, rating_calc = lb.rating_calc}
+	end
+	JsonResponse.send(res, {leaderboards = boards})
 end
 
 ---@param req web.IRequest

@@ -1,16 +1,6 @@
 -- SOURCE: https://hitkey.nekokan.dyndns.info/diary1501.php#D150119
 -- SOURCE 2: https://github.com/GOMazk/OpenLR2
 
--- TODO: LR2 early POOR behavior for long-note heads is not implemented correctly.
--- In LR2, pressing an LN head outside the BAD window but within the one-second
--- early-POOR window adds a POOR without consuming the LN. The same head can
--- still be pressed again later and receive its normal deferred LN judgment.
--- Rizu currently changes the HoldLogicNote state to startMissedPressed, and this
--- scorer records a regular miss that consumes the LN's scoring opportunity.
--- Implement this by giving HoldLogicNote a non-consuming early-press transition
--- (equivalent to tap clear -> clear), dispatching it to mash(), and keeping the
--- LN in clear so a later valid head press can start the deferred LN judgment.
-
 local ScoreSystem = require("rizu.engine.ScoreEngine.ScoreSystem")
 local JudgeCounter = require("rizu.engine.ScoreEngine.JudgeCounter")
 local JudgeWindows = require("rizu.engine.ScoreEngine.JudgeWindows")
@@ -30,14 +20,7 @@ LunaticRaveScore.accuracy_multiplier = 100
 LunaticRaveScore.accuracy_format = "%0.02f%%"
 LunaticRaveScore.judge_names = {"pgreat", "great", "good", "bad", "miss"}
 
-local windows = {
-	[0] = {0.008, 0.024, 0.040, 0.200}, -- Very hard
-	[1] = {0.015, 0.030, 0.060, 0.200}, -- Hard
-	[2] = {0.018, 0.040, 0.100, 0.200}, -- Normal
-	[3] = {0.021, 0.060, 0.120, 0.200}, -- Easy
-}
-windows[4] = windows[2] -- Invalid #RANK uses LR2's default (Normal) windows
-
+local windows = require("sea.timings.bmsrank.LunaticRaveTimings_v3").windows
 
 -- SOURCE: judge_damage of LR2_bmsload.cpp and the update in Scene04_Play.cpp of https://github.com/GOMazk/OpenLR2
 -- Gauge changes by judge index: pgreat, great, good, bad, poor, then an empty poor (mash). Percent of 0..100.
@@ -311,15 +294,9 @@ function LunaticRaveScore:longNoteRelease(event)
 	self.long_note_judges[event.index] = nil
 end
 
----@param event rizu.LogicNoteChange
-function LunaticRaveScore:longNoteTimeout(event)
-	local index = self.long_note_judges[event.index]
-	if not index then
-		return
-	end
-
-	self:addJudge(index, event)
-	self.long_note_judges[event.index] = nil
+---@return integer?
+function LunaticRaveScore:getMaxPossibleCombo()
+	return self.notes_count
 end
 
 function LunaticRaveScore:getSlice()
@@ -355,7 +332,7 @@ LunaticRaveScore.events = {
 		},
 		startPassedPressed = {
 			startMissed = "longNoteRelease",
-			endMissed = "longNoteTimeout",
+			endMissed = "longNoteRelease",
 			endPassed = "longNoteRelease",
 		},
 		startMissedPressed = {

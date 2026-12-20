@@ -13,6 +13,7 @@
 	"workspace.maxPreload": 10000,
 	"workspace.ignoreDir": [
 		".vscode",
+		"userdata/pkg",
 		"userdata/skins/ignore",
 		"3rd-deps/lua/luacheck"
 	],

@@ -4,17 +4,75 @@ local Result = require("rizu.api.Result")
 local Gameplay = require("rizu.api.Gameplay")
 local Input = require("rizu.api.Input")
 local Skins = require("rizu.api.Skins")
+local OnlineWrapper = require("rizu.online.OnlineWrapper")
+local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 local OnlineClient = require("rizu.online.OnlineClient")
 local MultiplayerClient = require("sea.multi.MultiplayerClient")
 local ChatClient = require("sea.chat.ChatClient")
 local TimeRateModel = require("sphere.models.TimeRateModel")
 local ModifierSelectModel = require("sphere.models.ModifierSelectModel")
 local GameApi = require("rizu.api.GameApi")
+local ScoringSettings = require("rizu.gamemodes.mania.ScoringSettings")
 local ReplayBaseConfigurator = require("rizu.gameplay.ReplayBaseConfigurator")
 local Settings = require("rizu.config.Settings")
 local FakeFilesystem = require("fs.FakeFilesystem")
 
 local test = {}
+
+---@param t testing.T
+function test.online_leaderboard_stats(t)
+	local client = OnlineClient()
+	local boards = {{id = 7, name = "4K", mode = "mania", rating_calc = "rizu"}}
+	local pending = {}
+	local wrapper = OnlineWrapper(client, {leaderboards = {
+		getLeaderboards = function() return boards end,
+		getUserLeaderboardUsers = function()
+			pending[#pending + 1] = coroutine.running()
+			return coroutine.yield()
+		end,
+	}} --[[@as any]])
+	local online = Online({
+		online_client = client, multiplayer_client = MultiplayerClient(), chat_client = ChatClient(), onlineModel = {},
+	} --[[@as any]])
+	local changes, failure = 0, nil
+	online:on("leaderboards_changed", function(err)
+		changes = changes + 1
+		failure = err
+	end)
+	client:setConnected(true)
+	wrapper:updateLeaderboards()
+	t:tdeq(online:getLeaderboards(), boards)
+	t:eq(changes, 1)
+	t:eq(#pending, 0)
+	client:setUser({id = 12} --[[@as any]])
+	local entries = {{
+		user_id = 12, leaderboard_id = 7, rank = 5, total_rating = 30, total_accuracy = 0.015,
+		total_plays = 70, play_time = 8000, rating_speed = 31, rating_stamina = 29,
+		rating_jacks = 27, rating_technical = 33,
+	}}
+	t:eq(online:getLeaderboardStats(7), nil)
+	assert(coroutine.resume(pending[1], entries))
+	t:eq(changes, 2)
+	t:tdeq(online:getLeaderboardStats(7), {
+		leaderboard_id = 7, rank = 5, rating = 30, accuracy = LeaderboardUser.normalizeAccuracy(0.015),
+		play_count = 70, play_time = 8000, skills = {speed = 31, stamina = 29, jacks = 27, technical = 33},
+	})
+	t:eq(online:getLeaderboardStats(8), nil)
+	client:chartplaySubmissionCompleted(42)
+	client:setUser({id = 13} --[[@as any]])
+	t:eq(online:getLeaderboardStats(7), nil)
+	assert(coroutine.resume(pending[3], {{user_id = 13, leaderboard_id = 7, total_rating = 10, total_accuracy = 0.02}}))
+	assert(coroutine.resume(pending[2], entries))
+	t:eq(assert(online:getLeaderboardStats(7)).rating, 10, "ignore a previous account's late reply")
+	t:eq(assert(online:getLeaderboardStats(7)).skills, nil)
+	client:chartplaySubmissionCompleted(43)
+	assert(coroutine.resume(pending[4], nil, "unavailable"))
+	t:eq(failure, "unavailable")
+	t:eq(assert(online:getLeaderboardStats(7)).rating, 10)
+	client:setConnected(false)
+	t:tdeq(online:getLeaderboards(), {})
+	t:eq(online:getLeaderboardStats(7), nil)
+end
 
 ---@param t testing.T
 function test.online(t)
@@ -224,13 +282,13 @@ function test.play_mods_and_judging(t)
 	t:eq(play:getTimingSystem(), "quaver")
 	t:eq(play:getAccuracyValue(), 6)
 	t:eq(play:getAccuracyOsuScoreVersion(), 1)
-	t:eq(assert(ReplayBaseConfigurator.getPickedAccuracy(game.settings)):getName(), "Etterna J6")
+	t:eq(assert(ScoringSettings.getPickedAccuracy(game.settings)):getName(), "Etterna J6")
 
 	play:setToggle("auto_healths", false)
 	t:eq(play:getGauge(), "simple")
 	play:setGauge("lr2")
 	play:setLr2Gauge(2)
-	t:eq(ReplayBaseConfigurator.getPickedHealths(game.settings), require("sea.chart.Healths")("lr2", 2))
+	t:eq(ScoringSettings.getPickedHealths(game.settings), require("sea.chart.Healths")("lr2", 2))
 
 	play:setToggle("random_columns", true)
 	t:eq(play:getToggle("random_columns"), true)
@@ -280,10 +338,12 @@ end
 ---@param t testing.T
 function test.play_start(t)
 	local play, game = createPlay()
-	local loaded = {}
-	local interactor = game.gameplayInteractor
+	local interactor = game.gameplayInteractor ---@type table
 	game.gameInteractor = {loadGameplaySelectedChartAsync = function() return interactor.autoplay end}
-	interactor.loadLocalReplay = function(_, hash) return hash == "h", "no replay" end
+	interactor.loadLocalReplay = function(_, hash, index, mode)
+		if mode == "taiko" then t:tdeq({hash, index}, {"file", 1}) end
+		return hash == "h" or hash == "file", "no replay"
+	end
 	game.chartSelector.chartview = {hash = "h", index = 1, chartmeta_mode = "mania"}
 
 	local function start(options)
@@ -304,7 +364,10 @@ function test.play_start(t)
 	interactor.replay_stores.mania = {}
 	t:eq(play:hasLocalReplays(), true)
 	t:tdeq(start({replay = true}), {false})
-	loaded[1] = true
+	interactor.result = {mode = "taiko", hash = "file", index = 1}
+	interactor.replay_stores.taiko = {}
+	interactor.loadFileAsync = function(_, path) return path == "file.osu" end
+	t:tdeq(start({path = "file.osu", replay = true}), {true})
 end
 
 ---@param t testing.T
@@ -322,13 +385,14 @@ function test.result(t)
 		},
 	}
 	local game = {
-		rhythm_engine = {score_engine = score_engine, pause_counter = {count = 2}},
+		gameplayInteractor = {result = {mode = "mania", score_engine = score_engine, pause_count = 2, judges_count = 3}},
 		computeContext = {chartdiff = {judges_count = 3}, chartplay = {rate = 1.5, pause_count = 0}},
 		resultController = {},
 		replayBaseConfigurator = {rate = 1.2, modifiers = {{id = 1}}},
 	}
 	local result = Result(game --[[@as any]])
 
+	t:eq(Result({gameplayInteractor = {}} --[[@as any]]):hasScore(), false)
 	t:eq(result:hasScore(), false)
 	score_engine.judgesSource = judges
 	score_engine.accuracySource = {}
@@ -351,6 +415,9 @@ end
 
 ---@param t testing.T
 function test.gameplay_score(t)
+	local preview = Gameplay({gameplayInteractor = {}} --[[@as any]])
+	t:eq(preview:getJudgementCount(), 0)
+
 	local sequence = {
 		{base = {isMiss = false, isEarlyHit = false, deltaTime = -0.012}, osu = {visual_judge = 2}},
 		{base = {isMiss = true, isEarlyHit = false, deltaTime = 0.2}},
@@ -360,7 +427,7 @@ function test.gameplay_score(t)
 		sequence = sequence,
 		judgesSource = {getKey = function() return "osu" end, getJudgeNames = function() return {"300", "200"} end},
 	}
-	local mania = Gameplay({rhythm_engine = {score_engine = score_engine}} --[[@as any]])
+	local mania = Gameplay({gameplayInteractor = {rhythm_engine = setmetatable({score_engine = score_engine}, require("rizu.gamemodes.mania.Engine"))}} --[[@as any]])
 	t:tdeq({mania:getHitCounts()}, {1, 1})
 	t:eq(mania:getScore(), nil, "a missing source reads as nil")
 	t:eq(mania:getJudgementCount(), 2)
@@ -369,7 +436,7 @@ function test.gameplay_score(t)
 	t:tdeq(mania:getJudgeNames(), {"300", "200"})
 	t:eq(mania:getJudgeWindows(), nil)
 
-	local taiko = Gameplay({rhythm_engine = {rules = {hits = 3, misses = 2}}} --[[@as any]])
+	local taiko = Gameplay({gameplayInteractor = {rhythm_engine = setmetatable({rules = {hits = 3, misses = 2}}, require("rizu.engine.RulesEngine"))}} --[[@as any]])
 	t:tdeq({taiko:getHitCounts()}, {3, 2})
 	t:eq(taiko:getJudgementCount(), 0)
 	t:tdeq(taiko:getVisibleNotes(), {})
@@ -383,12 +450,12 @@ function test.gameplay_beat_phase(t)
 	end
 	local time = 0.75
 	local chart = {layers = {main = {getPointList = function() return {tempo(0, 0.5), tempo(1, 1)} end}}}
-	local gameplay = Gameplay({rhythm_engine = {chart = chart, visual_info = {getTime = function() return time end}}} --[[@as any]])
+	local gameplay = Gameplay({gameplayInteractor = {rhythm_engine = {chart = chart, visual_info = {getTime = function() return time end}}}} --[[@as any]])
 	t:eq(gameplay:getBeatPhase(), 0.5)
 	time = 1.25
 	t:eq(gameplay:getBeatPhase(), 0.25)
 	local empty_chart = {layers = {main = {getPointList = function() return {} end}}}
-	t:eq(Gameplay({rhythm_engine = {chart = empty_chart}} --[[@as any]]):getBeatPhase(), nil)
+	t:eq(Gameplay({gameplayInteractor = {rhythm_engine = {chart = empty_chart}}} --[[@as any]]):getBeatPhase(), nil)
 end
 
 ---@param t testing.T

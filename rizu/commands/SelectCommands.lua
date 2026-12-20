@@ -119,7 +119,7 @@ local function getScoreFilterChoices(score_selector)
 	return choices
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param key "primary_mode"|"secondary_mode"
 ---@param mode string
 local function setSelectionMode(game, key, mode)
@@ -127,7 +127,7 @@ local function setSelectionMode(game, key, mode)
 	game.chartSelector:noDebounceRefresh()
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param key "filterString"|"lampString"
 ---@param value string
 local function setSearchString(game, key, value)
@@ -138,7 +138,7 @@ local function setSearchString(game, key, value)
 	game.chartSelector:noDebounceRefresh()
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@return rizu.command.Command[]
 return function(game)
 	local commands = {

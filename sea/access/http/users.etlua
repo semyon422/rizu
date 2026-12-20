@@ -1,6 +1,11 @@
-<h3>users:</h3>
-<ul>
-<% for _, user in ipairs(users) do %>
-	<li><a href="/users/<%= user.id %>"><%= user.name %></a></li>
-<% end %>
-</ul>
+<div class="page-head">
+	<h1 class="page-title">Users</h1>
+</div>
+
+<div class="zzz-panel">
+	<ul class="link-list">
+		<% for _, user in ipairs(users) do %>
+			<li><a href="/users/<%= user.id %>"><%= user.name %></a></li>
+		<% end %>
+	</ul>
+</div>

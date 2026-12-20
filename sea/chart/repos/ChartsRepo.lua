@@ -276,14 +276,16 @@ end
 ---@param computed_at integer
 ---@param state sea.ComputeState
 ---@param limit integer?
+---@param offset integer?
 ---@return sea.Chartplay[]
-function ChartsRepo:getChartplaysComputed(computed_at, state, limit)
+function ChartsRepo:getChartplaysComputed(computed_at, state, limit, offset)
 	return self.models.chartplays:select({
 		computed_at__lte = assert(computed_at),
 		compute_state = assert(state),
 	}, {
 		order = {"computed_at ASC"},
 		limit = limit or 1,
+		offset = offset,
 	})
 end
 
@@ -349,11 +351,15 @@ end
 
 ---The best passed chartplay of each chart by a rating, highest first, for sea.TotalRating.
 ---@param user_id integer
----@param rating_column "rating"|"rating_pp"|"rating_msd"
+---@param rating_column "rating"|"rating_pp"|"rating_rizu"|"rating_speed"|"rating_stamina"|"rating_jacks"|"rating_technical"
 ---@param limit integer
+---@param inputmode string? Local mania profile, after modifiers.
 ---@return sea.Chartplay[]
-function ChartsRepo:getBestChartplaysByRating(user_id, rating_column, limit)
-	return self.models.chartplays:select({
+function ChartsRepo:getBestChartplaysByRating(user_id, rating_column, limit, inputmode)
+	local model = inputmode and self.models.chartplays_list or self.models.chartplays
+	return model:select({
+		mode = inputmode and "mania",
+		chartdiff_inputmode = inputmode,
 		user_id = assert(user_id),
 		pass = true,
 	}, {

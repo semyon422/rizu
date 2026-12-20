@@ -48,4 +48,29 @@ function test.swap_modifier_keeps_notes_for_next_modifier(t)
 	t:eq(#ctx.chart.notes:getLinkedNotes(), count)
 end
 
+---@param t testing.T
+function test.long_notes_keep_only_the_start(t)
+	for _, tap_only in ipairs({true, false}) do
+		local ctx = ComputeContext()
+		local data = chart_samples[1].data:gsub("1011 =0", "2011 =0"):gsub("0100 %+1/4", "3100 +1/4", 1)
+		assert(ctx:fromFileData("chart.sph", data, 1))
+		local chart = assert(ctx.chart)
+		local count = #chart.notes:getLinkedNotes()
+		local hold = chart.notes:getLinkedNotes()[1]
+		local tail = assert(hold.endNote)
+		local rb = ReplayBase()
+		rb.tap_only = tap_only
+		if not tap_only then
+			rb.modifiers = {{id = 9, version = 0}} -- NoLongNote
+		end
+		ctx:computeBase(rb)
+
+		t:eq(#chart.notes:getNotes(), count)
+		t:eq(chart.notes:get(tail.visualPoint, tail.column), nil)
+		t:eq(chart.notes:getNotes()[1], hold.startNote)
+		t:eq(hold.startNote.type, "tap")
+		t:eq(hold.startNote.weight, 0)
+	end
+end
+
 return test

@@ -20,23 +20,16 @@ replayed: accuracy, judges, every hit, and what the play was made with.
 Nothing here changes by itself: read it when the result screen is entered and after a score is loaded.
 ]]
 
--- TODO: weak spot. There is no result object in the game. The numbers are picked from the rhythm
--- engine, the compute context, the result controller and the shared replay base, and "is this a
--- replayed score" decides which of them is right. A play or a replay should leave one finished result.
-
 ---The difficulty of the chart as it was played. The game's row has more fields; these are the contract.
 ---@class rizu.api.Chartdiff
 ---@field enps_diff number
 ---@field osu_diff number
----@field msd_diff number
----@field user_diff number
+---@field rizu_diff number?
 ---@field notes_count integer
 ---@field judges_count integer notes plus long note ends
 ---@field duration number seconds at rate 1
 ---@field rate number
 ---@field inputmode string e.g. "7key", after modifiers
----@field msd_diff_data table? Etterna's skill ratings by pattern, at the played rate.
----@field msd_diff_rates number[]?
 
 ---The system that judged the play. `ui.formatters.ScoreSystemFormatter` names and colors it.
 ---@class rizu.api.Result.Judging
@@ -56,10 +49,10 @@ Nothing here changes by itself: read it when the result screen is entered and af
 
 ---@class rizu.api.Result
 ---@operator call: rizu.api.Result
----@field private game sphere.GameController
+---@field private game rizu.game.GameController
 local Result = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Result:new(game)
 	self.game = game
 end
@@ -101,61 +94,73 @@ end
 
 -- The score
 
----False when there is nothing to show: no play, a score whose replay did not load,
----or a gamemode that has no scoring.
+---The last finished play, including modes with only hit and miss counts.
+---@return rizu.gameplay.ScoreResult?
+function Result:getResult()
+	return self.game.gameplayInteractor.result
+end
+
+---@param self rizu.api.Result
+---@return rizu.gamemodes.mania.ScoreResult
+local function maniaResult(self)
+	return assert(self:getResult()) --[[@as rizu.gamemodes.mania.ScoreResult]]
+end
+
+---Whether the result has full Mania judging data.
 ---@return boolean
 function Result:hasScore()
-	local score_engine = self.game.rhythm_engine.score_engine
-	return score_engine.judgesSource ~= nil and score_engine.accuracySource ~= nil
+	local result = self:getResult()
+	if not result or result.mode ~= "mania" then return false end
+	local score = maniaResult(self).score_engine
+	return score.judgesSource ~= nil and score.accuracySource ~= nil
 end
 
 -- The functions below need hasScore().
 
 ---@return rizu.api.Result.Judging
 function Result:getJudging()
-	return self.game.rhythm_engine.score_engine.judgesSource --[[@as rizu.api.Result.Judging]]
+	return maniaResult(self).score_engine.judgesSource --[[@as rizu.api.Result.Judging]]
 end
 
 ---@return number accuracy 0..1
 ---@return string text The way the judging system writes it, "98.52%".
 function Result:getAccuracy()
-	local source = assert(self.game.rhythm_engine.score_engine.accuracySource)
+	local source = assert(maniaResult(self).score_engine.accuracySource)
 	return source:getAccuracy(), source:getAccuracyString()
 end
 
 ---The gauge ended alive and high enough to count as a clear.
 ---@return boolean
 function Result:isPassed()
-	return assert(self.game.rhythm_engine.score_engine.healthsSource):isPassed()
+	return assert(maniaResult(self).score_engine.healthsSource):isPassed()
 end
 
 ---The judging system's own score, osu!mania's 1,000,000 for example.
 ---@return number score
 ---@return string text The way the judging system writes it.
 function Result:getScore()
-	local source = assert(self.game.rhythm_engine.score_engine.scoreSource)
+	local source = assert(maniaResult(self).score_engine.scoreSource)
 	return source:getScore(), source:getScoreString()
 end
 
 ---How many notes got each judge, in the order of getJudging():getJudgeNames().
 ---@return integer[]
 function Result:getJudgeCounts()
-	return assert(self.game.rhythm_engine.score_engine.judgesSource):getJudges()
+	return assert(maniaResult(self).score_engine.judgesSource):getJudges()
 end
 
 ---@return integer max_combo
----@return integer possible A long note counts twice: its press and its release.
+---@return integer possible The score system’s total, falling back to the number of judgements.
 function Result:getMaxCombo()
-	local source = self.game.rhythm_engine.score_engine.comboSource
-	local chartdiff = self.game.computeContext.chartdiff
-	-- TODO: IComboSource:getMaxPossibleCombo() should provide this, so score systems can report their own total.
-	return source and source:getMaxCombo() or 0, chartdiff and chartdiff.judges_count or 0
+	local source = maniaResult(self).score_engine.comboSource
+	local possible = source and source:getMaxPossibleCombo()
+	return source and source:getMaxCombo() or 0, possible or maniaResult(self).judges_count
 end
 
 ---Accuracy the way Rizu counts it, whatever system judged the play.
 ---@return string? text "21.00ms". nil when it was not counted.
 function Result:getNormalscoreText()
-	local normalscore = self.game.rhythm_engine.score_engine.scores.soundsphere
+	local normalscore = maniaResult(self).score_engine.scores.soundsphere
 	return normalscore and normalscore:getAccuracyString()
 end
 
@@ -167,7 +172,7 @@ end
 
 ---@return rizu.api.Result.MissCounts
 function Result:getMissCounts()
-	local base = self.game.rhythm_engine.score_engine.scores.base
+	local base = maniaResult(self).score_engine.scores.base
 	return {
 		left = base.leftMissCount,
 		center = base.centerMissCount,
@@ -179,7 +184,7 @@ end
 ---@return integer
 function Result:getPauseCount()
 	local score = getReplayedScore(self)
-	return score and score.pause_count or self.game.rhythm_engine.pause_counter.count
+	return score and score.pause_count or maniaResult(self).pause_count
 end
 
 -- Hits
@@ -205,13 +210,14 @@ end
 ---Builds the list on every call: thousands of tables for a long chart. Keep what it returns.
 ---@return rizu.api.Result.Hit[]
 function Result:getHits()
-	local score_engine = self.game.rhythm_engine.score_engine
+	if not self:hasScore() then return {} end
+	local score_engine = maniaResult(self).score_engine
 	local judges_source = score_engine.judgesSource
 	local key = judges_source and judges_source:getKey()
 	local hits = {} ---@type rizu.api.Result.Hit[]
 	for i, slice in ipairs(score_engine.sequence) do
 		local base, normalscore = slice.base, slice.soundsphere or {}
-		local judges = slice[key]
+		local judges = slice[key] ---@type table?
 		local is_hit = not base.isMiss and not base.isEarlyHit
 		hits[i] = {
 			time = base.currentTime,
@@ -251,7 +257,7 @@ function Result:rescore(system, value, osu_score_version)
 		-- Slider arithmetic leaves values such as 7.7 just off the exact tenth Timings requires.
 		value = value and math.floor(value * 10 + 0.5) / 10
 	end
-	return self.game.rhythm_engine.score_engine:rescore(Timings(system, value), subtimings)
+	return maniaResult(self).score_engine:rescore(Timings(system, value), subtimings)
 end
 
 -- Leaving

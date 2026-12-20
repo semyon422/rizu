@@ -6,7 +6,7 @@ local brand = {
 	repo_zip = "rizu.zip",
 	repo_macos_zip = "rizu_macos.zip",
 	macos_app = "rizu.app",
-	git_repo = "https://github.com/semyon422/soundsphere",
+	git_repo = "https://github.com/semyon422/rizu",
 	discord_app_id = "594443609668059149",
 	discord_url = "https://discord.gg/ubKMtTk",
 }

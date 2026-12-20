@@ -43,7 +43,6 @@ function ChartResource:getPage(req, res, ctx)
 		duration = 140,
 		enps_diff = 20,
 		osu_diff = 7,
-		msd_diff = 35,
 		judges_count = 461,
 		notes_count = 417
 	}
@@ -55,7 +54,11 @@ function ChartResource:getPage(req, res, ctx)
 	cpv.miss_count = 9
 	cpv.rating = 20
 	cpv.rating_pp = 400
-	cpv.rating_msd = 27
+	cpv.rating_rizu = 24
+	cpv.rating_speed = 22
+	cpv.rating_stamina = 18
+	cpv.rating_jacks = 15
+	cpv.rating_technical = 12
 	cpv.modifiers = {}
 	cpv.rate = 1.2
 	cpv.const = false

@@ -6,7 +6,7 @@ local RatingCalc = {
 	difftable = 1,
 	enps = 2,
 	pp = 3,
-	msd = 4,
+	rizu = 4,
 }
 
 RatingCalc = Enum(RatingCalc)
@@ -19,7 +19,7 @@ local columns = {
 	difftable = "difftable_level",
 	enps = "rating",
 	pp = "rating_pp",
-	msd = "rating_msd",
+	rizu = "rating_rizu",
 }
 
 ---@type {[sea.RatingCalc]: string}
@@ -28,7 +28,7 @@ local postfixes = {
 	difftable = "lvl",
 	enps = "enps",
 	pp = "pp",
-	msd = "msd",
+	rizu = "rr",
 }
 
 ---@param rating_calc sea.RatingCalc

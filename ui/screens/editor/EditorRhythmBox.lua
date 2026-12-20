@@ -5,7 +5,7 @@ local lg = love.graphics
 
 ---@class ui.screens.editor.EditorRhythmBox : gui.View
 ---@operator call: ui.screens.editor.EditorRhythmBox
----@field game sphere.GameController
+---@field game rizu.game.GameController
 ---@field rhythm_view ui.screens.editor.EditorRhythmView?
 ---@field canvas love.Canvas?
 local EditorRhythmBox = View + {}
@@ -44,7 +44,7 @@ local function popViewport()
 	lg.getDimensions = base_get_dimensions
 end
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function EditorRhythmBox:new(game)
 	View.new(self)
 	self.game = game

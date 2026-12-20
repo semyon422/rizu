@@ -14,14 +14,14 @@ local PlayfieldPreparation = require("rizu.skin.PlayfieldPreparation")
 ---@field load_generation integer
 local Playfield = class()
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function Playfield:new(game)
 	self.game = game
 	self.load_generation = 0
 end
 
 ---Every gamemode gets its renderer from the registry, which falls back to the built-in skin of the mode.
----@param gamemode sea.Gamemode
+---@param gamemode string
 ---@param input_mode string
 ---@param generation integer
 ---@return rizu.gameplay.views.PlayfieldRenderer?
@@ -50,12 +50,13 @@ function Playfield:loadSkin(gamemode, input_mode, generation)
 end
 
 -- Selects and loads the renderer in core code; UI consumers only draw it.
-function Playfield:load()
+---@param engine rizu.RhythmEngine
+function Playfield:load(engine)
 	if self.preparation then return end
+	self.game.rhythm_engine = engine
 	self.load_generation = self.load_generation + 1
 	local generation = self.load_generation
-	local engine = self.game.rhythm_engine
-	local mode = engine and engine.chartmeta and engine.chartmeta.mode
+	local mode = engine and engine.mode
 	local renderer ---@type rizu.gameplay.views.PlayfieldRenderer?
 	if mode then
 		local input_mode = assert(engine.chart and engine.chart.inputMode, "Chart input mode is required")
@@ -88,13 +89,13 @@ end
 ---@return rizu.gameplay.Gamemode?
 function Playfield:getGamemode()
 	local engine = self.game.rhythm_engine
-	return engine and engine.chartmeta and Gamemodes[engine.chartmeta.mode]
+	return engine and Gamemodes[engine.mode]
 end
 
 ---@return boolean
 function Playfield:isExperimental()
 	local gamemode = self:getGamemode()
-	return not not (gamemode and not gamemode.saves_scores)
+	return gamemode ~= Gamemodes.mania
 end
 
 function Playfield:unload()
@@ -103,6 +104,7 @@ function Playfield:unload()
 	self.preparation = nil
 	self.renderer = nil
 	if preparation then preparation:release() end
+	self.game.rhythm_engine = nil
 end
 
 ---@return boolean

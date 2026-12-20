@@ -45,6 +45,21 @@ function FakeOnline:getOnlinePlayers()
 	for i, player in ipairs(self.players) do players[i] = player end
 	return players
 end
+function FakeOnline:getLeaderboards()
+	return {
+		{id = 1, name = "4K", mode = "mania", rating_calc = "rizu"},
+		{id = 2, name = "7K", mode = "mania", rating_calc = "rizu"},
+	}
+end
+
+function FakeOnline:getLeaderboardStats(leaderboard_id)
+	if leaderboard_id ~= 1 then return end
+	return {
+		leaderboard_id = 1, rank = 42, rating = 31.7, accuracy = 0.965, play_count = 900, play_time = 108000,
+		skills = {speed = 33, stamina = 30, jacks = 29, technical = 35},
+	}
+end
+
 function FakeOnline:getRecentScores()
 	local scores = {} ---@type rizu.api.Online.RecentScore[]
 	for i = 1, 10 do

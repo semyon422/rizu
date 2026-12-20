@@ -1,6 +1,5 @@
 local VirtualInputEvent = require("rizu.input.VirtualInputEvent")
 local class = require("class")
-local AutoplayPlayer = require("rizu.engine.autoplay.AutoplayPlayer")
 local ReplayRecorder = require("rizu.engine.replay.ReplayRecorder")
 local ReplayPlayer = require("rizu.engine.replay.ReplayPlayer")
 
@@ -13,7 +12,6 @@ GameplaySession.play_type = "manual"
 ---@param rhythm_engine rizu.RhythmEngine
 function GameplaySession:new(rhythm_engine)
 	self.rhythm_engine = assert(rhythm_engine)
-	self.autoplay_player = AutoplayPlayer()
 	self.replay_recorder = ReplayRecorder()
 	self.replay_player = nil
 	self.play_type = GameplaySession.play_type
@@ -44,7 +42,7 @@ function GameplaySession:update(current_time)
 	if self.replay_player and self.play_type ~= "manual" then
 		self.replay_player:update(re, next_time)
 	elseif self.play_type == "auto" then
-		self.autoplay_player:update(re, next_time)
+		re:updateAutoplay(next_time)
 	end
 
 	re:update()

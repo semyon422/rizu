@@ -66,9 +66,10 @@ function Processor:new(onChartsChanged, db, fs, workingDirectory, timer)
 	self.chartmetaGenerator = ChartmetaGenerator(self.chartsRepo, self.chartfilesRepo, ChartFactory)
 
 	self.hashingTask = HashingTask(self.fs, self.chartmetaGenerator, self.chartdiffGenerator, self.taskContext)
-	self.difficultyTask = DifficultyTask(self.difficultyModel, self.chartdiffGenerator, self.chartsRepo, self.taskContext, timer, function(hash)
-		return self:getChartsByHash(hash)
-	end)
+	self.difficultyTask = DifficultyTask(self.difficultyModel, self.chartdiffGenerator, self.chartsRepo,
+		self.taskContext, timer, function(hash)
+			return self:getChartsByHash(hash)
+		end)
 
 	self.locations = Locations(
 		self.locationsRepo,
@@ -103,14 +104,6 @@ function Processor:new(onChartsChanged, db, fs, workingDirectory, timer)
 		timer
 	)
 	self.timer = timer
-end
-
-function Processor:begin()
-	self.db.orm:begin("immediate")
-end
-
-function Processor:commit()
-	self.db.orm:commit()
 end
 
 ----------------------------------------------------------------
@@ -268,8 +261,15 @@ function Processor:computeChartdiffs()
 end
 
 ---@param prefer_preview boolean
+---@return boolean completed
 function Processor:computeIncompleteChartdiffs(prefer_preview)
-	self.difficultyTask:computeIncomplete(prefer_preview)
+	return self.difficultyTask:computeIncomplete(prefer_preview)
+end
+
+---@param since integer?
+---@return boolean completed
+function Processor:computeAllDifficulties(since)
+	return self.difficultyTask:computeAll(since)
 end
 
 function Processor:computeChartplays()

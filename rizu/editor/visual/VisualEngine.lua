@@ -64,7 +64,7 @@ function VisualEngine:getVisualTimeRate()
 end
 
 ---@param note chart.Note
----@return rizu.LogicNote?
+---@return rizu.gamemodes.mania.logic.notes.LogicNote?
 function VisualEngine:getLogicalNote(note)
 	return
 end

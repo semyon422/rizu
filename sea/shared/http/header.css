@@ -1,16 +1,450 @@
-.header__support-icon {
-	color: #ff8787;
+/* Site header V2 (website_design TopNav palette/fonts). Custom dropdowns, no framework classes. */
+
+.site-header {
+	--hdr-hover: #eceef3;
+
+	position: sticky;
+	top: 0;
+	z-index: 40;
+	view-transition-name: site-header;
+	background: var(--header-bg);
+	border-bottom: 1px solid var(--panel-hard-shadow);
+	font-family: "Rubik", sans-serif;
 }
 
-.header__logo {
-	margin-left: 4px;
-	margin-right: 4px;
-	scale: 150%;
+html[data-theme="dark"] .site-header {
+	--hdr-hover: #37334d;
+	border-bottom-width: 2px;
 }
 
-.header__avatar {
-	min-height: 40px;
+
+.site-header *,
+.site-header *::before,
+.site-header *::after {
+	box-sizing: border-box;
+}
+
+.site-header__inner {
+	max-width: 1320px;
+	height: 56px;
+	margin: 0 auto;
+	padding: 0 20px;
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 16px;
+}
+
+.site-header__end {
+	margin-left: auto;
+	display: flex;
+	align-items: stretch;
+	height: 100%;
+	gap: 8px;
+}
+
+@media (min-width: 640px) {
+	.site-header__inner {
+		padding: 0 32px;
+	}
+}
+
+/* Brand */
+
+.site-header__brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	text-decoration: none;
+	flex-shrink: 0;
+}
+
+.site-header__logo {
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+}
+
+.site-header__wordmark {
+	font-family: "Rubik", sans-serif;
+	font-size: 18px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	color: var(--ink-strong);
+}
+
+/* Nav */
+
+.site-header__nav {
+	display: flex;
+	align-items: stretch;
+	height: 100%;
+	gap: 20px;
+}
+
+@media (min-width: 1024px) {
+	.site-header__nav {
+		gap: 24px;
+	}
+}
+
+.site-header__nav-link {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 100%;
+	padding: 6px 0;
+	border: 0;
+	background: none;
+	color: var(--ink-muted);
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.site-header__nav-link:hover {
+	color: var(--ink-strong);
+}
+
+.site-header__nav-link--active {
+	color: var(--ink-strong);
+}
+
+.site-header__nav-link--active::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 3px;
+	background: var(--accent-fill);
+}
+
+html[data-theme="dark"] .site-header__nav-link {
+	color: #c7c2d6;
+}
+
+html[data-theme="dark"] .site-header__nav-link:hover,
+html[data-theme="dark"] .site-header__nav-link--active {
+	color: var(--accent-fill);
+}
+
+
+.site-header__download-icon {
+	color: #7cb812;
+}
+
+html[data-theme="dark"] .site-header__download-icon {
+	color: #9ee024;
+}
+
+
+.site-header__nav-icon {
+	color: var(--ink-faint);
+}
+
+.site-header__online {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--ink-muted);
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+	.site-header__online {
+		display: none;
+	}
+}
+
+.site-header__support-icon {
+	color: var(--danger-bright);
+	fill: currentColor;
+}
+
+.site-header__chevron {
+	color: var(--cyan);
+	font-size: 14px;
+	transition: transform 0.15s ease;
+}
+
+/* Dropdowns (hover + focus-within) */
+
+.site-header__dropdown {
+	position: relative;
+	display: flex;
+	align-self: stretch;
+	align-items: stretch;
+}
+
+.site-header__dropdown:hover .site-header__chevron,
+.site-header__dropdown:focus-within .site-header__chevron {
+	transform: rotate(180deg);
+}
+
+.site-header__menu {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	min-width: 215px;
+	margin-top: 10px;
+	padding: 6px 0;
+	border: 1.5px solid var(--panel-border);
+	border-radius: 10px;
+	background: var(--panel-bg);
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(4px);
+	transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+	pointer-events: none;
+}
+
+html[data-theme="dark"] .site-header__menu {
+	border-width: 0;
+}
+
+
+/* Hover bridge across the 10px gap below the trigger. It overlaps the
+   trigger instead of abutting it, so the menu's translateY(4px) open
+   animation (and sub-pixel rounding) can't leave a dead strip. */
+.site-header__menu::before {
+	content: "";
+	position: absolute;
+	top: -18px;
+	left: 0;
+	right: 0;
+	height: 28px;
+}
+
+.site-header__menu--right {
+	left: auto;
+	right: 0;
+}
+
+.site-header__dropdown:hover .site-header__menu,
+.site-header__dropdown:focus-within .site-header__menu {
+	opacity: 1;
+	visibility: visible;
+	transform: none;
+	pointer-events: auto;
+}
+
+.site-header__menu-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 16px;
+	border: 0;
+	background: none;
+	color: var(--ink-strong);
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	text-align: left;
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+html[data-theme="dark"] .site-header__menu-item {
+	color: #e7e4f2;
+}
+
+
+.site-header__menu-item:hover,
+.site-header__menu-item:focus {
+	background: var(--hdr-hover);
+}
+
+.site-header__menu-item--danger {
+	color: var(--danger);
+}
+
+html[data-theme="dark"] .site-header__menu-item--danger {
+	color: var(--danger);
+}
+
+
+/* User / login */
+
+.site-header__user-trigger {
+	gap: 10px;
+	color: var(--ink-strong);
+}
+
+html[data-theme="dark"] .site-header__user-trigger {
+	color: #e7e4f2;
+}
+
+.site-header__user-trigger:hover {
+	color: var(--accent-text);
+}
+
+.site-header__avatar {
+	width: 28px;
+	height: 28px;
 	aspect-ratio: 1;
-	margin-left: 10px;
-	border-radius: 100%;
+	object-fit: cover;
+	border-radius: 6px;
+}
+
+.site-header__login,
+.site-header__signup {
+	display: inline-flex;
+	align-self: center;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 8px 16px;
+	border-radius: 8px;
+	font-size: 14px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.site-header__login {
+	border: 1.5px solid var(--panel-border);
+	background: var(--btn-secondary-bg);
+	background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+	background-size: 12px 12px;
+	color: var(--ink-strong);
+	font-weight: 700;
+	transition: border-color 120ms ease, color 120ms ease;
+}
+
+.site-header__login:hover {
+	border-color: var(--cyan);
+	color: var(--cyan);
+}
+
+.site-header__signup {
+	padding: 10px 18px;
+	background: #9ee024;
+	color: #14121c;
+	font-family: "Rubik", sans-serif;
+	font-size: 14px;
+	font-weight: 700;
+	transition: background-color 120ms ease;
+}
+
+.site-header__signup:hover {
+	background: #b0ef35;
+}
+
+html[data-theme="dark"] .site-header__login {
+	border-width: 0;
+	color: #e7e4f2;
+}
+
+html[data-theme="dark"] .site-header__signup {
+	border-width: 0;
+}
+
+
+/* Mobile burger + drawer */
+
+.site-header__burger {
+	display: none;
+	align-items: center;
+	justify-content: center;
+	margin-left: auto;
+	padding: 8px;
+	border: 1.5px solid var(--panel-border);
+	border-radius: 8px;
+	background: var(--btn-secondary-bg);
+	color: var(--ink-strong);
+	font-size: 20px;
+	cursor: pointer;
+}
+
+html[data-theme="dark"] .site-header__burger {
+	border-width: 0;
+}
+
+
+.site-header__mobile {
+	border-top: 1px solid var(--divider);
+	background: var(--header-bg);
+	padding: 12px 20px 20px;
+}
+
+html[data-theme="dark"] .site-header__mobile {
+	border-top-color: #38344f;
+}
+
+@media (min-width: 640px) {
+	.site-header__mobile {
+		padding-left: 32px;
+		padding-right: 32px;
+	}
+}
+
+.site-header__mobile-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
+}
+
+.site-header__mobile-link {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	color: var(--ink-strong);
+	font-size: 14px;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.site-header__mobile-link:hover {
+	background: var(--hdr-hover);
+}
+
+.site-header__mobile-link--active {
+	color: var(--accent-text);
+}
+
+.site-header__mobile-section {
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--divider);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ink-faint);
+}
+
+.site-header__mobile-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+@media (max-width: 899px) {
+	.site-header__nav,
+	.site-header__end {
+		display: none;
+	}
+
+	.site-header__burger {
+		display: inline-flex;
+	}
+}
+
+@media (min-width: 900px) {
+	.site-header__mobile {
+		display: none;
+	}
 }

@@ -2,6 +2,7 @@
 --- SOURCE: https://github.com/etternagame/etterna/blob/master/Themes/_fallback/Scripts/10%20Scores.lua
 
 local ScoreSystem = require("rizu.engine.ScoreEngine.ScoreSystem")
+local IComboSource = require("rizu.engine.ScoreEngine.IComboSource")
 local SimpleJudgesSource = require("rizu.engine.ScoreEngine.SimpleJudgesSource")
 local JudgeCounter = require("rizu.engine.ScoreEngine.JudgeCounter")
 local JudgeWindows = require("rizu.engine.ScoreEngine.JudgeWindows")
@@ -19,9 +20,9 @@ local judgeTimingWindows = {
 	{0.0045, 0.009, 0.018, 0.027, 0.18},
 }
 
----@class rizu.EtternaJudges: rizu.ScoreSystem, rizu.SimpleJudgesSource
+---@class rizu.EtternaJudges: rizu.ScoreSystem, rizu.SimpleJudgesSource, rizu.IComboSource
 ---@operator call: rizu.EtternaJudges
-local EtternaJudges = ScoreSystem + SimpleJudgesSource
+local EtternaJudges = ScoreSystem + SimpleJudgesSource + IComboSource
 
 EtternaJudges.windows = judgeTimingWindows
 EtternaJudges.judge_names = {"marvelous", "perfect", "great", "bad", "boo", "miss"}
@@ -43,6 +44,8 @@ function EtternaJudges:new(j)
 
 	self.judge_windows = JudgeWindows(windows)
 	self.judge_counter = JudgeCounter(6)
+	self.combo = 0
+	self.max_combo = 0
 	self.holds_held = 0
 	self.holds_let_go = 0
 	self.holds_missed = 0
@@ -56,12 +59,19 @@ end
 ---@param event rizu.LogicNoteChange
 function EtternaJudges:hit(event)
 	local index = self.judge_windows:get(event.delta_time) or -1
+	if index >= 1 and index <= 3 then
+		self.combo = self.combo + 1
+		self.max_combo = math.max(self.max_combo, self.combo)
+	else
+		self.combo = 0
+	end
 	self.judge_counter:add(index)
 	self:setSliceJudge(event, index)
 end
 
 ---@param event rizu.LogicNoteChange
 function EtternaJudges:miss(event)
+	self.combo = 0
 	self.judge_counter:add(-1)
 	self:setSliceJudge(event, -1)
 end
@@ -78,10 +88,27 @@ function EtternaJudges:holdMissed()
 	self.holds_missed = self.holds_missed + 1
 end
 
+---@return integer
+function EtternaJudges:getCombo()
+	return self.combo
+end
+
+---@return integer
+function EtternaJudges:getMaxCombo()
+	return self.max_combo
+end
+
+---@return integer?
+function EtternaJudges:getMaxPossibleCombo()
+	return self.notes_count
+end
+
 function EtternaJudges:getSlice()
 	local input, judge_index = self:takeSliceJudge()
 	return {
 		input = input,
+		combo = self.combo,
+		max_combo = self.max_combo,
 		judge_index = judge_index,
 		last_judge = self:getLastJudge(),
 		holds_held = self.holds_held,

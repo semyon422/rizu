@@ -1,52 +1,52 @@
+local path_util = require("path_util")
+local delay = require("delay")
 local Gamemodes = require("rizu.gameplay.Gamemodes")
 local ReplayStore = require("rizu.gameplay.ReplayStore")
-local class = require("class")
+local Playfield = require("rizu.gameplay.Playfield")
+local Gameplay = require("rizu.gameplay.Gameplay")
 local GameplayChart = require("rizu.gameplay.GameplayChart")
-local RhythmEngineLoader = require("rizu.gameplay.RhythmEngineLoader")
-local GameplaySession = require("rizu.gameplay.GameplaySession")
-local ScoreSaver = require("rizu.gameplay.ScoreSaver")
 local IidxResourcePaths = require("rizu.library.iidx.ResourcePaths")
 local Settings = require("rizu.config.Settings")
-local Playfield = require("rizu.gameplay.Playfield")
 local ScrollSpeed = require("rizu.gameplay.ScrollSpeed")
 
----@class rizu.GameplayInteractor
+---@class rizu.GameplayInteractor : rizu.gameplay.Gameplay
+---@field game rizu.game.GameController
+---@field file_directory string? Mounted for a standalone play.
 ---@field playfield rizu.gameplay.Playfield
 ---@field load_state "empty"|"loading"|"ready"|"failed"
 ---@field load_error string?
 ---@field replay_base (rizu.gameplay.ReplayBase|sea.ReplayBase)? Of the play loaded or loading: the watched replay's, or a new one from the game's rizu.gameplay.ReplayBaseConfigurator.
 ---@field replay_chart {hash: string, index: integer}? Chart a local replay was loaded for.
----@field replay_stores {[sea.Gamemode]: rizu.gameplay.ReplayStore} For gamemodes that do not save scores.
----@field complete boolean? The attempt ended and waits on its summary.
+---@field replay_stores {[string]: rizu.gameplay.ReplayStore} For gamemodes that do not save scores.
+---@field rhythm_engine rizu.RhythmEngine?
+---@field result rizu.gameplay.ScoreResult?
 ---@field fail_stopped boolean? The gauge died and the play stopped, it waits on retry or quit.
----@field gamemode rizu.gameplay.Gamemode Of the loaded chart.
----@field input rizu.gameplay.GamemodeInput
+---@field gameplay_session rizu.GameplaySession?
 ---@operator call: rizu.GameplayInteractor
-local GameplayInteractor = class()
+local GameplayInteractor = Gameplay + {}
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function GameplayInteractor:new(game)
 	self.game = game
+	Gameplay.new(self, game.settings, game.global_timer, game.skinRegistry and Playfield(game))
 	self.replaying = false
 	self.autoplay = false
 	self.audio_disabled = false
 	self.load_generation = 0
 	self.load_state = "empty"
-	self.playfield = Playfield(game)
 	self.replay_stores = {}
+end
+
+function GameplayInteractor:loadGamemodes()
 	for mode, gamemode in pairs(Gamemodes) do
-		if not gamemode.saves_scores then
-			self.replay_stores[mode] = ReplayStore(game.fs, gamemode.ReplayBase)
+		if gamemode == Gamemodes.mania then
+			local ScoreSaver = require("rizu.gameplay.ScoreSaver")
+			local game = self.game
+			self.score_saver = ScoreSaver(game.fs, game.persistence.library, game.persistence.configModel, game.seaClient, game.computeContext)
+		elseif gamemode.ReplayBase.directory then
+			self.replay_stores[mode] = ReplayStore(self.game.fs, gamemode.ReplayBase)
 		end
 	end
-
-	self.score_saver = ScoreSaver(
-		game.fs,
-		game.persistence.library,
-		game.persistence.configModel,
-		game.seaClient,
-		game.computeContext
-	)
 end
 
 ---@param chart chart.Chart
@@ -101,6 +101,35 @@ function GameplayInteractor:getPreparationBase()
 	return assert(self.replay_base, "no play is loading")
 end
 
+---@param path string
+---@return boolean
+function GameplayInteractor:loadFileAsync(path)
+	local game = self.game
+	assert(not game.multiplayerModel.client:isInRoom(), "Leave multiplayer to open a chart.")
+	---@type string?, string
+	local directory, name = path_util.fix_separators(path):match("^(.+/)([^/]+)$")
+	local ext = directory and path_util.ext(name, true)
+	assert(ext == "osu" or ext == "ksh", "Choose an .osu or .ksh chart.")
+	-- Keep this mount distinct even if the same folder is a library location.
+	local source = directory .. "."
+	assert(game.fs:mount(source, "standalone_chart"))
+	self.file_directory = source
+	return self:loadGameplayAsync({
+		standalone = true,
+		location_dir = "standalone_chart",
+		location_path = "standalone_chart/" .. name,
+		chartfile_name = name,
+		index = 1,
+	})
+end
+
+function GameplayInteractor:unmountFile()
+	if self.file_directory then
+		self.game.fs:unmount(self.file_directory)
+		self.file_directory = nil
+	end
+end
+
 ---@param chartview table
 ---@return boolean loaded
 function GameplayInteractor:loadGameplayAsync(chartview)
@@ -110,7 +139,7 @@ function GameplayInteractor:loadGameplayAsync(chartview)
 	end
 
 	local generation = self.load_generation + 1
-	self.load_generation = self.load_generation + 1
+	self.load_generation = generation
 	self.playfield:unload()
 	self.load_state = "loading"
 	self.load_error = nil
@@ -122,13 +151,14 @@ function GameplayInteractor:loadGameplayAsync(chartview)
 	if not ok then
 		self.playfield:unload()
 		self:unloadVolume()
-		local engine = self.game.rhythm_engine
+		local engine = self.rhythm_engine
 		if engine then
 			engine:unloadAudio()
 			if engine.bga_engine then engine.bga_engine:unload() end
 		end
 		self.loaded = false
 		self.load_state = "failed"
+		self:unmountFile()
 		self.load_error = tostring(loaded)
 		error(loaded)
 	end
@@ -148,7 +178,13 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 	assert(game.remoteChartFiles:ensure(chartview))
 	if load_generation ~= self.load_generation then return false end
 
-	if not self.replaying then
+	if self.file_directory and not self.replaying then
+		-- The selected song's column order and modifiers may be incompatible with this file.
+		local base = require("sea.replays.ReplayBase")()
+		base.rate = game.replayBaseConfigurator.rate
+		base.rate_type = game.replayBaseConfigurator.rate_type
+		self.replay_base = base
+	elseif not self.replaying then
 		self.replay_base = game.replayBaseConfigurator:createReplayBase(game.modifierCoordinator.state.inputMode)
 	end
 
@@ -161,27 +197,35 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 	if load_generation ~= self.load_generation then
 		return false
 	end
-	if not gameplay_chart:applyComputedAsync(preparation_base, game.computeContext, compute_result, function()
-			return load_generation ~= self.load_generation
-		end) then
-		return false
+	-- Start on delay.update so zero sleeps resume on the next frame.
+	delay.sleep(0)
+	if load_generation ~= self.load_generation then return false end
+	local deadline = love.timer.getTime() + 0.004
+	local function checkpoint()
+		if love.timer.getTime() < deadline then return end
+		delay.sleep(0)
+		if load_generation ~= self.load_generation then error("gameplay load cancelled") end
+		deadline = love.timer.getTime() + 0.004
 	end
+	gameplay_chart:applyComputed(preparation_base, game.computeContext, compute_result, checkpoint)
 
 	local chart = assert(game.computeContext.chart)
 	local chartmeta = assert(game.computeContext.chartmeta)
-	local gamemode = Gamemodes[chartmeta.mode]
+	local gamemode = assert(Gamemodes[compute_result.gameplay_mode], "Gamemode unavailable.")
+	self.gamemode = gamemode
 	local replay_chart = self.replay_chart
-	assert(not self.replaying or gamemode.saves_scores or gamemode.ReplayBase * preparation_base,
+	assert(not self.replaying or gamemode == Gamemodes.mania or gamemode.ReplayBase * preparation_base,
 		"This replay was recorded in another gamemode.")
-	assert(not replay_chart or not gamemode.saves_scores
+	assert(not replay_chart or gamemode ~= Gamemodes.mania
 		and replay_chart.hash == chartmeta.hash and replay_chart.index == chartmeta.index,
 		"Local replay does not match the selected chart.")
 
-	if not self.replaying and chartmeta.mode == "mania" then
-		game.replayBaseConfigurator:applyChart(preparation_base --[[@as sea.ReplayBase]], chartmeta)
+	self.replay_base = gamemode:getReplayBase(preparation_base)
+	if not self.replaying and gamemode.configurePlay then
+		gamemode:configurePlay(game.settings, self.replay_base, chartmeta)
 	end
 
-	assert(gamemode.saves_scores or not game.multiplayerModel.client:isInRoom(),
+	assert(gamemode == Gamemodes.mania or not game.multiplayerModel.client:isInRoom(),
 		"Experimental modes are not available in multiplayer.")
 	local paths = self:getResourcePaths(chartview, gamemode, GameplayInteractor.getInputMode(chart))
 	self:loadFileFinderPaths(paths)
@@ -191,114 +235,52 @@ function GameplayInteractor:prepareGameplayAsync(chartview)
 	if load_generation ~= self.load_generation then return false end
 	game.resource_loader:applySnapshot(snapshot)
 
-	self:load(self.autoplay)
-	if load_generation ~= self.load_generation then return false end
-	self.playfield:load()
+	checkpoint()
+	self:loadAttempt(self.autoplay, checkpoint)
 	if load_generation ~= self.load_generation then return false end
 
 	game.pauseModel:load()
 
-	game.multiplayerModel.client:setPlaying(gamemode.saves_scores)
+	game.multiplayerModel.client:setPlaying(gamemode == Gamemodes.mania and not self.file_directory)
 
 	game.windowModel:setVsyncOnSelect(false)
 	self:play()
-
-	self.loaded = true
 	return true
 end
 
----@param autoplay boolean?
-function GameplayInteractor:load(autoplay)
+---@param mode rizu.gameplay.Gamemode
+---@param base (rizu.gameplay.ReplayBase|sea.ReplayBase)?
+---@return rizu.RhythmEngine
+function GameplayInteractor:replaceEngine(mode, base)
 	local game = self.game
+	game.resultController:clearReplay()
+	local engine = Gameplay.replaceEngine(self, mode, base)
+	game.pauseModel:setRhythmEngine(engine)
+	game.offsetController:setRhythmEngine(engine)
+	return engine
+end
 
-	self:unloadVolume()
-	local mode = game.computeContext.chartmeta.mode
-	local gamemode = Gamemodes[mode]
-	self.gamemode = gamemode
-	local replay_base = gamemode:getReplayBase(self:getPreparationBase())
-	game:recreateRhythmEngine(mode, replay_base)
-
-	local loader = RhythmEngineLoader(
-		replay_base,
-		game.computeContext,
-		game.settings,
-		game.resource_loader.resources,
-		game.resource_loader.file_paths
-	)
-	loader:setAudioEnabled(not self.audio_disabled)
-	loader:load(game.rhythm_engine)
-	game.offsetController:setRhythmEngine(game.rhythm_engine)
-	self:loadVolume()
-
-	self.gameplay_session = GameplaySession(game.rhythm_engine)
-	self.input = gamemode:createInput(
-		game.configModel.configs.input,
-		GameplayInteractor.getInputMode(game.computeContext.chart)
-	)
+---@param autoplay boolean?
+---@param checkpoint (fun())?
+function GameplayInteractor:loadAttempt(autoplay, checkpoint)
+	local game = self.game
+	local mode = self.gamemode
+	local configs = game.configModel.configs
+	local config = configs.gamemodes[mode.name] or {}
+	local ctx = game.computeContext
+	self:load(mode, {chart = ctx.chart, chartmeta = ctx.chartmeta, chartdiff = ctx.chartdiff}, {
+		base = self:getPreparationBase(),
+		resources = game.resource_loader.resources,
+		resource_paths = game.resource_loader.file_paths,
+		audio_disabled = self.audio_disabled,
+		bindings = mode == Gamemodes.mania and configs.input or config.bindings,
+		settings = config.settings,
+		play_type = self.replaying and "replay" or autoplay and "auto" or "manual",
+		frames = self.replay_frames,
+	}, checkpoint)
+	game.offsetController:updateAudioOffset()
 	self.replay_saved = false
 	self.replay_status = nil
-	self.complete = false
-	self.fail_stopped = false
-
-	local play_type = "manual"
-	if self.replaying then
-		play_type = "replay"
-	elseif autoplay then
-		play_type = "auto"
-	end
-	
-	self.gameplay_session:setPlayType(play_type)
-	-- Replays and autoplay hold already shifted times, so only manual play applies the offset.
-	local input_offset = 0
-	if play_type == "manual" and game.settings:getBoolean(Settings.keys.misc.enable_cheats) then
-		input_offset = game.settings:getNumber(Settings.keys.gameplay.offset_input)
-	end
-	game.rhythm_engine:setInputOffset(input_offset)
-	if play_type == "replay" and self.replay_frames then
-		self.gameplay_session:setReplayFrames(self.replay_frames)
-	end
-
-	game.rhythm_engine:setGlobalTime(game.global_timer:getTime())
-end
-
-function GameplayInteractor:updateVolume()
-	local settings = self.game.settings
-	local keys = Settings.keys.audio
-	local format_key = keys.volume_keysounds_format[self.game.rhythm_engine.chartmeta.format]
-	local format_volume = format_key and settings:getNumber(format_key) or 1
-	self.game.rhythm_engine:setVolume({
-		master = settings:getNumber(keys.volume_master),
-		music = settings:getNumber(keys.volume_music),
-		keysounds = settings:getNumber(keys.volume_keysounds) * format_volume,
-	})
-end
-
-function GameplayInteractor:loadVolume()
-	local settings = self.game.settings
-	local keys = Settings.keys.audio
-	local format_key = keys.volume_keysounds_format[self.game.rhythm_engine.chartmeta.format]
-	local update_volume = function()
-		self:updateVolume()
-	end
-	self.unsubscribe_volume = {
-		settings:subscribeNumber(keys.volume_master, update_volume),
-		settings:subscribeNumber(keys.volume_music, update_volume),
-		settings:subscribeNumber(keys.volume_keysounds, update_volume),
-	}
-	if format_key then
-		table.insert(self.unsubscribe_volume, settings:subscribeNumber(format_key, update_volume))
-	end
-	self:updateVolume()
-end
-
-function GameplayInteractor:unloadVolume()
-	if not self.unsubscribe_volume then
-		return
-	end
-	for _, unsubscribe in ipairs(self.unsubscribe_volume) do
-		unsubscribe()
-	end
-	self.unsubscribe_volume = nil
 end
 
 ---@param replayBase sea.ReplayBase?
@@ -330,7 +312,7 @@ function GameplayInteractor:unloadGameplay()
 	self:unloadVolume()
 	if self.playfield then self.playfield:clearSkin() end
 
-	if was_loaded then
+	if was_loaded and not self.replay_status then
 		self:saveLocalReplay()
 	end
 	local replay_base = self.replay_base
@@ -344,17 +326,15 @@ function GameplayInteractor:unloadGameplay()
 	game.discordModel:setPresence({})
 	if was_loaded then self:skip() end
 
-	if game.rhythm_engine then
-		game.rhythm_engine:unloadAudio()
-		if game.rhythm_engine.bga_engine then
-			game.rhythm_engine.bga_engine:unload()
-		end
+	if was_loaded and not self.result then
+		self.result = self.rhythm_engine:getResult()
 	end
 
 	if should_save_score then
 		self:saveScore(assert(replay_base) --[[@as sea.ReplayBase]])
 	end
-	self.gameplay_session = nil
+	self:clearAttempt()
+	self:unmountFile()
 
 	game.multiplayerModel.client:setPlaying(false)
 end
@@ -370,38 +350,19 @@ function GameplayInteractor:getState() return self.load_state end
 ---@return string?
 function GameplayInteractor:getError() return self.load_error end
 
----@param dt number
----@param after_inputs boolean?
-function GameplayInteractor:update(dt, after_inputs)
-	if not self.loaded then
-		return
-	end
-
+function GameplayInteractor:advance()
+	Gameplay.advance(self)
 	local game = self.game
-	-- Deferred input is timestamped and queued by the UI. Resolve it before deadlines.
-	if not self.gamemode.deferred_input or after_inputs then
-		self.gameplay_session:update(game.global_timer:getTime())
-		game.pauseModel:update()
-		if game.pauseModel.needRetry then
-			self:retry()
-		elseif not self.fail_stopped and self:isFailed()
-			and not game.settings:getBoolean(Settings.keys.gameplay.continue_on_fail)
-			and not game.multiplayerModel.client:isInRoom()
-		then
-			self.fail_stopped = true
-			game.pauseModel:startProgress()
-			game.pauseModel:pause()
-		end
-	end
-
-	-- The after-input pass resolves gameplay only; skin animation advances once per frame.
-	if not after_inputs then
-		local playfield = self:getPlayfield()
-		if playfield then
-			playfield:update(dt)
-			playfield:updateBackgroundHud(dt)
-			playfield:updateHud(dt)
-		end
+	game.pauseModel:update()
+	if game.pauseModel.needRetry then
+		self:retry()
+	elseif not self.fail_stopped and self:isFailed()
+		and not game.settings:getBoolean(Settings.keys.gameplay.continue_on_fail)
+		and not game.multiplayerModel.client:isInRoom()
+	then
+		self.fail_stopped = true
+		game.pauseModel:startProgress()
+		game.pauseModel:pause()
 	end
 end
 
@@ -413,11 +374,12 @@ function GameplayInteractor:increasePlaySpeed(delta)
 	local speed_type = game.settings:getChoice(keys.speed_type)
 	local speed = ScrollSpeed.increase(speed_type, game.settings:getNumber(keys.speed), delta)
 	game.settings:setNumber(keys.speed, speed)
-	game.rhythm_engine:setVisualRate(speed, game.settings:getBoolean(keys.scale_speed))
+	self.rhythm_engine:setVisualRate(speed, game.settings:getBoolean(keys.scale_speed))
 end
 
 ---@return boolean
 function GameplayInteractor:hasResult()
+	if self.file_directory or not self.gamemode or self.gamemode ~= Gamemodes.mania then return false end
 	return self.gameplay_session and self.gameplay_session:hasResult() or false
 end
 
@@ -425,13 +387,15 @@ end
 ---@return boolean
 function GameplayInteractor:isFailed()
 	local session = self.gameplay_session
-	local score_engine = session and session.play_type == "manual" and session.rhythm_engine.score_engine
-	return score_engine and assert(score_engine.healthsSource):isFailed() or false
+	if not session or session.play_type ~= "manual" then return false end
+	local engine = session.rhythm_engine
+	local source = engine.score_engine and assert(engine.score_engine.healthsSource) or engine.healthsSource
+	return source and source:isFailed() or false
 end
 
 ---@return boolean
 function GameplayInteractor:hasReachedScoreSaveTime()
-	local re = self.game.rhythm_engine
+	local re = self.rhythm_engine
 	if not re then
 		return false
 	end
@@ -449,18 +413,17 @@ end
 
 ---@param replay_base sea.ReplayBase Of the play.
 function GameplayInteractor:saveScore(replay_base)
-	self.score_saver:saveScore(self.gameplay_session, replay_base)
+	local err = self.score_saver:saveScore(self.gameplay_session, replay_base)
+	if err then
+		self.game.notifications:post({
+			kind = "error",
+			type = "score_save_failed",
+			title = "Score could not be saved",
+			text = err,
+		})
+		return
+	end
 	self.game.chartSelector:updateLamps()
-end
-
-function GameplayInteractor:play()
-	self.gameplay_session:play(true)
-	-- self:discordPlay()
-end
-
-function GameplayInteractor:pause()
-	self.gameplay_session:pause()
-	-- self:discordPause()
 end
 
 function GameplayInteractor:retry()
@@ -470,8 +433,7 @@ function GameplayInteractor:retry()
 
 	if self.playfield then self.playfield:unload() end
 	local ok, err = xpcall(function()
-		self:load(self.autoplay)
-		if self.playfield then self.playfield:load() end
+		self:loadAttempt(self.autoplay)
 	end, debug.traceback)
 	if not ok then
 		if self.playfield then self.playfield:unload() end
@@ -484,16 +446,6 @@ function GameplayInteractor:retry()
 	self:play()
 end
 
-function GameplayInteractor:skipIntro()
-	self.gameplay_session:skipIntro()
-end
-
-function GameplayInteractor:skip()
-	if self.game.rhythm_engine then
-		self.game.rhythm_engine:setTime(math.huge)
-	end
-end
-
 ---@param state "play"|"pause"|"retry"
 function GameplayInteractor:changePlayState(state)
 	local game = self.game
@@ -501,52 +453,31 @@ function GameplayInteractor:changePlayState(state)
 		return
 	end
 
-	-- if state == "play" then
-	-- 	self:discordPlay()
-	-- elseif state == "pause" then
-	-- 	self:discordPause()
-	-- end
-
 	game.pauseModel:changePlayState(state)
-end
-
----@param event table
-function GameplayInteractor:receive(event)
-	if self.complete or self.fail_stopped then return end
-	local virtual_event = self.input:transform(event)
-	if virtual_event then
-		local time = self.gamemode.deferred_input and event.time or self.game.global_timer:getTime()
-		self.gameplay_session:receive(virtual_event, time)
-	end
-end
-
----@param x number
----@param y number
----@param time number
-function GameplayInteractor:movePointer(x, y, time)
-	if self.loaded and not self.complete and self.input.move then
-		self.gameplay_session:receive(self.input:move(x, y), time)
-	end
 end
 
 ---Keeps the latest manual attempt of a gamemode that does not save scores.
 ---@return string? status
 function GameplayInteractor:saveLocalReplay()
 	local session = self.gameplay_session
-	local engine = self.game.rhythm_engine
-	local store = session and engine and self.replay_stores[engine.mode]
-	if not store or session.play_type ~= "manual" or self.replay_saved then
-		return
-	end
+	local engine = self.rhythm_engine
+	if not session or session.play_type ~= "manual" or self.replay_saved or not engine then return end
+	local store = self.replay_stores[engine.mode]
+	if not store then return end
 	local ok, path = pcall(store.save, store, session)
 	self.replay_saved = ok
+	if not ok then
+		self.game.notifications:post({
+			kind = "error", type = "replay_save_failed", title = "Replay save failed", text = tostring(path),
+		})
+	end
 	self.replay_status = ok and ("Replay saved: " .. path) or ("Replay save failed: " .. tostring(path))
 	return self.replay_status
 end
 
 ---@param hash string
 ---@param index integer
----@param mode sea.Gamemode
+---@param mode string
 ---@return boolean
 ---@return string?
 function GameplayInteractor:loadLocalReplay(hash, index, mode)

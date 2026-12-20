@@ -52,8 +52,9 @@ end
 
 ---Receives a raw LÖVE or application event while this screen is active.
 ---@param event {name: string, time: number, [integer]: any}
+---@param modifiers gui.ModifierKeys?
 ---@return boolean? handled
-function Screen:receive(event)
+function Screen:receive(event, modifiers)
 end
 
 ---Called when this becomes the input screen.

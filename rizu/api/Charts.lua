@@ -46,19 +46,17 @@ Rows near the ones you ask for are loaded ahead, so in practice only a jump far 
 ---@field chartmeta_timings sea.Timings? How the chart's own format judges it, the "auto timings".
 ---@field duration number Seconds.
 ---@field notes_count integer
+---@field judges_count integer? Tap judgements plus both ends of each hold.
 ---@field tempo number? BPM
 ---@field tempo_min number?
 ---@field tempo_max number?
 ---@field mode string The gamemode after the mutators, with the rate applied.
 ---@field chartdiff_inputmode string The input mode after the mutators.
 ---@field long_notes_ratio number
----@field msd_diff_data table? Etterna's skill ratings by pattern.
----@field msd_diff_rates number[]? Etterna's overall rating at each music speed.
 ---@field difftable_chartmetas table[]? The difficulty tables the chart is in.
 ---@field enps_diff number
 ---@field osu_diff number
----@field msd_diff number
----@field user_diff number
+---@field rizu_diff number?
 ---@field difficulty number? The column chosen in the settings.
 ---@field accuracy number? Best local accuracy of the chart. Seconds, normalscore: lower is better.
 ---@field miss_count integer? Misses of that score.
@@ -87,6 +85,7 @@ Rows near the ones you ask for are loaded ahead, so in practice only a jump far 
 
 ---Filters that keep charts matching any of the chosen values. No values means no filtering.
 ---@alias rizu.api.Charts.ValueFilter
+---| "gamemode" # Native chart modes such as "mania", "taiko", "osu", "catch" and "sdvx".
 ---| "format" # Values are chart formats: "osu", "quaver", "stepmania", "bms", ...
 ---| "original_input_mode" # Values are "4K", "7K", ... or a full input mode such as "7key1scratch".
 ---| "actual_input_mode" # Same values, compared against the input mode after modifiers.
@@ -129,6 +128,7 @@ local yes_no_filters = {
 }
 
 local value_filters = {
+	gamemode = "gamemode",
 	format = "format",
 	original_input_mode = "original input mode",
 	actual_input_mode = "actual input mode",
@@ -190,8 +190,11 @@ function Charts:getSetCount() return self.selector.stores[1]:count() end
 function Charts:isUngrouped() return self.selector:getPrimaryMode() == "chartmetas" end
 
 ---@param index integer
+---@param cached_only boolean? Skip loading during fast scrolling. Read again without this flag to load the row.
 ---@return rizu.api.Chart? set nil only outside 1..getSetCount()
-function Charts:getSet(index) return self.selector.stores[1]:get(index) --[[@as rizu.api.Chart?]] end
+function Charts:getSet(index, cached_only)
+	return self.selector.stores[1]:get(index, cached_only) --[[@as rizu.api.Chart?]]
+end
 
 ---@return integer index 0 when the list is empty
 function Charts:getSelectedSetIndex() return self.selector.state:getPrimary().index end
@@ -215,8 +218,11 @@ function Charts:undoRandomSet() self.selector:scrollRandomUndo() end
 function Charts:getChartCount() return self.selector.stores[2]:count() end
 
 ---@param index integer
+---@param cached_only boolean? Skip loading during fast scrolling. Read again without this flag to load the row.
 ---@return rizu.api.Chart? chart nil only outside 1..getChartCount()
-function Charts:getChart(index) return self.selector.stores[2]:get(index) --[[@as rizu.api.Chart?]] end
+function Charts:getChart(index, cached_only)
+	return self.selector.stores[2]:get(index, cached_only) --[[@as rizu.api.Chart?]]
+end
 
 ---@return integer index 0 when the set has no charts
 function Charts:getSelectedChartIndex() return self.selector.state:getSecondary().index end
@@ -230,6 +236,17 @@ function Charts:moveChart(offset) self.selector:scrollLevel(2, offset) end
 
 ---@return rizu.api.Chart? chart The chart that Play would start.
 function Charts:getSelectedChart() return self.selector.chartview --[[@as rizu.api.Chart?]] end
+
+---The selected chart's top skillset and patterns: what the chart is made of. Nil until the difficulty task
+---has analyzed the chart.
+---@return rizu.library.ChartPatterns?
+function Charts:getSelectedPatterns()
+	local chartview = self.selector.chartview
+	if not chartview or not chartview.chartdiff_id or chartview.chartdiff_id == 0 then
+		return
+	end
+	return self.selector.library:getChartPatterns(chartview.chartdiff_id)
+end
 
 ---False while the selected chart's file is missing or still being checked.
 ---@return boolean

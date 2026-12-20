@@ -10,7 +10,7 @@ local HudEditor = require("rizu.skin.hud.HudEditor")
 ---It requests `getHudAssets()` with its own textures, then calls `loadHud()`.
 ---@class rizu.gameplay.views.PlayfieldRenderer
 ---@operator call: rizu.gameplay.views.PlayfieldRenderer
----@field game sphere.GameController
+---@field game rizu.game.GameController
 ---@field api rizu.api.GameApi
 ---@field background_hud rizu.skin.Hud
 ---@field foreground_hud rizu.skin.Hud The "screen" layer.
@@ -27,7 +27,7 @@ local PlayfieldRenderer = class()
 
 PlayfieldRenderer.hud_layers = {"screen"}
 
----@param game sphere.GameController Lua skins pass the game api instead.
+---@param game rizu.game.GameController Lua skins pass the game api instead.
 function PlayfieldRenderer:new(game)
 	self.game = game
 	self.api = game and game.api or game

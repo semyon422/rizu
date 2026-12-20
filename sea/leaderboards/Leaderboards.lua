@@ -5,7 +5,6 @@ local Leaderboard = require("sea.leaderboards.Leaderboard")
 local LeaderboardUser = require("sea.leaderboards.LeaderboardUser")
 local LeaderboardUserHistory = require("sea.leaderboards.LeaderboardUserHistory")
 local LeaderboardDifftable = require("sea.leaderboards.LeaderboardDifftable")
-local RatingCalc = require("sea.leaderboards.RatingCalc")
 local TotalRating = require("sea.leaderboards.TotalRating")
 
 ---@class sea.Leaderboards
@@ -46,9 +45,10 @@ function Leaderboards:getLeaderboardUser(lb_id, user_id)
 end
 
 ---@param lb_id integer
+---@param column sea.TotalRating.SkillColumn?
 ---@return integer
-function Leaderboards:getLeaderboardUsersCount(lb_id)
-	return self.leaderboards_repo:getLeaderboardUsersCount(lb_id)
+function Leaderboards:getLeaderboardUsersCount(lb_id, column)
+	return self.leaderboards_repo:getLeaderboardUsersCount(lb_id, column)
 end
 
 ---@param user sea.User
@@ -64,9 +64,10 @@ end
 ---@param lb_id integer
 ---@param limit integer?
 ---@param offset integer?
+---@param column sea.TotalRating.SkillColumn?
 ---@return sea.LeaderboardUser[]
-function Leaderboards:getLeaderboardUsersFull(lb_id, limit, offset)
-	return self.leaderboards_repo:getLeaderboardUsersFull(lb_id, limit, offset)
+function Leaderboards:getLeaderboardUsersFull(lb_id, limit, offset, column)
+	return self.leaderboards_repo:getLeaderboardUsersFull(lb_id, limit, offset, column)
 end
 
 ---@param lb_id integer
@@ -87,6 +88,26 @@ end
 ---@return sea.Chartplayview[]
 function Leaderboards:getBestChartplaysFull(lb, user_id)
 	return self.leaderboards_repo:getBestChartplaysFull(lb, user_id)
+end
+
+---@param lb sea.Leaderboard
+---@param user_id integer
+---@param entry sea.LeaderboardUser?
+---@return {total_plays: integer, play_time: number}
+function Leaderboards:getPlayStats(lb, user_id, entry)
+	if entry and entry.play_time then
+		return {total_plays = entry.total_plays, play_time = entry.play_time}
+	end
+	return self.leaderboards_repo:getPlayStats(lb, user_id)
+end
+
+---@param lb sea.Leaderboard
+---@param user_id integer
+---@param limit integer plays per skillset
+---@param time integer?
+---@return sea.TotalRating.SkillValues[]
+function Leaderboards:getBestSkillsetRatings(lb, user_id, limit, time)
+	return self.leaderboards_repo:getBestSkillsetRatings(lb, user_id, limit, time)
 end
 
 ---@param lb sea.Leaderboard
@@ -112,10 +133,13 @@ function Leaderboards:updateLeaderboardUser(lb, user_id, no_rank, time)
 	local total_rating = self.total_rating
 
 	local chartplays = repo:getBestChartplays(lb, user_id, time)
-	total_rating:calc(chartplays)
+	---@type sea.TotalRating.SkillValues[]?
+	local skill_ratings
+	if lb.rating_calc == "rizu" then
+		skill_ratings = repo:getBestSkillsetRatings(lb, user_id, total_rating.avg_count, time)
+	end
+	total_rating:calc(chartplays, skill_ratings)
 	local rating = total_rating:get(lb.rating_calc)
-
-	time = time or os.time()
 
 	local lb_user = repo:getLeaderboardUser(lb.id, user_id)
 	local found = not not lb_user
@@ -128,9 +152,16 @@ function Leaderboards:updateLeaderboardUser(lb, user_id, no_rank, time)
 
 	lb_user.total_rating = rating
 	lb_user.total_accuracy = total_rating.accuracy
-	lb_user.total_plays = repo:getRankedChartplaysCount(lb, user_id, true)
-	lb_user.ranked_plays = repo:getRankedChartplaysCount(lb, user_id)
-	lb_user.updated_at = time
+	if skill_ratings then
+		for _, skill in ipairs(TotalRating.skills) do
+			lb_user[skill.column] = total_rating[skill.column]
+		end
+	end
+	local stats = repo:getPlayStats(lb, user_id, time)
+	lb_user.total_plays = stats.total_plays
+	lb_user.play_time = stats.play_time
+	lb_user.ranked_plays = repo:getRankedChartplaysCount(lb, user_id, time)
+	lb_user.updated_at = time or os.time()
 
 	if not found then
 		repo:createLeaderboardUser(lb_user)

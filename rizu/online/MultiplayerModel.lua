@@ -27,15 +27,13 @@ local icc_co = require("icc.co")
 local MultiplayerModel = class()
 
 ---@param library rizu.library.Library
----@param rhythm_engine rizu.RhythmEngine
 ---@param configModel sphere.ConfigModel
 ---@param chartSelector rizu.MultiplayerChartSelector
 ---@param onlineModel rizu.OnlineModel
 ---@param dlcManager rizu.dlc.DlcManager
 ---@param multiplayer_client rizu.MultiplayerClient
-function MultiplayerModel:new(library, rhythm_engine, configModel, chartSelector, onlineModel, dlcManager, multiplayer_client)
+function MultiplayerModel:new(library, configModel, chartSelector, onlineModel, dlcManager, multiplayer_client)
 	self.library = library
-	self.rhythm_engine = rhythm_engine
 	self.configModel = configModel
 	self.chartSelector = chartSelector
 	self.onlineModel = onlineModel
@@ -67,10 +65,6 @@ function MultiplayerModel:refreshAsync()
 	local user = self.onlineModel:getUser()
 	self.client.user_id = user and user.id
 	self.client:refreshAsync()
-
-	-- disabled because not implemented yet
-	-- local chartplay_computed = self.rhythm_engine:getChartplayComputed(true)
-	-- self.remote.multiplayer:setChartplayComputed(chartplay_computed)
 end
 
 function MultiplayerModel:connect()

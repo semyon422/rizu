@@ -1,3 +1,4 @@
+local ScoreResult = require("rizu.gameplay.ScoreResult")
 local class = require("class")
 
 local AudioEngine = require("rizu.engine.audio.Engine")
@@ -13,8 +14,10 @@ local PauseCounter = require("rizu.engine.PauseCounter")
 ---@operator call: rizu.RhythmEngine
 ---@field chart chart.Chart
 ---@field chartmeta sea.Chartmeta
----@field chartdiff sea.Chartdiff
----@field mode sea.Gamemode
+---@field chartdiff sea.Chartdiff|rizu.gameplay.Gameplay.Bounds
+---@field healthsSource rizu.IHealthsSource?
+---@field score_engine rizu.ScoreEngine?
+---@field mode string
 ---@field marks_paused_input boolean Inputs received while paused are recorded on column 2.
 local RhythmEngine = class()
 
@@ -37,7 +40,8 @@ function RhythmEngine:new()
 end
 
 ---Builds gamemode state from the chart given to setChart.
-function RhythmEngine:load() end
+---@param checkpoint (fun())?
+function RhythmEngine:load(checkpoint) end
 
 ---Advances gamemode state to the current time.
 function RhythmEngine:updateNotes() end
@@ -60,12 +64,19 @@ function RhythmEngine:hasResult()
 	return false
 end
 
----Modes without configurable timings keep their own windows.
----@param timings sea.Timings?
----@param subtimings sea.Subtimings?
----@param healths sea.Healths?
----@param accuracy rizu.engine.scoring.Scoring?
-function RhythmEngine:setTimings(timings, subtimings, healths, accuracy) end
+---@return integer hits
+---@return integer misses
+function RhythmEngine:getHitCounts()
+	return 0, 0
+end
+
+---@return rizu.gameplay.ScoreResult
+function RhythmEngine:getResult()
+	return ScoreResult(self)
+end
+
+---@param next_time number
+function RhythmEngine:updateAutoplay(next_time) end
 
 ---Scripted inputs for modes that autoplay through the replay player.
 ---@return rizu.ReplayFrame[]?
@@ -82,9 +93,10 @@ function RhythmEngine:getPlayPadding()
 end
 
 ---@param resources {[string]: string}
-function RhythmEngine:loadAudio(resources)
+---@param checkpoint (fun())?
+function RhythmEngine:loadAudio(resources, checkpoint)
 	self.chart_resources = resources
-	self.audio_engine:load(self.chart, resources, self.auto_key_sound)
+	self.audio_engine:load(self.chart, resources, self.auto_key_sound, checkpoint)
 
 	self.time_engine:setAdjustFunction(function()
 		return self.audio_engine:getPosition()
@@ -176,7 +188,7 @@ end
 
 ---@param chart chart.Chart
 ---@param chartmeta sea.Chartmeta
----@param chartdiff sea.Chartdiff
+---@param chartdiff sea.Chartdiff|rizu.gameplay.Gameplay.Bounds
 function RhythmEngine:setChart(chart, chartmeta, chartdiff)
 	self.chart = chart
 	self.chartmeta = chartmeta

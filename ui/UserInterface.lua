@@ -6,6 +6,7 @@ local SongSelect = require("ui.screens.song_select_v2.SongSelectV2")
 local ChartLoading = require("ui.screens.chart_loading.ChartLoading")
 local Gameplay = require("ui.screens.gameplay.Gameplay")
 local Editor = require("ui.screens.editor.Editor")
+local LocalResult = require("ui.screens.result_v2.LocalResult")
 local Result = require("ui.screens.result_v2.ResultV2")
 local LobbyList = require("ui.screens.lobby_list.LobbyList")
 local Lobby = require("ui.screens.lobby.Lobby")
@@ -19,11 +20,13 @@ local Overlay = require("ui.Overlay")
 local Tooltip = require("ui.views.Tooltip")
 local Registry = require("rizu.command.Registry")
 local Colors = require("ui.Colors")
+local FakeFilesystem = require("fs.FakeFilesystem")
 local LoveFilesystem = require("fs.LoveFilesystem")
 local UiConfig = require("ui.UiConfig")
 local Settings = require("rizu.config.Settings")
 local Localization = require("ui.localization.Localization")
 local UiActions = require("ui.UiActions")
+local Extensions = require("ui.Extensions")
 local MapperatorinatorConfig = require("rizu.mapperatorinator.Config")
 local MapperatorinatorWorkflow = require("rizu.mapperatorinator.Workflow")
 local GlobalCommands = require("rizu.commands.GlobalCommands")
@@ -52,6 +55,7 @@ local TARGET_HEIGHT = 1080
 ---@field gameplay ui.screens.gameplay.Gameplay
 ---@field editor ui.screens.editor.Editor
 ---@field result ui.screens.result_v2.ResultV2
+---@field local_result ui.screens.result_v2.LocalResult
 ---@field lobby_list ui.screens.lobby_list.LobbyList
 ---@field lobby ui.screens.lobby.Lobby
 ---@field music_player ui.screens.music_player.MusicPlayer
@@ -78,21 +82,24 @@ local UserInterface = RizuUserInterface + {}
 UserInterface.name = "default_user_interface_2026"
 UserInterface.display_name = "Default User Interface 2026"
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 ---@param mount_path string
 function UserInterface:new(game, mount_path)
 	RizuUserInterface.new(self, game, mount_path, ScreenManager())
-	self.config = UiConfig(LoveFilesystem(), "userdata/ui.json")
-	-- No config yet: a newcomer, welcome them until they leave the welcome screen.
-	if not self.config:load() then
-		self.config:setBoolean(UiConfig.keys.show_welcome, true)
+	if self.api.fake then
+		self.config = UiConfig(FakeFilesystem(), "ui.json")
+	else
+		self.config = UiConfig(LoveFilesystem(), "userdata/ui.json")
+		if not self.config:load() then
+			self.config:setBoolean(UiConfig.keys.show_welcome, true)
+		end
 	end
 	self.localization = Localization(self.config:getChoice(UiConfig.keys.language))
 	self.actions = UiActions.createMap(self.config)
 	self.inputs:setActionMap(self.actions)
 	self.skin_editor = false
 	self.ui_result_commands = UiResultCommands(self)
-	-- shortcut: without the game only song select and the result run (see load), move the rest behind ui.api to lift this
+	-- shortcut: preview supports only the screens in load(), move the rest behind ui.api to lift this
 	if self.api.fake then return end
 	self.command_registry = Registry()
 	self.global_commands = GlobalCommands(game)
@@ -140,10 +147,11 @@ function UserInterface:load()
 		self.main_menu = MainMenuV2(self)
 		self.song_select = SongSelect(self)
 		self.result = Result(self)
+		self.local_result = LocalResult(self)
 		self.welcome = Welcome(self)
 		self.overlay = Overlay(self)
 		self.modal_manager = self.overlay.modal_manager
-		self.screen_manager:registerAll({self.main_menu, self.song_select, self.result, self.welcome})
+		self.screen_manager:registerAll({self.main_menu, self.song_select, self.result, self.local_result, self.welcome})
 		self.screen_manager:setOverlay(self.overlay)
 	else
 		self.main_menu = MainMenuV2(self)
@@ -152,6 +160,7 @@ function UserInterface:load()
 		self.gameplay = Gameplay(self)
 		self.editor = Editor(self)
 		self.result = Result(self)
+		self.local_result = LocalResult(self)
 		self.lobby_list = LobbyList(self)
 		self.lobby = Lobby(self)
 		self.music_player = MusicPlayer(self)
@@ -168,6 +177,7 @@ function UserInterface:load()
 			self.gameplay,
 			self.editor,
 			self.result,
+			self.local_result,
 			self.lobby_list,
 			self.lobby,
 			self.music_player,
@@ -192,6 +202,14 @@ function UserInterface:load()
 		registry:pushContext("ui_global", self.ui_global_commands)
 		registry:pushContext("ui_result", self.ui_result_commands)
 		registry:pushContext("ui_select", self.ui_select_commands)
+
+		for _, extend in ipairs(Extensions.list) do
+			local ok, err = xpcall(extend, debug.traceback, self)
+			if not ok then
+				print(err)
+				self.api.notifications:post("error", "plugin_ui_failed", "A plugin failed to extend the interface", tostring(err))
+			end
+		end
 	end
 	-- The default user interface plays the previews on every screen but gameplay.
 	self.api.media:startPreview()

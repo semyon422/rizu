@@ -12,6 +12,47 @@ local function create_db()
 	return server
 end
 
+local function downgrade_to_15(server)
+	server.db:exec("ALTER TABLE leaderboard_users DROP COLUMN play_time")
+	for _, skill in ipairs({"speed", "stamina", "jacks", "technical"}) do
+		server.db:exec("DROP INDEX leaderboard_users_" .. skill .. "_idx")
+		server.db:exec("ALTER TABLE leaderboard_users DROP COLUMN rating_" .. skill)
+	end
+	server.db:user_version(15)
+end
+
+-- Puts the database back to what version 11 looked like, MinaCalc columns included.
+---@param server sea.ServerSqliteDatabase
+local function downgrade_to_11(server)
+	downgrade_to_15(server)
+	for _, sql in ipairs({
+		"DROP INDEX IF EXISTS chartdiffs_rizu_idx",
+		"ALTER TABLE chartdiffs DROP COLUMN rizu_diff",
+		"ALTER TABLE chartdiffs DROP COLUMN skillset",
+		"ALTER TABLE chartdiffs DROP COLUMN pattern_1",
+		"ALTER TABLE chartdiffs DROP COLUMN pattern_2",
+		"ALTER TABLE chartdiffs DROP COLUMN pattern_share_1",
+		"ALTER TABLE chartdiffs DROP COLUMN pattern_share_2",
+		"ALTER TABLE chartdiffs DROP COLUMN pattern_bpm_1",
+		"ALTER TABLE chartdiffs DROP COLUMN pattern_bpm_2",
+		"ALTER TABLE chartdiffs ADD COLUMN msd_diff REAL NOT NULL DEFAULT 0",
+		"ALTER TABLE chartdiffs ADD COLUMN msd_diff_data BLOB NOT NULL DEFAULT ''",
+		"ALTER TABLE chartdiffs ADD COLUMN msd_diff_rates BLOB NOT NULL DEFAULT ''",
+		"ALTER TABLE chartplays ADD COLUMN rating_msd REAL NOT NULL DEFAULT 0",
+		"ALTER TABLE chartplays DROP COLUMN rating_rizu",
+		"ALTER TABLE chartplays DROP COLUMN rating_speed",
+		"ALTER TABLE chartplays DROP COLUMN rating_stamina",
+		"ALTER TABLE chartplays DROP COLUMN rating_jacks",
+		"ALTER TABLE chartplays DROP COLUMN rating_technical",
+		"CREATE INDEX IF NOT EXISTS chartdiffs_msd_idx ON chartdiffs (msd_diff)",
+		"ALTER TABLE chartdiffs ADD COLUMN user_diff REAL NOT NULL DEFAULT 0",
+		"ALTER TABLE chartdiffs ADD COLUMN user_diff_data BLOB NOT NULL DEFAULT ''",
+	}) do
+		server.db:exec(sql)
+	end
+	server.db:user_version(11)
+end
+
 ---@param server sea.ServerSqliteDatabase
 ---@param id integer
 ---@param state sea.ComputeState
@@ -40,7 +81,7 @@ end
 ---@param t testing.T
 function test.enum_round_trip_and_conditions(t)
 	local server = create_db()
-	t:eq(server.db:user_version(), 12)
+	t:eq(server.db:user_version(), 17)
 	for id, state in ipairs(ComputeState:list()) do
 		create_rows(server, id, state)
 		check_rows(t, server, id, state)
@@ -64,9 +105,9 @@ function test.version_11_mixed_states_migrate_without_changing_scores(t)
 		server.db:query("UPDATE chartplays SET compute_state = ? WHERE id = ?", {raw_state, id})
 		server.db:query("UPDATE chartfiles SET compute_state = ? WHERE id = ?", {raw_state, id})
 	end
-	server.db:user_version(11)
+	downgrade_to_11(server)
 	server:migrate()
-	t:eq(server.db:user_version(), 12)
+	t:eq(server.db:user_version(), 17)
 	for id, state in ipairs(states) do
 		check_rows(t, server, id, state)
 		local play = assert(server.models.chartplays:find({id = id}))
@@ -83,9 +124,34 @@ function test.version_11_mixed_states_migrate_without_changing_scores(t)
 	server:migrate()
 	t:eq(server.models.chartplays:count(), 6)
 	t:eq(server.models.chartfiles:count(), 6)
-	server.db:user_version(11)
+	downgrade_to_11(server)
 	server:migrate()
 	for id, state in ipairs(states) do check_rows(t, server, id, state) end
+	server:close()
+end
+
+---@param t testing.T
+function test.missing_chartdiff_columns_are_restored(t)
+	local server = create_db()
+	for _, column in ipairs({"skillset", "pattern_1", "pattern_2", "pattern_share_1", "pattern_share_2", "pattern_bpm_1", "pattern_bpm_2"}) do
+		server.db:exec("ALTER TABLE chartdiffs DROP COLUMN " .. column)
+	end
+	downgrade_to_15(server)
+	server.db:user_version(14)
+	server:migrate()
+	t:eq(server.db:user_version(), 17)
+	local columns = {}
+	for _, column in ipairs(server.db:columns("chartdiffs")) do
+		columns[column] = true
+	end
+	for _, column in ipairs({"skillset", "pattern_1", "pattern_2", "pattern_share_1", "pattern_share_2", "pattern_bpm_1", "pattern_bpm_2"}) do
+		t:assert(columns[column], column)
+	end
+	-- Databases that already have the columns migrate again without doing anything.
+	downgrade_to_15(server)
+	server.db:user_version(14)
+	server:migrate()
+	t:eq(server.db:user_version(), 17)
 	server:close()
 end
 
@@ -98,7 +164,7 @@ function test.unknown_states_roll_back_the_whole_migration(t)
 			server.db:query("UPDATE chartfiles SET compute_state = 'valid'")
 			server.db:query("UPDATE chartplays SET compute_state = 'valid'")
 			server.db:query("UPDATE " .. name .. " SET compute_state = ?", {bad_state})
-			server.db:user_version(11)
+			downgrade_to_11(server)
 			t:has_error(server.migrate, server)
 			t:eq(server.db:user_version(), 11)
 			for _, table_name in ipairs({"chartfiles", "chartplays"}) do

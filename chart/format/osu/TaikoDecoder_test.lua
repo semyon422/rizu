@@ -18,7 +18,7 @@ SliderMultiplier:1.4
 SliderTickRate:1
 [TimingPoints]
 0,500,4,1,0,100,1,0
-1500,-50,4,1,0,100,0,0
+1500,-50,4,1,0,100,0,1
 [HitObjects]
 256,192,1000,1,0,0:0:0:0:
 256,192,1000,1,6,0:0:0:0:
@@ -48,10 +48,16 @@ function test.native_objects_preserve_color_size_and_intervals(t)
 	t:eq(chart.objects[1].time, chart.objects[2].time)
 	t:eq(chart.objects[3].kind, "roll")
 	t:eq(chart.objects[3].end_time, 3)
-	t:eq(chart.objects[3].target, 4)
+	t:eq(chart.objects[3].target, 17)
+	t:eq(chart.objects[3].tick_interval, 0.0625)
+	t:eq(chart.objects[1].kiai, false)
+	t:eq(chart.objects[3].kiai, true)
+	t:eq(chart.peppy_stars, 3)
+	local with_break = decode((data:gsub("%[TimingPoints%]", "[Events]\n2,1100,2100\n[TimingPoints]")))
+	t:eq(with_break.peppy_stars, 4)
 	t:eq(chart.objects[4].kind, "spinner")
 	t:eq(chart.objects[4].end_time, 5)
-	t:eq(chart.objects[4].target, 5)
+	t:eq(chart.objects[4].target, 9)
 end
 
 ---@param t testing.T

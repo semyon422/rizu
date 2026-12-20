@@ -16,7 +16,7 @@ local json = require("web.json")
 ---@field input_schema table
 ---@field annotations mcp.ToolAnnotations
 ---@field schema openai.ToolSchema
----@field game sphere.GameController
+---@field game rizu.game.GameController
 local SourceLocationTool = class()
 
 SourceLocationTool.name = "get_source_location"
@@ -48,7 +48,7 @@ SourceLocationTool.schema = {
 	},
 }
 
----@param game sphere.GameController
+---@param game rizu.game.GameController
 function SourceLocationTool:new(game)
 	self.game = game
 end

@@ -2,7 +2,9 @@ local class = require("class")
 local Observable = require("Observable")
 local string_util = require("string_util")
 local erfunc = require("chart.scoring.erfunc")
+local Skillset = require("chart.scoring.Skillset")
 local Settings = require("rizu.config.Settings")
+local QueryFragments = require("rizu.library.sql.QueryFragments")
 
 ---@alias rizu.select.SearchOperator "eq"|"ne"|"gt"|"lt"|"gte"|"lte"
 
@@ -67,11 +69,28 @@ function SearchModel:setLampString(lamp_string)
 	self.observable:send({type = "lamp_string_changed", lamp_string = lamp_string})
 end
 
+---@type {[string]: string}
+local skillset_aliases = {
+	spd = "speed",
+	sta = "stamina",
+	jack = "jacks",
+	tec = "technical",
+	tech = "technical",
+}
+
 ---@type rizu.select.NumberFieldConfig[]
 local number_fields = {
 	{
 		keys = {"difficulty", "diff", "d"},
 		field = "difficulty",
+	},
+	{
+		keys = {"skillset", "skill"},
+		field = "skillset",
+		transform = function(self, v)
+			local name = v:lower()
+			return Skillset:encode_safe(skillset_aliases[name] or name)
+		end,
 	},
 	{
 		keys = {"duration", "dur", "len", "l"},
@@ -179,6 +198,9 @@ local operators = {
 	["<="] = "lte",
 }
 
+---@type {[rizu.select.SearchOperator]: string}
+local sql_operators = {eq = "=", ne = "!=", gt = ">", lt = "<", gte = ">=", lte = "<="}
+
 ---@type {[rizu.select.SearchOperator]: rizu.select.SearchOperator}
 local inverse_operators = {
 	eq = "ne",
@@ -216,9 +238,6 @@ function SearchModel:transformSearchString(s, cond, numbers_only)
 			end
 			if config then
 				local field = config.field
-				if numbers_only and field == "difficulty" then
-					field = self.settings:getChoice(Settings.keys.select.diff_column)
-				end
 				if config.inverse then
 					operator = inverse_operators[operator] or operator
 				end
@@ -230,7 +249,11 @@ function SearchModel:transformSearchString(s, cond, numbers_only)
 				else
 					value = tonumber(value)
 				end
-				if value then
+				if value and numbers_only and field == "difficulty" then
+					-- The lamp query joins the tables themselves, where the chosen difficulty is a chartdiffs column.
+					local diff_column = self.settings:getChoice(Settings.keys.select.diff_column)
+					cond[{("%s %s ?"):format(QueryFragments.getDifficultyField(diff_column), sql_operators[operator])}] = value
+				elseif value then
 					cond[field .. "__" .. operator] = value
 				end
 			end

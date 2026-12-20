@@ -60,7 +60,7 @@ function test.preserves_permissions_in_client_and_macos_archives(t)
 	---@type boolean, string?
 	local ok, err = xpcall(function()
 		for _, path in ipairs({
-			"main.lua", "conf.lua", "rizu/game/GameInteractor.lua",
+			"main.lua", "conf.lua", "pkg/example/pkg.json", "rizu/gamemodes/osu/Gamemode.lua", "resources/aim/hitsounds/aim-slidertick.wav", "rizu/game/GameInteractor.lua",
 			"app_config.lua", "nginx_config.lua", "bancho_config.lua", "package_config.lua",
 			"chart/model/notes/Notes.lua", "gui/Screen.lua", "rizu/ai/SystemPrompt.md",
 			"resources/needle/needle-q8-stripped.bin",
@@ -99,6 +99,9 @@ local fs, shell = LinuxFilesystem(), Shell()
 local ctx = Context(fs, shell, {})
 RepoAssembler(ctx):build()
 local love_listing = "\n" .. assert(shell:popen("unzip -Z1 build/repo/rizu/game.love"))
+assert(not love_listing:find("pkg/example/pkg.json", 1, true))
+assert(love_listing:find("rizu/gamemodes/osu/Gamemode.lua", 1, true))
+assert(fs:getInfo("build/repo/rizu/resources/aim/hitsounds/aim-slidertick.wav"))
 for _, name in ipairs({"app_config.lua", "nginx_config.lua", "bancho_config.lua", "package_config.lua"}) do
 	assert(not love_listing:find("\n" .. name .. "\n", 1, true), "server config in client: " .. name)
 end

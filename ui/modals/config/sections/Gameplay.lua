@@ -59,6 +59,14 @@ function Gameplay:new(settings, ui_config, localization, form, popup_container)
 						return format:format(value)
 					end,
 				}),
+				ControlFactory.number(settings, keys.input_debounce_ms, {
+					name = localization:get("settings.input_debounce"),
+					keywords = {"input", "keyboard", "debounce", "double press", "rapid trigger"},
+					tip = localization:get("settings.input_debounce_tip"),
+					value_format = function(value)
+						return localization:get("settings.audio_latency_milliseconds", {value = value})
+					end,
+				}),
 				ControlFactory.boolean(settings, keys.auto_key_sound, {
 					name = localization:get("settings.auto_keysound"),
 					keywords = {"gameplay", "audio", "auto", "keysound"},

@@ -1,79 +1,87 @@
+<% local Icon = require("sea.shared.http.components.Icon") %>
 <% local session = session or {} %>
+<% local current_path = canonical_path or "/" %>
+<% local function is_active(prefix) return current_path:sub(1, #prefix) == prefix end %>
+<% local is_admin = not session_user:isAnon() and session_user:hasRole("admin", time) %>
+<% local admin_active = is_active("/leaderboards") or is_active("/difftables") or is_active("/charts") %>
 
-<nav class="navbar">
-	<div class="container">
-		<div class="navbar-brand">
-			<a class="navbar-item" href="/">
-				<img src="/static/images/header-logo.svg" alt="<%= brand.name %> logo" />
-				<strong class="navbar-item"><%= brand.name:upper() %></strong>
+<header class="site-header" x-data="{
+	mobileOpen: false,
+	setDataTheme(v) {
+		const html = document.querySelector('html')
+		const resolved = v === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : v
+		html.setAttribute('data-theme', resolved)
+		localStorage.setItem('theme', v)
+		document.dispatchEvent(new CustomEvent('themeChanged'))
+	},
+}">
+	<div class="site-header__inner">
+		<a class="site-header__brand" href="/">
+			<img class="site-header__logo" src="/static/images/header-logo.svg" alt="<%= brand.name %> logo" />
+			<span class="site-header__wordmark"><%= brand.name:upper() %></span>
+		</a>
+
+		<nav class="site-header__nav" aria-label="Primary">
+			<a class="site-header__nav-link <%= is_active("/download") and "site-header__nav-link--active" or "" %>" href="/download">
+				<%- Icon("download", "site-header__download-icon") %>
+				Download
 			</a>
-		</div>
-		<div class="navbar-start">
-			<div class="navbar-item has-dropdown is-hoverable">
-				<a class="navbar-link">Community</a>
-				<div class="navbar-dropdown">
-					<a class="navbar-item" href="/rankings">Rankings</a>
-					<a class="navbar-item" href="/teams">Teams</a>
-				</div>
-			</div>
-			<% if not session_user:isAnon() and session_user:hasRole("admin", time) then %>
-				<div class="navbar-item has-dropdown is-hoverable">
-					<a class="navbar-link">Admin</a>
-					<div class="navbar-dropdown">
-						<a class="navbar-item" href="/leaderboards">Leaderboards</a>
-						<a class="navbar-item" href="/difftables">Difftables</a>
-						<a class="navbar-item" href="/charts">Charts</a>
+			<a class="site-header__nav-link <%= is_active("/rankings") and "site-header__nav-link--active" or "" %>" href="/rankings">
+				Rankings
+			</a>
+
+			<% if is_admin then %>
+				<div class="site-header__dropdown">
+					<button type="button" class="site-header__nav-link <%= admin_active and "site-header__nav-link--active" or "" %>" aria-haspopup="true">
+						Admin
+						<%- Icon("chevron-down", "site-header__chevron") %>
+					</button>
+					<div class="site-header__menu">
+						<a class="site-header__menu-item" href="/leaderboards">Leaderboards</a>
+						<a class="site-header__menu-item" href="/difftables">Difftables</a>
+						<a class="site-header__menu-item" href="/charts">Charts</a>
 					</div>
 				</div>
 			<% end %>
-			<a class="navbar-item" href="/wiki">
-				<p>
-					<i class="fas icon-margin-right fa-book"></i>
-					Wiki
-				</p>
+
+			<a class="site-header__nav-link <%= is_active("/wiki") and "site-header__nav-link--active" or "" %>" href="/wiki">
+				<%- Icon("book", "site-header__nav-icon") %>
+				Wiki
 			</a>
-			<a class="navbar-item" href="/donate">
-				<p>
-					<i class="fas fa-heart icon-margin-right header__support-icon"></i>
-					Donate
-				</p>
+			<a class="site-header__nav-link <%= is_active("/donate") and "site-header__nav-link--active" or "" %>" href="/donate">
+				<%- Icon("heart", "site-header__support-icon") %>
+				Donate
 			</a>
-			<div class="navbar-item">
-				<p>
-					<i class="fas fa-users icon-margin-right"></i>
-					<%= players_online %> Players Online
-				</p>
-			</div>
-		</div>
-		<div class="navbar-end">
-			<div class="navbar-item has-dropdown is-hoverable" x-data="{
-				setDataTheme(v) {
-					const html = document.querySelector('html')
-					html.setAttribute('data-theme', v)
-					localStorage.setItem('theme', v)
-					document.dispatchEvent(new CustomEvent('themeChanged'))
-				},
-			}">
-				<a class="navbar-link"><p><i class="fas fa-palette icon-margin-right"></i>Theme</p></a>
-				<div class="navbar-dropdown is-right">
-					<a class="navbar-item" href="#" @click="setDataTheme('light')">
-						<p><i class="fas fa-sun icon-margin-right"></i>Light</p>
-					</a>
-					<a class="navbar-item" href="#" @click="setDataTheme('dark')">
-						<p><i class="fas fa-moon icon-margin-right"></i>Dark</p>
-					</a>
-					<a class="navbar-item" href="#" @click="setDataTheme('system')">
-						<p><i class="fas fa-desktop icon-margin-right"></i>OS Default</p>
-					</a>
+			<span class="site-header__online">
+				<%- Icon("users", "site-header__nav-icon") %>
+				<%= players_online %> Player<%= players_online == 1 and "" or "s" %> Online
+			</span>
+		</nav>
+
+		<div class="site-header__end">
+			<div class="site-header__dropdown">
+				<button type="button" class="site-header__nav-link" aria-haspopup="true">
+					<%- Icon("palette", "site-header__nav-icon") %>
+					Theme
+					<%- Icon("chevron-down", "site-header__chevron") %>
+				</button>
+				<div class="site-header__menu site-header__menu--right">
+					<button type="button" class="site-header__menu-item" @click="setDataTheme('light')">
+						<%- Icon("sun") %> Light
+					</button>
+					<button type="button" class="site-header__menu-item" @click="setDataTheme('dark')">
+						<%- Icon("moon") %> Dark
+					</button>
+					<button type="button" class="site-header__menu-item" @click="setDataTheme('system')">
+						<%- Icon("monitor") %> OS Default
+					</button>
 				</div>
 			</div>
 
 			<% if session.user_id then %>
-				<div class="navbar-item has-dropdown is-hoverable">
-					<a class="navbar-link is-arrowless">
-						<p>
-							<%= session_user.name %>
-						</p>
+				<div class="site-header__dropdown">
+					<button type="button" class="site-header__nav-link site-header__dropdown-trigger site-header__user-trigger" aria-haspopup="true">
+						<span><%= session_user.name %></span>
 						<%
 							local avatar_url = ([[https://eu.ui-avatars.com/api/?name=%s&size=128]]):format(session_user.name)
 
@@ -81,25 +89,64 @@
 								avatar_url = session_user.avatar
 							end
 						%>
-						<img class="header__avatar is-hidden-touch" src="<%= avatar_url %>">
-					</a>
-					<div class="navbar-dropdown is-right">
+						<img class="site-header__avatar" src="<%= avatar_url %>" alt="">
+						<%- Icon("chevron-down", "site-header__chevron") %>
+					</button>
+					<div class="site-header__menu site-header__menu--right">
 						<% local user_id = session.user_id %>
-						<a class="navbar-item" href="/users/<%= user_id %>">My profile</a>
-						<a class="navbar-item" href="/teams/user_team/<%= user_id %>">My team</a>
-						<a class="navbar-item" href="/users/<%= user_id %>/settings">Settings</a>
-						<a class="navbar-item" hx-post="/logout">Log out</a>
+						<a class="site-header__menu-item" href="/users/<%= user_id %>">My profile</a>
+						<a class="site-header__menu-item" href="/users/<%= user_id %>/settings">Settings</a>
+						<a class="site-header__menu-item site-header__menu-item--danger" hx-post="/logout">Log out</a>
 					</div>
 				</div>
 			<% else %>
-				<div class="navbar-item">
-					<div class="buttons">
-						<a hx-boost="false" class="button is-primary" href="/login">
-							<strong>Log in</strong>
-						</a>
-					</div>
-				</div>
+				<a hx-boost="false" class="site-header__login" href="/login">Log in</a>
+				<a hx-boost="false" class="site-header__signup" href="/register">Sign up</a>
+			<% end %>
+		</div>
+
+		<button type="button" class="site-header__burger" aria-label="Toggle menu" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
+			<%- Icon("menu") %>
+		</button>
+	</div>
+
+	<div class="site-header__mobile" x-show="mobileOpen" x-cloak>
+		<div class="site-header__mobile-grid">
+			<a class="site-header__mobile-link <%= is_active("/download") and "site-header__mobile-link--active" or "" %>" href="/download">
+				<%- Icon("download", "site-header__download-icon") %> Download
+			</a>
+			<a class="site-header__mobile-link <%= is_active("/rankings") and "site-header__mobile-link--active" or "" %>" href="/rankings">Rankings</a>
+			<a class="site-header__mobile-link <%= is_active("/wiki") and "site-header__mobile-link--active" or "" %>" href="/wiki">
+				<%- Icon("book", "site-header__nav-icon") %> Wiki
+			</a>
+			<a class="site-header__mobile-link <%= is_active("/donate") and "site-header__mobile-link--active" or "" %>" href="/donate">
+				<%- Icon("heart", "site-header__support-icon") %> Donate
+			</a>
+			<% if is_admin then %>
+				<a class="site-header__mobile-link" href="/leaderboards">Leaderboards</a>
+				<a class="site-header__mobile-link" href="/difftables">Difftables</a>
+				<a class="site-header__mobile-link" href="/charts">Charts</a>
+			<% end %>
+		</div>
+
+		<div class="site-header__mobile-section">Theme</div>
+		<div class="site-header__mobile-row">
+			<button type="button" class="zzz-btn-secondary" @click="setDataTheme('light')"><%- Icon("sun") %> Light</button>
+			<button type="button" class="zzz-btn-secondary" @click="setDataTheme('dark')"><%- Icon("moon") %> Dark</button>
+			<button type="button" class="zzz-btn-secondary" @click="setDataTheme('system')"><%- Icon("monitor") %> OS Default</button>
+		</div>
+
+		<div class="site-header__mobile-section">Account</div>
+		<div class="site-header__mobile-row">
+			<% if session.user_id then %>
+				<% local user_id = session.user_id %>
+				<a class="zzz-btn-secondary" href="/users/<%= user_id %>">My profile</a>
+				<a class="zzz-btn-secondary" href="/users/<%= user_id %>/settings">Settings</a>
+				<a class="zzz-btn-secondary" hx-post="/logout">Log out</a>
+			<% else %>
+				<a hx-boost="false" class="zzz-btn-secondary" href="/login">Log in</a>
+				<a hx-boost="false" class="zzz-btn-primary" href="/register">Sign up</a>
 			<% end %>
 		</div>
 	</div>
-</nav>
+</header>
