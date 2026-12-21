@@ -97,16 +97,13 @@ local rows = #entries
 local total_count = total_count or rows
 local first_row = (page_num - 1) * users_per_page + 1
 
-local marquee_items = {(board_name .. " Leaderboard"):upper()}
-
-if highlight_note ~= "" then
-	table.insert(marquee_items, highlight_note:upper())
-end
-
-if page_num == 1 and rows > 0 then
-	table.insert(marquee_items, ("Top #1 %s"):format(entries[1].user.name:upper()))
-	table.insert(marquee_items, ("%s %s"):format(entries[1].metric, metric_label:upper()))
-end
+local marquee_items = {
+	"BIG UNIFIED REGISTRY OF RHYTHM GAME RECORDS (BURRGR)",
+	"WAKE UP -> FARM -> GO BACK TO SLEEP",
+	"LIFE? THESE GUYS DON'T KNOW WHAT THIS IS",
+	"THAT GUY IS BETTER THAN YOU",
+	"EACH AN EVERY ONE OF YOU HAS FAILED",
+}
 %>
 
 <main class="rankings-v2">

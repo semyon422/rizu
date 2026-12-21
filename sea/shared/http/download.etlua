@@ -154,10 +154,11 @@
 		</div>
 
 		<%- Marquee({
-			"No installation process",
-			"Windows · Linux · macOS",
-			"Auto-updates built in",
-			"osu! · BMS · o2jam · StepMania support",
+			"YOUR PC WILL BLOW UP",
+			"AUTO-UPDATER WILL UPDATE THE GAME WHEN IT WANTS TO",
+			"YOU USE WINDOWS? HEH",
+			"ONE SCRIPT EXECUTION AWAY FROM GETTING VIRUSES",
+			"YOUR CAT WILL LIKE IT",
 		}) %>
 	</section>
 

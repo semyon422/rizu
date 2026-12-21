@@ -117,6 +117,8 @@ function test.rankings(t)
 	t:assert(body:find("21.00", 1, true))
 
 	local podium_body = get("/rankings", {}, 200)
+	t:assert(podium_body:find("BIG UNIFIED REGISTRY OF RHYTHM GAME RECORDS (BURRGR)", 1, true))
+	t:assert(podium_body:find("THAT GUY IS BETTER THAN YOU", 1, true))
 	t:assert(podium_body:find("rankings-v2__podium-avatar", 1, true))
 	t:assert(podium_body:find([[src="https://example.com/avatar.png"]], 1, true))
 
