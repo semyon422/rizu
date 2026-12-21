@@ -15,6 +15,14 @@ local function comma_separated(value)
 	return (str:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
 end
 
+local function avatar_url(user)
+	if user.avatar and user.avatar ~= "" then
+		return user.avatar
+	end
+
+	return ([[https://eu.ui-avatars.com/api/?name=%s&size=512]]):format(user.name)
+end
+
 local is_rating = ranking_type == "rating"
 local column = is_rating and skill.column
 local is_overall = is_rating and not column
@@ -201,6 +209,7 @@ end
 								<% for i = 1, math.min(3, rows) do %>
 									<% local entry = entries[i] %>
 									<a class="rankings-v2__podium-card rankings-v2__podium-card--<%= i %>" href="<%= entry.link %>">
+										<img class="rankings-v2__podium-avatar" src="<%= avatar_url(entry.user) %>" alt="" aria-hidden="true" referrerpolicy="no-referrer" onerror="this.remove()">
 										<span class="rankings-v2__podium-top">
 											<span class="rankings-v2__podium-rank">#0<%= entry.rank %></span>
 											<span class="rizu-flag fi-<%= (entry.user.country_code or "xd"):lower() %>" aria-hidden="true"></span>

@@ -365,47 +365,85 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 .rankings-v2__podium-card {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
+	min-height: 150px;
 	padding: 16px;
-	border: 1.5px solid var(--panel-border);
+	/* Same gradient stroke in both themes (was 1.5px panel border in light, 3px gradient in dark). */
+	border: 3px solid transparent;
 	border-radius: 10px;
+	overflow: hidden;
 	text-decoration: none;
 	transition: transform 0.15s ease;
 }
-html[data-theme="dark"] .rankings-v2__podium-card--1 {
-	border: 3px solid transparent;
+
+.rankings-v2__podium-card--1 {
+	--podium-bg: var(--podium-1-bg);
 	background:
-		linear-gradient(var(--podium-1-bg), var(--podium-1-bg)) padding-box,
+		linear-gradient(var(--podium-bg), var(--podium-bg)) padding-box,
 		linear-gradient(135deg, #f5b82e, #fb923c, #fde047) border-box;
 }
 
-html[data-theme="dark"] .rankings-v2__podium-card--2 {
-	border: 3px solid transparent;
+.rankings-v2__podium-card--2 {
+	--podium-bg: var(--podium-2-bg);
 	background:
-		linear-gradient(var(--podium-2-bg), var(--podium-2-bg)) padding-box,
+		linear-gradient(var(--podium-bg), var(--podium-bg)) padding-box,
 		linear-gradient(135deg, #34d399, #9ee024, #2dd4bf) border-box;
 }
 
-html[data-theme="dark"] .rankings-v2__podium-card--3 {
-	border: 3px solid transparent;
+.rankings-v2__podium-card--3 {
+	--podium-bg: var(--podium-3-bg);
 	background:
-		linear-gradient(var(--podium-3-bg), var(--podium-3-bg)) padding-box,
+		linear-gradient(var(--podium-bg), var(--podium-bg)) padding-box,
 		linear-gradient(135deg, #38bdf8, #60a5fa, #818cf8) border-box;
 }
 
-
-.rankings-v2__podium-card--1 {
-	background: var(--podium-1-bg);
+.rankings-v2__podium-avatar {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+	pointer-events: none;
 }
 
-.rankings-v2__podium-card--2 {
-	background: var(--podium-2-bg);
+/* Melt the avatar into the podium tint toward the bottom so the name/metric stay readable. */
+.rankings-v2__podium-card::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: linear-gradient(180deg, transparent 15%, var(--podium-bg) 78%);
+	background: linear-gradient(180deg,
+		transparent 12%,
+		color-mix(in srgb, var(--podium-bg) 55%, transparent) 48%,
+		color-mix(in srgb, var(--podium-bg) 88%, transparent) 78%,
+		var(--podium-bg) 100%);
 }
 
-.rankings-v2__podium-card--3 {
-	background: var(--podium-3-bg);
+.rankings-v2__podium-top,
+.rankings-v2__podium-name,
+.rankings-v2__podium-metric {
+	position: relative;
+	z-index: 1;
+}
+
+/* Drop shadow + podium-tint halo (light in light theme, dark in dark) so content stands out over busy avatars. */
+.rankings-v2__podium-name,
+.rankings-v2__podium-metric {
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 8px var(--podium-bg);
+}
+
+.rankings-v2__podium-rank,
+.rankings-v2__podium-name .user-online-dot {
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 8px var(--podium-bg);
+}
+
+.rankings-v2__podium-top .rizu-flag {
+	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 8px var(--podium-bg));
 }
 
 .rankings-v2__podium-top {

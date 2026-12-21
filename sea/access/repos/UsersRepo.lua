@@ -53,7 +53,7 @@ function UsersRepo:getPublicUsers(search, metric, limit, offset)
 	local columns = {"id", "name", "country_code", "avatar"}
 	local order = {"name COLLATE NOCASE", "id"}
 	if metric then
-		columns = {"id", "name", "country_code", "enable_gradient", "color_left", "color_right", sql_util.escape_identifier(metric)}
+		columns = {"id", "name", "country_code", "avatar", "enable_gradient", "color_left", "color_right", sql_util.escape_identifier(metric)}
 		order = {sql_util.escape_identifier(metric) .. " DESC", "id"}
 	end
 	return self.models.users:select(name_filter(search), {

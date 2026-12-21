@@ -52,6 +52,9 @@ function test.public_users_search_and_sort(t)
 	b.play_time = 1001
 	repo:updateUser(b)
 	t:eq(repo:getPublicUsers(nil, "play_time", 1, 0)[1].id, b.id)
+	a.avatar = "https://example.com/a.png"
+	repo:updateUser(a)
+	t:eq(repo:getPublicUsers(nil, "play_time", 1, 2)[1].avatar, "https://example.com/a.png")
 	ctx.db:close()
 end
 

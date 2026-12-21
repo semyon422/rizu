@@ -23,6 +23,7 @@ function test.rankings(t)
 	row.ranked_plays, row.total_plays = 10, 12
 	local user = User()
 	user.id, user.name, user.country_code = 42, "Player", "ru"
+	user.avatar = "https://example.com/avatar.png"
 	row.user = user
 	local history_calls = 0
 	local rows = {row}
@@ -84,6 +85,7 @@ function test.rankings(t)
 		t:eq(accounts.entries[1].value, expected)
 		t:eq(accounts.entries[1].rank, 51)
 		t:eq(accounts.entries[1].user.id, 42)
+		t:eq(accounts.entries[1].user.avatar, "https://example.com/avatar.png")
 		t:eq(accounts.entries[1].user.activity_timezone, nil)
 	end
 	t:eq(get(account_path, {}, 200).type, "play_count")
@@ -100,6 +102,7 @@ function test.rankings(t)
 	t:eq(result.entries[1].rank, 51)
 	t:eq(result.entries[1].rating, 21)
 	t:eq(result.entries[1].user.online, true)
+	t:eq(result.entries[1].user.avatar, "https://example.com/avatar.png")
 	t:eq(result.entries[1].user.activity_timezone, nil)
 	t:eq(history_calls, 0)
 
@@ -112,6 +115,14 @@ function test.rankings(t)
 	local body = get("/rankings", {skill = "speed", page = "2"}, 200)
 	t:assert(body:find("#51", 1, true))
 	t:assert(body:find("21.00", 1, true))
+
+	local podium_body = get("/rankings", {}, 200)
+	t:assert(podium_body:find("rankings-v2__podium-avatar", 1, true))
+	t:assert(podium_body:find([[src="https://example.com/avatar.png"]], 1, true))
+
+	user.avatar = ""
+	local fallback_body = get("/rankings", {}, 200)
+	t:assert(fallback_body:find("eu.ui-avatars.com/api/?name=Player", 1, true))
 
 	rows = {}
 	result = get(path, {}, 200)

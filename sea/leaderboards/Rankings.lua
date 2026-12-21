@@ -6,7 +6,7 @@ local TotalRating = require("sea.leaderboards.TotalRating")
 ---@field name string
 ---@field column sea.TotalRating.SkillColumn?
 
----@alias sea.leaderboards.Rankings.User {id: integer, name: string, country_code: string, online: boolean, enable_gradient: boolean, color_left: integer, color_right: integer}
+---@alias sea.leaderboards.Rankings.User {id: integer, name: string, country_code: string, avatar: string, online: boolean, enable_gradient: boolean, color_left: integer, color_right: integer}
 
 ---@class sea.leaderboards.Rankings.Entry
 ---@field rank integer
@@ -75,6 +75,7 @@ function Rankings:publicUser(user)
 		id = user.id,
 		name = user.name,
 		country_code = user.country_code,
+		avatar = user.avatar,
 		online = self.user_connections:isUserOnline(user.id),
 		enable_gradient = user.enable_gradient,
 		color_left = user.color_left,
