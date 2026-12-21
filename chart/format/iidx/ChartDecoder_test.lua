@@ -355,6 +355,27 @@ function test.tempo_divisor_changes(t)
 end
 
 ---@param t testing.T
+function test.tempo_changes_inside_measure(t)
+	local charts = assert(ChartFactory:getCharts("01234/01234.1", Fixtures.chart1({
+		SPN = {
+			{tick = 0, type = 4, lane = 100, value = 9250},
+			{tick = 0, type = 5, lane = 32, value = 23},
+			{tick = 648, type = 7, lane = 0, value = 1},
+			{tick = 1297, type = 4, lane = 100, value = 2312},
+			{tick = 1784, type = 7, lane = 0, value = 2},
+			{tick = 2270, type = 4, lane = 100, value = 9250},
+			{tick = 2594, type = 12, lane = 0, value = 0},
+			{tick = 2594, type = 7, lane = 0, value = 3},
+		},
+	}), nil, {song_id = 1234}))
+
+	local chart = charts[1].chart
+	t:aeq(assert(find_sound_note(chart, "1")):getTime(), 0.648, 0.001)
+	t:aeq(assert(find_sound_note(chart, "2")):getTime(), 1.784, 0.001)
+	t:aeq(assert(find_sound_note(chart, "3")):getTime(), 2.594, 0.001)
+end
+
+---@param t testing.T
 function test.off_grid_ticks_stay_inside_measure(t)
 	local charts = assert(ChartFactory:getCharts("01234/01234.1", Fixtures.chart1({
 		SPN = {

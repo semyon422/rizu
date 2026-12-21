@@ -266,6 +266,24 @@ function test.ifs_takes_priority_over_extracted_folder(t)
 end
 
 ---@param t testing.T
+function test.skips_placeholder_archives_and_charts(t)
+	local fs = create_fs()
+	local placeholder = "\x72\x9b\x79\xb1\x8f\x73\x4c\x4b" .. string.rep("\0", 248)
+	fs:write("data/sound/01234.ifs", placeholder)
+	fs:createDirectory("data/sound/01234")
+	fs:write("data/sound/01234/01234.1", placeholder)
+	local repo = FakeChartfilesRepo:new()
+	local generator = FileCacheGenerator(repo, fs, FakeTaskContext())
+
+	assert(generator:scan(nil, 1, "data"))
+	t:eq(#repo.chartfiles, 0)
+
+	fs:write("data/sound/01234/01234.1", string.rep("\0", 256))
+	assert(generator:scan(nil, 1, "data"))
+	t:eq(repo.chartfiles[1].name, "01234.1")
+end
+
+---@param t testing.T
 function test.p0_fallback(t)
 	local fs = create_fs()
 	fs:remove("data/sound/01234.ifs")

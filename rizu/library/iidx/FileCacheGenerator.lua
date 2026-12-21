@@ -95,6 +95,23 @@ function FileCacheGenerator:scan(root_dir, location_id, location_prefix)
 	return catalog
 end
 
+-- Unavailable songs can share the same 256-byte placeholder for archives and extracted files.
+local placeholder_header = "\x72\x9b\x79\xb1\x8f\x73\x4c\x4b"
+
+---@param fs fs.IFilesystem
+---@param path string
+---@return fs.FileInfo?
+local function get_song_file(fs, path)
+	local info = fs:getInfo(path)
+	if not info or info.type ~= "file" then
+		return nil
+	end
+	if info.size == 256 and fs:readAt(path, 0, #placeholder_header) == placeholder_header then
+		return nil
+	end
+	return info
+end
+
 ---@param location_prefix string
 ---@param song_id integer
 ---@return rizu.library.iidx.SongStorage?
@@ -102,8 +119,8 @@ function FileCacheGenerator:getSongStorage(location_prefix, song_id)
 	local song_dir = ("%05d"):format(song_id)
 	local archive_names = {song_dir .. ".ifs", song_dir .. "-p0.ifs"}
 	for _, name in ipairs(archive_names) do
-		local info = self.fs:getInfo(path_util.join(location_prefix, "sound", name))
-		if info and info.type == "file" then
+		local info = get_song_file(self.fs, path_util.join(location_prefix, "sound", name))
+		if info then
 			return {
 				name = name,
 				chartfile_name = path_util.join(song_dir, song_dir .. ".1"),
@@ -120,8 +137,8 @@ function FileCacheGenerator:getSongStorage(location_prefix, song_id)
 		local folder_info = self.fs:getInfo(folder_path)
 		if folder_info and folder_info.type == "directory" then
 			local chartfile_name = song_dir .. ".1"
-			local chart_info = self.fs:getInfo(path_util.join(folder_path, chartfile_name))
-			if chart_info and chart_info.type == "file" then
+			local chart_info = get_song_file(self.fs, path_util.join(folder_path, chartfile_name))
+			if chart_info then
 				return {
 					name = name,
 					chartfile_name = chartfile_name,

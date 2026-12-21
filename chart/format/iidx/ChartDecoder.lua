@@ -132,10 +132,20 @@ local function get_measure_ticks(events, bpm)
 	return ticks
 end
 
+---@param event chart.iidx.Chart1Event
+---@return number
+local function get_bpm(event)
+	if event.raw_lane > 0 then
+		return event.value / event.raw_lane
+	end
+	return event.value > 1000 and event.value / 100 or event.value
+end
+
 ---@param ticks integer[]
+---@param tempos chart.iidx.Chart1Event[]
 ---@param tick integer
 ---@return chart.Fraction
-local function tick_to_measure(ticks, tick)
+local function tick_to_measure(ticks, tempos, tick)
 	local index = 1
 	for i = 1, #ticks do
 		if ticks[i] <= tick then
@@ -150,7 +160,33 @@ local function tick_to_measure(ticks, tick)
 	if width <= 0 then
 		width = 1500
 	end
-	return Fraction(index - 1, 1) + Fraction(tick - current_tick, width)
+	local measure = Fraction(index - 1)
+	local offset = tick - current_tick
+	if offset == 0 then
+		return measure
+	end
+
+	-- Ticks are milliseconds, so weight each span by its BPM to get its share of the bar.
+	local bpm = tempos[1] and get_bpm(tempos[1]) or 120
+	local start = current_tick
+	local position, total = 0, 0
+	for _, event in ipairs(tempos) do
+		if event.tick >= next_tick then
+			break
+		end
+		if event.tick > start then
+			position = position + math.max(0, math.min(tick, event.tick) - start) * bpm
+			total = total + (event.tick - start) * bpm
+			start = event.tick
+		end
+		bpm = get_bpm(event)
+	end
+	if start == current_tick then
+		return measure + Fraction(offset, width)
+	end
+	position = position + math.max(0, tick - start) * bpm
+	total = total + (next_tick - start) * bpm
+	return measure + Fraction(position / total, 1000000, "round")
 end
 
 ---@param side integer
@@ -195,15 +231,6 @@ end
 ---@return integer
 local function get_side(event)
 	return event.type == 1 and 2 or 1
-end
-
----@param event chart.iidx.Chart1Event
----@return number
-local function get_bpm(event)
-	if event.raw_lane > 0 then
-		return event.value / event.raw_lane
-	end
-	return event.value > 1000 and event.value / 100 or event.value
 end
 
 ---@param event chart.iidx.Chart1Event
@@ -313,13 +340,15 @@ function ChartDecoder:decodeSection(section, variation, song)
 
 	local max_measure = 0
 
-	local first_bpm = 120
+	---@type chart.iidx.Chart1Event[]
+	local tempos = {}
 	for _, event in ipairs(section.events) do
 		if event.type == 4 then
-			first_bpm = get_bpm(event)
-			break
+			tempos[#tempos + 1] = event
 		end
 	end
+	table.sort(tempos, function(a, b) return a.tick < b.tick end)
+	local first_bpm = tempos[1] and get_bpm(tempos[1]) or 120
 	local ticks = get_measure_ticks(section.events, first_bpm)
 	layer:getPoint(Fraction(0))._tempo = Tempo(first_bpm)
 	layer:getPoint(Fraction(0))._signature = Signature()
@@ -337,7 +366,7 @@ function ChartDecoder:decodeSection(section, variation, song)
 	end
 
 	for _, tick in ipairs(ticks) do
-		local measure = tick_to_measure(ticks, tick)
+		local measure = tick_to_measure(ticks, tempos, tick)
 		if measure:tonumber() > max_measure then
 			max_measure = measure:tonumber()
 		end
@@ -375,16 +404,16 @@ function ChartDecoder:decodeSection(section, variation, song)
 
 	for _, event in ipairs(section.events) do
 		if event.type == 4 then
-			local point = layer:getPoint(tick_to_measure(ticks, event.tick))
+			local point = layer:getPoint(tick_to_measure(ticks, tempos, event.tick))
 			point._tempo = Tempo(get_bpm(event))
 			visual:getPoint(point)
 		elseif event.type == 5 then
-			local point = layer:getPoint(tick_to_measure(ticks, event.tick))
+			local point = layer:getPoint(tick_to_measure(ticks, tempos, event.tick))
 			point._signature = Signature(get_signature(event))
 			visual:getPoint(point)
 		elseif is_playable_note(event) then
 			local side = get_side(event)
-			local start_measure = tick_to_measure(ticks, event.tick)
+			local start_measure = tick_to_measure(ticks, tempos, event.tick)
 			local point = layer:getPoint(start_measure)
 			local lane = get_note_lane(event)
 			local column = get_column(side, lane)
@@ -409,7 +438,7 @@ function ChartDecoder:decodeSection(section, variation, song)
 
 			local end_measure = start_measure
 			if event.value > 0 then
-				end_measure = tick_to_measure(ticks, event.tick + event.value)
+				end_measure = tick_to_measure(ticks, tempos, event.tick + event.value)
 				local end_point = layer:getPoint(end_measure)
 				local end_note = Note(visualColumns:getPoint(end_point, column), column, "hold", -1)
 				chart.notes:insert(end_note)
@@ -430,7 +459,7 @@ function ChartDecoder:decodeSection(section, variation, song)
 			end
 			max_measure = math.max(max_measure, end_measure:tonumber())
 		elseif is_bgm_note(event) then
-			local point = layer:getPoint(tick_to_measure(ticks, event.tick))
+			local point = layer:getPoint(tick_to_measure(ticks, tempos, event.tick))
 			local note = Note(visualColumns:getPoint(point, "auto"), "auto", "sample")
 			note.data.sounds = {{tostring(event.value), 1}}
 			chart.notes:insert(note)
