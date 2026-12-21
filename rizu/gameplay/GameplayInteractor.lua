@@ -312,18 +312,6 @@ function GameplayInteractor:unloadGameplay()
 	self:unloadVolume()
 	if self.playfield then self.playfield:clearSkin() end
 
-	if was_loaded and self.gameplay_session.play_type == "manual" then
-		local clock = self.rhythm_engine.time_engine
-		if clock and clock.audio_slowdown then
-			self.game.notifications:post({
-				kind = "error",
-				type = "audio_slowdown",
-				title = "Audio slowdown invalidated this attempt",
-				text = "Increase Audio latency in settings, restart the game and retry.",
-			})
-		end
-	end
-
 	if was_loaded and not self.replay_status then
 		self:saveLocalReplay()
 	end
@@ -434,6 +422,15 @@ function GameplayInteractor:saveScore(replay_base)
 			text = err,
 		})
 		return
+	end
+	local clock = self.rhythm_engine.time_engine
+	if clock and not clock.playback_rate_valid then
+		self.game.notifications:post({
+			kind = "error",
+			type = "audio_timing",
+			title = "Score saved locally only",
+			text = "Repeated audio timing errors prevented online submission. Check your audio settings and drivers.",
+		})
 	end
 	self.game.chartSelector:updateLamps()
 end

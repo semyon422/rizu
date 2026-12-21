@@ -85,7 +85,7 @@ end
 function test.audio_warning_waits_for_gameplay_exit(t)
 	local allowed = {value = false}
 	local store, toasts, screen = create(allowed)
-	store:post({kind = "error", type = "audio_slowdown", title = "Invalid score"})
+	store:post({kind = "error", type = "audio_timing", title = "Score saved locally only"})
 	run(screen, 0.1)
 	t:eq(countToasts(toasts), 0)
 	allowed.value = true

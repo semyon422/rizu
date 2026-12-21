@@ -26,7 +26,7 @@ function test.failed_writes_leave_no_partial_score(t)
 	engine:createByTimings(base.timings, nil, true)
 	engine:receive({index = 1, column = 1, type = "tap", time = 1, delta_time = 0, old_state = "clear", new_state = "passed"})
 	local session = {
-		rhythm_engine = {score_engine = engine, pause_counter = {count = 0}},
+		rhythm_engine = {time_engine = {playback_rate_valid = true}, score_engine = engine, pause_counter = {count = 0}},
 		replay_recorder = {getFrames = function() return {} end},
 	}
 	function fs:write() return false, "disk full" end
@@ -52,7 +52,12 @@ function test.failed_writes_leave_no_partial_score(t)
 	t:eq(config.chartplay_id, 42)
 
 	db:exec("DROP TRIGGER fail_hits")
+	session.rhythm_engine.time_engine.playback_rate_valid = false
+	saver.seaClient.connected = true
 	t:eq(saver:saveScore(session, base), nil)
+	local log = assert(fs:read(saver.submission_log.path))
+	t:assert(log:find("reason=playback_rate_discrepancy"))
+	t:assert(not log:find("started"))
 	t:eq(#ctx.lib.chartsRepo:getChartplays(), 1)
 	t:eq(config.chartplay_id, compute.chartplay.id)
 	ctx:cleanup()

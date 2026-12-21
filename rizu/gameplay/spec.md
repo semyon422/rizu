@@ -89,7 +89,7 @@ The command palette’s **Open Chart** command opens an individual `.osu` or `.k
 
 ### ADR: Engine Result Validity Stays In Engine Contracts
 - `RhythmEngine:hasResult()` is the gate for whether a play can produce a score.
-- `GameplaySession:hasResult()` rejects scores in every mode if audio synchronization slows the judgement clock by at least 100 ms for 250 ms, allowing 0.1% device clock drift at the selected rate. Measurement starts after 500 ms of settling and restarts on pause, seek or rate change. Once detected, the slowdown invalidates the entire attempt. Exiting manual gameplay posts a warning to raise audio latency and restart.
+- While playing, compare elapsed gameplay time with real time scaled by the current rate. A difference greater than 300 ms in either direction counts once and restarts the comparison. Seeking restarts the comparison without clearing the count. The seventh discrepancy blocks online submission for the attempt. Eligible manual scores and replays still save locally, and a successful local save shows a warning.
 - Session code may coordinate around this, but should not replace or bypass the engine's result validity rules.
 
 ### ADR: Gameplay Resource Loading Is Threaded

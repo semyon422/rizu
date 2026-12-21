@@ -39,7 +39,7 @@ function NotificationToasts:new(api, localization, is_allowed, show_tasks, on_op
 	self.unsubscribe = api:on("posted", function(notification)
 		if self.is_allowed() then
 			self:showToast(notification)
-		elseif notification.type == "audio_slowdown" then
+		elseif notification.type == "audio_timing" then
 			-- Gameplay closes before the next screen can show toasts.
 			self.pending_audio_warning = notification
 		end

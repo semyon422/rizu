@@ -8,7 +8,8 @@ local VisualEnhancer = require("rizu.engine.time.VisualEnhancer")
 local TimeEngine = class()
 
 TimeEngine.const = false
-TimeEngine.audio_slowdown = false
+TimeEngine.playback_rate_valid = true
+TimeEngine.playback_discrepancies = 0
 
 function TimeEngine:new()
 	self.adjust = TimeAdjust()
@@ -19,21 +20,25 @@ end
 
 ---@param global_time number
 function TimeEngine:setGlobalTime(global_time)
+	local previous = self.timer:getGlobalTime()
 	self.timer:setGlobalTime(global_time)
 	self:adjustTime()
 	self:updateTime()
+
+	if self.timer.is_playing and self.playback_rate_valid and previous then
+		self:checkPlaybackRate(global_time - previous)
+	end
 end
 
 ---@param time number
 function TimeEngine:setTime(time)
-	self.sync_start = nil
+	self.expected_time = nil
 	self.timer:setTime(time, true)
 	self:updateTime()
 end
 
 ---@param rate number
 function TimeEngine:setRate(rate)
-	self.sync_start = nil
 	self.timer:setRate(rate)
 end
 
@@ -74,34 +79,21 @@ function TimeEngine:adjustTime()
 	end
 
 	self.timer:setTime(adjusted_time)
-	self:checkAudioSpeed()
 end
 
 ---@private
-function TimeEngine:checkAudioSpeed()
-	local timer = self.timer
-	if self.audio_slowdown or timer.rate <= 0 then return end
-
-	local now = timer:assertGlobalTime()
-	-- Allow the audio clock to settle after startup, resume or seek.
-	if not self.sync_start then
-		self.sync_start = now
-		self.slow_since = nil
-	end
-	-- Compare real seconds at the selected rate, allowing 0.1% device clock drift.
-	local lag = (now - self.sync_start) * 0.999 - timer:getTime() / timer.rate
-	if now - self.sync_start < 0.5 then
-		self.lag_baseline = lag
+---@param elapsed number
+function TimeEngine:checkPlaybackRate(elapsed)
+	if not self.expected_time then
+		self.expected_time = self.time
 		return
 	end
 
-	self.lag_baseline = math.min(self.lag_baseline, lag)
-	if lag - self.lag_baseline < 0.1 then
-		self.slow_since = nil
-	elseif not self.slow_since then
-		self.slow_since = now
-	elseif now - self.slow_since >= 0.25 then
-		self.audio_slowdown = true
+	self.expected_time = self.expected_time + elapsed * self.timer.rate
+	if math.abs(self.time - self.expected_time) > 0.3 then
+		self.expected_time = nil
+		self.playback_discrepancies = self.playback_discrepancies + 1
+		self.playback_rate_valid = self.playback_discrepancies < 7
 	end
 end
 
@@ -118,7 +110,6 @@ function TimeEngine:updateTime()
 end
 
 function TimeEngine:pause()
-	self.sync_start = nil
 	self.timer:pause()
 end
 

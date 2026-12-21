@@ -70,10 +70,7 @@ end
 
 ---@return boolean
 function GameplaySession:hasResult()
-	return
-		self.play_type == "manual" and
-		not self.rhythm_engine.time_engine.audio_slowdown and
-		self.rhythm_engine:hasResult()
+	return self.play_type == "manual" and self.rhythm_engine:hasResult()
 end
 
 function GameplaySession:skipIntro()

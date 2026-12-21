@@ -167,6 +167,10 @@ function ScoreSaver:saveScore(gameplay_session, replayBase)
 	end
 
 	local function submit()
+		if not rhythm_engine.time_engine.playback_rate_valid then
+			log("skipped", {reason = "playback_rate_discrepancy"})
+			return
+		end
 		if not self.seaClient.connected then
 			log("skipped", {reason = "not_connected"})
 			return
