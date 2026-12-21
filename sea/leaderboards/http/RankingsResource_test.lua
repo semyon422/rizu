@@ -11,6 +11,10 @@ local StringSocket = require("web.socket.StringSocket")
 local etlua = require("web.etlua")
 local json = require("web.json")
 
+local UserConnections = require("sea.app.UserConnections")
+local UserConnectionsRepo = require("sea.app.repos.UserConnectionsRepo")
+local FakeSharedDict = require("web.nginx.FakeSharedDict")
+
 local test = {}
 
 ---@param t testing.T
@@ -29,6 +33,7 @@ function test.rankings(t)
 	local rows = {row}
 	local leaderboards = {
 		getLeaderboard = function(_, id) if id == 1 then return lb end end,
+		getRanksForUsers = function() return {[42] = row} end,
 		getLeaderboards = function() return {lb} end,
 		getLeaderboardUsersCount = function(_, id, column)
 			t:eq(id, 1)
@@ -44,9 +49,17 @@ function test.rankings(t)
 		loadLeaderboardUsersHistory = function() history_calls = history_calls + 1 end,
 	}
 	local views = Views(etlua.autoload())
-	local connections = {isUserOnline = function(_, id) return id == 42 end}
+	local second = User()
+	second.id, second.name = 43, "Newbie"
+	local repo = {getUsersByIds = function(_, ids)
+		if #ids == 0 then return {} end
+		t:eq(#ids, 2)
+		return {user, second}
+	end}
+	---@cast repo sea.UsersRepo
+	local connections = UserConnections(UserConnectionsRepo(FakeSharedDict()), repo)
+	connections:onConnect("first", 42)
 	---@cast leaderboards sea.Leaderboards
-	---@cast connections sea.UserConnections
 	user.play_time, user.chartplays_count, user.chartmetas_count = 7200, 24, 15
 	local users = {getPublicPage = function(_, page, per_page)
 		t:eq(per_page, 50)
@@ -71,12 +84,29 @@ function test.rankings(t)
 		r[methods.GET](r, req, res, ctx)
 		t:eq(res.status, status)
 		local body = assert(socket.remainder:match("\r\n\r\n(.*)"))
-		if path == "/rankings" then
+		if path == "/rankings" or path == "/online" then
 			return body
 		end
 		t:eq(res.headers:get("Content-Type"), "application/json")
 		return json.decode(body)
 	end
+
+	connections:onConnect("duplicate", 42)
+	connections:onConnect("second", 43)
+	connections:onConnect("guest")
+	local online = get("/online", {}, 200)
+	t:assert(online:find("2 signed in · 1 anonymous", 1, true))
+	t:assert(online:find('href="/users/42"', 1, true))
+	t:assert(online:find("https://example.com/avatar.png", 1, true))
+	t:assert(online:find("#7", 1, true))
+	t:assert(online:find("19.00 RR", 1, true))
+	t:assert(online:find("24 plays", 1, true))
+	t:assert(online:find("Unranked", 1, true))
+	connections:onDisconnect("duplicate")
+	connections:onDisconnect("second")
+	connections:onDisconnect("first")
+	t:assert(get("/online", {}, 200):find("0 signed in · 1 anonymous", 1, true))
+	connections:onConnect("first", 42)
 
 	local account_path = "/api/v2/rankings"
 	for kind, expected in pairs({charts = 15, play_count = 24, play_time = 7200}) do

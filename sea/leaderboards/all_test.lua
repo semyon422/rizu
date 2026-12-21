@@ -1041,6 +1041,9 @@ function test.skill_rankings(t)
 	t:eq(repo:getLeaderboardUsers(lb.id, 1, 1, "rating_speed")[1].user_id, 3)
 	t:eq(repo:getLeaderboardUsers(lb.id, 1, 0, "rating_jacks")[1].user_id, 4)
 	t:eq(repo:getLeaderboardUsers(lb.id, 1, 0)[1].user_id, 1)
+	local ranks = ctx.leaderboards:getRanksForUsers(lb.id, {ctx.user})
+	t:eq(ranks[1].user_id, 1)
+	t:eq(ranks[2], nil)
 end
 
 ---@param t testing.T

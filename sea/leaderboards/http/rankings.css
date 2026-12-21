@@ -847,3 +847,52 @@ html[data-theme="dark"] .rankings-v2__page.is-current {
 	font-weight: 500;
 	color: var(--ink-muted);
 }
+
+.online-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+	gap: 16px;
+	padding-bottom: 48px;
+}
+
+.online-player {
+	display: grid;
+	justify-items: center;
+	gap: 10px;
+	padding: 20px 12px;
+	color: var(--ink-strong);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.online-player:hover {
+	box-shadow: 0 0 0 2px var(--accent-fill);
+}
+
+.online-player__avatar {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 88px;
+	height: 88px;
+	border-radius: 50%;
+	overflow: hidden;
+	background: var(--panel-border);
+	font: 700 28px var(--font-display);
+}
+
+.online-player__avatar img {
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.online-player__stats {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px 12px;
+	font-size: 14px;
+	color: var(--ink-muted);
+}

@@ -45,6 +45,23 @@ function Leaderboards:getLeaderboardUser(lb_id, user_id)
 end
 
 ---@param lb_id integer
+---@param users sea.User[]
+---@return {[integer]: sea.LeaderboardUser}
+function Leaderboards:getRanksForUsers(lb_id, users)
+	---@type integer[]
+	local ids = {}
+	for i, user in ipairs(users) do
+		ids[i] = user.id
+	end
+	---@type {[integer]: sea.LeaderboardUser}
+	local ranks = {}
+	for _, row in ipairs(self.leaderboards_repo:getLeaderboardUsersByIds(lb_id, ids)) do
+		ranks[row.user_id] = row
+	end
+	return ranks
+end
+
+---@param lb_id integer
 ---@param column sea.TotalRating.SkillColumn?
 ---@return integer
 function Leaderboards:getLeaderboardUsersCount(lb_id, column)

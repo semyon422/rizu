@@ -52,10 +52,10 @@
 				<%- Icon("heart", "site-header__support-icon") %>
 				Donate
 			</a>
-			<span class="site-header__online">
+			<a class="site-header__nav-link <%= is_active("/online") and "site-header__nav-link--active" or "" %>" href="/online">
 				<%- Icon("users", "site-header__nav-icon") %>
 				<%= players_online %> Player<%= players_online == 1 and "" or "s" %> Online
-			</span>
+			</a>
 		</nav>
 
 		<div class="site-header__end">
@@ -116,6 +116,9 @@
 				<%- Icon("download", "site-header__download-icon") %> Download
 			</a>
 			<a class="site-header__mobile-link <%= is_active("/rankings") and "site-header__mobile-link--active" or "" %>" href="/rankings">Rankings</a>
+			<a class="site-header__mobile-link <%= is_active("/online") and "site-header__mobile-link--active" or "" %>" href="/online">
+				<%- Icon("users") %> Online Players (<%= players_online %>)
+			</a>
 			<a class="site-header__mobile-link <%= is_active("/wiki") and "site-header__mobile-link--active" or "" %>" href="/wiki">
 				<%- Icon("book", "site-header__nav-icon") %> Wiki
 			</a>

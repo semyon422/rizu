@@ -1,0 +1,35 @@
+<% local Username = require("sea.shared.http.components.Username") %>
+<% local RatingCalc = require("sea.leaderboards.RatingCalc") %>
+<% local format = require("sea.shared.format") %>
+
+<div class="page-head">
+	<h1 class="page-title">Online Players</h1>
+	<p class="page-subtitle"><%= #users %> signed in · <%= anonymous_count %> anonymous</p>
+</div>
+
+<% if #users == 0 then %>
+	<p>No signed-in players are online right now.</p>
+<% end %>
+<div class="online-grid">
+	<% for _, user in ipairs(users) do %>
+		<% local rank = ranks[user.id] %>
+		<a class="zzz-panel online-player" href="/users/<%= user.id %>">
+			<div class="online-player__avatar" aria-hidden="true">
+				<%= (user.name:match("^%w%w?") or "♪"):upper() %>
+				<% if user.avatar and user.avatar ~= "" then %>
+					<img src="<%= user.avatar %>" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+				<% end %>
+			</div>
+			<%- Username(user) %>
+			<div class="online-player__stats">
+				<% if rank then %>
+					<% if rank.rank > 0 then %><span>#<%= rank.rank %></span><% end %>
+					<span><%= format.float4(rank.total_rating) %> <%= RatingCalc:postfix(leaderboard.rating_calc):upper() %></span>
+				<% else %>
+					<span>Unranked</span>
+				<% end %>
+				<span><%= user.chartplays_count %> play<%= user.chartplays_count == 1 and "" or "s" %></span>
+			</div>
+		</a>
+	<% end %>
+</div>

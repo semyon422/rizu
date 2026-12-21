@@ -10,6 +10,7 @@ local IResource = require("web.framework.IResource")
 local RankingsResource = IResource + {}
 
 RankingsResource.routes = {
+	{"/online", {GET = "getOnline"}},
 	{"/api/v2/rankings", {GET = "getAccountRankingsJson"}},
 	{"/rankings", {
 		GET = "getRankings",
@@ -32,6 +33,7 @@ RankingsResource.ranking_type_tabs = {
 ---@param views web.Views
 ---@param user_connections sea.UserConnections
 function RankingsResource:new(users, leaderboards, views, user_connections)
+	self.user_connections = user_connections
 	self.rankings = Rankings(leaderboards, user_connections)
 	self.users = users
 	self.leaderboards = leaderboards
@@ -73,6 +75,19 @@ function RankingsResource:getRules(leaderboard)
 	end
 
 	return rules_allowed, rules_disallowed
+end
+
+---@param req web.IRequest
+---@param res web.IResponse
+---@param ctx sea.RequestContext
+function RankingsResource:getOnline(req, res, ctx)
+	local users, anonymous_count = self.user_connections:getOnlineUsers()
+	table.sort(users, function(a, b) return a.name:lower() < b.name:lower() end)
+	ctx.users, ctx.anonymous_count = users, anonymous_count
+	ctx.leaderboard = self.leaderboards:getLeaderboard(1)
+	ctx.ranks = ctx.leaderboard and self.leaderboards:getRanksForUsers(ctx.leaderboard.id, users) or {}
+	ctx.meta_tags.title = "Online Players - " .. brand.name
+	self.views:render_send(res, "sea/leaderboards/http/online.etlua", ctx, true)
 end
 
 ---@param req web.IRequest

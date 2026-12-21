@@ -147,22 +147,6 @@ html[data-theme="dark"] .site-header__download-icon {
 	color: var(--ink-faint);
 }
 
-.site-header__online {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	color: var(--ink-muted);
-	font-size: 14px;
-	font-weight: 600;
-	white-space: nowrap;
-}
-
-@media (max-width: 1023px) {
-	.site-header__online {
-		display: none;
-	}
-}
-
 .site-header__support-icon {
 	color: var(--danger-bright);
 	fill: currentColor;

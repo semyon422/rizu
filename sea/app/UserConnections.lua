@@ -111,18 +111,23 @@ end
 --- Get all currently connected non-anonymous users.
 --- Collects unique user IDs from the shared dict and fetches in one query.
 ---@return sea.User[]
+---@return integer anonymous_count
 function UserConnections:getOnlineUsers()
+	local anonymous_count = 0
 	---@type {[integer]: true}
 	local seen = {}
 	---@type integer[]
 	local ids = {}
 	self.repo:forEachConnection(function(user_id)
-		if type(user_id) ~= "number" then return end
+		if user_id == true then
+			anonymous_count = anonymous_count + 1
+			return
+		end
 		if seen[user_id] then return end
 		seen[user_id] = true
 		table.insert(ids, user_id)
 	end)
-	return self.users_repo:getUsersByIds(ids)
+	return self.users_repo:getUsersByIds(ids), anonymous_count
 end
 
 ---@param client_remote sea.ClientRemoteValidation

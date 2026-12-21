@@ -317,6 +317,18 @@ function LeaderboardsRepo:getLeaderboardUser(leaderboard_id, user_id)
 end
 
 ---@param leaderboard_id integer
+---@param ids integer[]
+---@return sea.LeaderboardUser[]
+function LeaderboardsRepo:getLeaderboardUsersByIds(leaderboard_id, ids)
+	if #ids == 0 then return {} end
+	return self.models.leaderboard_users:select({
+		leaderboard_id = leaderboard_id,
+		user_id__in = ids,
+		total_rating__gt = 0,
+	})
+end
+
+---@param leaderboard_id integer
 ---@param column sea.TotalRating.SkillColumn?
 local function ranking_conditions(leaderboard_id, column)
 	return {
