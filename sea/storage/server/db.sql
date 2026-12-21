@@ -201,6 +201,7 @@ CREATE TABLE IF NOT EXISTS `leaderboards` (
 	`timings` INTEGER,
 	`healths` INTEGER,
 	`starts_at` INTEGER,
+	`window_days` INTEGER,
 	`ends_at` INTEGER,
 	`mode` INTEGER,
 	`rate` BLOB,

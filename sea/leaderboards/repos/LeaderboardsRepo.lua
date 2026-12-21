@@ -158,8 +158,12 @@ function LeaderboardsRepo:getFilterConds(lb, user_id, time)
 		conds.rate__gte, conds.rate__lte = rate.min, rate.max
 	end
 
-	if lb.starts_at then
-		conds.submitted_at__gte = lb.starts_at
+	conds.submitted_at__gte = lb.starts_at
+	if lb.window_days then
+		local at = math.min(time or os.time(), lb.ends_at or math.huge)
+		-- Count the current UTC day so all players' scores expire at midnight.
+		local cutoff = (math.floor(at / 86400) + 1 - lb.window_days) * 86400
+		conds.submitted_at__gte = math.max(lb.starts_at or 0, cutoff)
 	end
 	if time or lb.ends_at then
 		conds.submitted_at__lte = math.min(time or math.huge, lb.ends_at or math.huge)

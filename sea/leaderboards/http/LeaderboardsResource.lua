@@ -41,7 +41,7 @@ function LeaderboardsResource:getLeaderboardJson(req, res, ctx)
 
 	---@type table
 	local board = table_util.sub(lb, {
-		"id", "name", "description", "created_at", "rating_calc", "mode", "starts_at", "ends_at",
+		"id", "name", "description", "created_at", "rating_calc", "mode", "starts_at", "ends_at", "window_days",
 		"nearest", "pass", "judges", "rate", "chartmeta_inputmode", "chartdiff_inputmode",
 		"allow_custom", "allow_const", "allow_pause", "allow_reorder", "allow_modifiers",
 		"allow_tap_only", "allow_free_timings", "allow_free_healths",
@@ -119,6 +119,9 @@ function LeaderboardsResource:createLeaderboard(req, res, ctx)
 	lb.timings = json.decode_safe(body_params.timings)
 	lb.healths = json.decode_safe(body_params.healths)
 	lb.starts_at = tonumber(body_params.starts_at)
+	if body_params.window_days and body_params.window_days ~= "" then
+		lb.window_days = tonumber(body_params.window_days) or 0
+	end
 	lb.ends_at = tonumber(body_params.ends_at)
 
 	local difftable_ids = json.decode_safe(body_params.difftable_ids)

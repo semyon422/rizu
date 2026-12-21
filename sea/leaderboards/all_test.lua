@@ -1165,6 +1165,33 @@ function test.submit_time(t)
 end
 
 ---@param t testing.T
+function test.rolling_window(t)
+	local ctx = create_test_ctx()
+	ctx.leaderboard.window_days = 90
+	lb_update_select(ctx)
+	local lb = ctx.leaderboard
+	t:eq(lb.window_days, 90)
+
+	local day = 86400
+	create_chartplay(ctx, {rating = 3, submitted_at = day - 1})
+	create_chartplay(ctx, {rating = 2, submitted_at = day})
+	local plays = ctx.leaderboards_repo:getBestChartplays(lb, 1, 91 * day - 1)
+	t:eq(plays[1].rating, 2)
+	ctx.leaderboards:updateLeaderboardUser(lb, 1, true, 91 * day)
+	local user = assert(ctx.leaderboards_repo:getLeaderboardUser(lb.id, 1))
+	t:eq(user.total_rating, 0)
+	t:eq(user.total_plays, 0)
+	ctx.leaderboards:updateHistories(91 * day, lb)
+	local history = assert(ctx.leaderboards_repo:getLeaderboardUserHistory(lb.id, 1))
+	t:eq(history:getRating(1), 0)
+
+	lb.ends_at = 90 * day
+	t:eq(ctx.leaderboards_repo:getPlayStats(lb, 1, 92 * day).total_plays, 1)
+	lb.starts_at = day + 1
+	t:eq(ctx.leaderboards_repo:getPlayStats(lb, 1, 92 * day).total_plays, 0)
+end
+
+---@param t testing.T
 function test.update_histories(t)
 	local ctx = create_test_ctx()
 

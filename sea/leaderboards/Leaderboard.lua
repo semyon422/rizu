@@ -31,6 +31,7 @@ local Gamemode = require("sea.chart.Gamemode")
 ---@field timings sea.Timings?
 ---@field healths sea.Healths?
 ---@field starts_at integer?
+---@field window_days integer?
 ---@field ends_at integer?
 ---@field mode sea.Gamemode
 ---@field rate "any"|number[]|{min: number, max: number} any, values, range
@@ -99,6 +100,9 @@ Leaderboard.struct = {
 	timings = valid.optional(chart_types.timings),
 	healths = valid.optional(chart_types.healths),
 	starts_at = valid.optional(types.time),
+	window_days = valid.optional(function(v)
+		return types.integer(v) and v > 0 and v < math.huge, "expected a positive integer"
+	end),
 	ends_at = valid.optional(types.time),
 	rate = is_valid_rate,
 	mode = types.new_enum(Gamemode),

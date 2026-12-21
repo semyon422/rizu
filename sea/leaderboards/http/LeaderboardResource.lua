@@ -122,6 +122,9 @@ function LeaderboardResource:updateLeaderboard(req, res, ctx)
 	lb.timings = json.decode_safe(body_params.timings)
 	lb.healths = json.decode_safe(body_params.healths)
 	lb.starts_at = tonumber(body_params.starts_at)
+	if body_params.window_days and body_params.window_days ~= "" then
+		lb.window_days = tonumber(body_params.window_days) or 0
+	end
 	lb.ends_at = tonumber(body_params.ends_at)
 
 	local difftable_ids = json.decode_safe(body_params.difftable_ids)

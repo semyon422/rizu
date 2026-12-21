@@ -233,7 +233,7 @@ end
 function Leaderboards:updateHistories(time, lb)
 	local repo = self.leaderboards_repo
 
-	local lb_users = repo:getLeaderboardUsers(lb.id)
+	local lb_users = lb.window_days and repo:getLeaderboardUsersAll(lb.id) or repo:getLeaderboardUsers(lb.id)
 	for _, lb_user in ipairs(lb_users) do
 		lb_user.updated_at = time
 		self:updateHistory(lb_user)

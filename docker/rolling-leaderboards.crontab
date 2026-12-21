@@ -1,0 +1,2 @@
+# Add to the Docker user's crontab on a UTC host running the rizu Compose project.
+0 0 * * * docker exec rizu-openresty-1 ./sea-cli rolling_leaderboards

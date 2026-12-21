@@ -173,7 +173,7 @@ local function leaderboard_candidate_user_ids(lb)
 	for _, lb_user in ipairs(repos.leaderboards_repo:getLeaderboardUsersAll(lb.id)) do
 		add(lb_user.user_id)
 	end
-	for _, chartplay in ipairs(charts_repo:getChartplays()) do
+	for _, chartplay in ipairs(db.models.chartplays:select({}, {columns = {"user_id"}, group = {"user_id"}})) do
 		add(chartplay.user_id)
 	end
 	table.sort(ids)
@@ -321,6 +321,14 @@ function cmds.leaderboards()
 		repos.users_repo:updateUserSubmissionAggregates(user_id)
 	end
 	print(("user aggregates rebuilt for %d users"):format(#table_util.keys(affected)))
+end
+
+function cmds.rolling_leaderboards()
+	for _, lb in ipairs(leaderboards:getLeaderboards()) do
+		if lb.window_days then
+			update_leaderboard(lb)
+		end
+	end
 end
 
 ---Rebuilds one leaderboard's cached values, see leaderboards.
@@ -621,6 +629,7 @@ Leaderboards:
                                   play counts, ranks, history) for every leaderboard, plus
                                   affected users' play counts and play time
   leaderboard <id>                Same for one leaderboard
+  rolling_leaderboards            Refresh only rolling leaderboards
   ranks                           Recompute leaderboard ranks only
 
 Compute jobs:

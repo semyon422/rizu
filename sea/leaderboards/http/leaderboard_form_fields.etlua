@@ -177,6 +177,13 @@
 </div>
 
 <div class="zzz-field">
+	<label class="zzz-label" for="window_days">Rolling window in days (includes today UTC, blank for unlimited)</label>
+	<div class="zzz-control">
+		<input class="zzz-input" type="number" min="1" id="window_days" name="window_days" value="<%= leaderboard.window_days or "" %>">
+	</div>
+</div>
+
+<div class="zzz-field">
 	<label class="zzz-label">Ends at integer?</label>
 	<div class="zzz-control">
 		<input class="zzz-input" type="number" name="ends_at" value="<%= leaderboard.ends_at and leaderboard.ends_at or "" %>">
