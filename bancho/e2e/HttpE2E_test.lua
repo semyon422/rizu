@@ -267,6 +267,7 @@ function test.osu_getscores_includes_personal_best_and_replay_flag(t)
 	ctx:createUser("PlayerA", digest.hash("md5", "passA", true), 0)
 	ctx:createUser("PlayerB", digest.hash("md5", "passB", true), 0)
 	local beatmap = ctx:createBeatmap({
+		osu_status = "pending",
 		id = 12345,
 		set_id = 54321,
 		title = "Title",

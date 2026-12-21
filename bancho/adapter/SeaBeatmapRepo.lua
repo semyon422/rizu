@@ -37,28 +37,6 @@ function SeaBeatmapRepo:new(charts_repo, osu_repo, osu_beatmaps, charts_storage,
 	self.fetch_osu_file = fetch_osu_file
 end
 
----@param chartmeta sea.Chartmeta?
----@param osu_beatmap sea.OsuBeatmap?
----@return integer
-function SeaBeatmapRepo:getRankedStatus(chartmeta, osu_beatmap)
-	local status = osu_beatmap and osu_beatmap.status or nil
-	if status == nil then
-		return RankedStatus.UPDATE_AVAILABLE
-	end
-	if status == "ranked" then
-		return RankedStatus.RANKED
-	elseif status == "approved" then
-		return RankedStatus.APPROVED
-	elseif status == "qualified" then
-		return RankedStatus.QUALIFIED
-	elseif status == "loved" then
-		return RankedStatus.LOVED
-	elseif status == "pending" or status == "wip" or status == "graveyard" or status == "missing" then
-		return RankedStatus.PENDING
-	end
-	return RankedStatus.fromOsuApi(status)
-end
-
 ---@param beatmap_id integer
 ---@return string?, string?
 function SeaBeatmapRepo:fetchOsuFile(beatmap_id)
@@ -148,7 +126,7 @@ function SeaBeatmapRepo:toBanchoBeatmap(chartmeta, osu_beatmap)
 		creator = creator,
 		total_length = chartdiff and math.floor(chartdiff.duration) or 0,
 		max_combo = chartdiff and chartdiff.notes_count or 0,
-		status = self:getRankedStatus(chartmeta, osu_beatmap),
+		status = RankedStatus.RANKED,
 		mode = 3,
 		bpm = chartmeta and chartmeta.tempo or 0,
 		cs = get_key_count(chartmeta and chartmeta.inputmode or chartdiff and chartdiff.inputmode),

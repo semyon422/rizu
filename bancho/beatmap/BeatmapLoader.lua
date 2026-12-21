@@ -24,7 +24,6 @@ end
 
 --- Load a beatmap from local .osu file or API fallback.
 --- Returns a Bancho-compatible beatmap table for in-memory use.
---- Always queries the API for ranked status when local file is found.
 ---@param md5 string beatmap file MD5
 ---@return table? beatmap metadata table, string? error
 function BeatmapLoader:load(md5)
@@ -37,7 +36,6 @@ function BeatmapLoader:load(md5)
 		local_data = self:parseOsu(content, md5)
 	end
 
-	-- Always try API for ranked status and metadata
 	local api_data = nil
 	if self.api_key then
 		local ok, result = pcall(self.fetchFromApi, self, md5)
@@ -46,11 +44,8 @@ function BeatmapLoader:load(md5)
 		end
 	end
 
-	-- Merge: prefer API data for status, use local data for computed fields
 	if api_data then
 		if local_data then
-			-- Use API status and star rating, keep local computed values
-			api_data.status = api_data.status or RankedStatus.PENDING
 			api_data.total_length = local_data.total_length
 			api_data.max_combo = local_data.max_combo
 			if local_data.diff > 0 then
@@ -60,9 +55,7 @@ function BeatmapLoader:load(md5)
 		return api_data
 	end
 
-	-- No API data, use local file with PENDING status
 	if local_data then
-		local_data.status = RankedStatus.PENDING
 		return local_data
 	end
 
@@ -306,7 +299,7 @@ function BeatmapLoader:fetchFromApi(md5)
 		creator = api.creator or "",
 		total_length = tonumber(api.total_length) or 0,
 		max_combo = tonumber(api.max_combo) or 0,
-		status = RankedStatus.fromOsuApi(tonumber(api.approved) or 0),
+		status = RankedStatus.RANKED,
 		mode = tonumber(api.mode) or 0,
 		bpm = tonumber(api.bpm) or 0,
 		cs = tonumber(api.diff_size) or 0,

@@ -48,6 +48,7 @@ HPDrainRate:7.0
 
 	if bmap then
 		t:eq(bmap.id, 4679273)
+		t:eq(bmap.status, 2)
 		t:eq(bmap.artist, "LuzeriA")
 		t:eq(bmap.title, "Mr.RENDA")
 		t:eq(bmap.creator, "Krimpus")
