@@ -432,16 +432,16 @@ html[data-theme="dark"] .rankings-v2__board-item.is-active {
 }
 
 /* Drop shadow + podium-tint halo (light in light theme, dark in dark) so content stands out over busy avatars. */
-.rankings-v2__podium-name,
 .rankings-v2__podium-metric {
 	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 8px var(--podium-bg);
 }
 
-.rankings-v2__podium-rank,
-.rankings-v2__podium-name .user-online-dot {
+.rankings-v2__podium-rank {
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 8px var(--podium-bg);
 }
 
+/* A text-shadow paints over the clipped username gradient. */
+.rankings-v2__podium-name,
 .rankings-v2__podium-top .rizu-flag {
 	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 8px var(--podium-bg));
 }
