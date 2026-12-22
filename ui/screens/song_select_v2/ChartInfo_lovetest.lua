@@ -14,6 +14,7 @@ local function newFormatter(value, color)
 		getDuration = function() return "1:00" end,
 		getNoteCount = function() return "100" end,
 		getTempo = function() return {avg = "120"} end,
+		scaleBpm = function(_, bpm) return bpm end,
 		getLongNoteRatio = function() return {value = "0%"} end,
 	}
 end
@@ -54,7 +55,7 @@ function test.number_flows_and_the_skillset_is_an_icon(t)
 	Resources.load()
 	local info = ChartInfo()
 	info:setSize(800, ChartInfo.HEIGHT)
-	local patterns = {skillset = "jacks", patterns = {}} --[[@as any]]
+	local patterns = {skillset = "jacks", patterns = {{rank = 1, pattern = "jack", share = 0.5, bpm = 180}}} --[[@as any]]
 
 	info:bind(newFormatter("10.0", {1, 0, 0, 1}) --[[@as any]], patterns)
 	t:eq(info.shown_value, 10, "the first number is shown at once")

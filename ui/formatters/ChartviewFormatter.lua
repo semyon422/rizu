@@ -101,6 +101,12 @@ function ChartviewFormatter:getTempo()
 	}
 end
 
+---@param bpm number
+---@return number bpm at the current time rate
+function ChartviewFormatter:scaleBpm(bpm)
+	return bpm * self.time_rate
+end
+
 ---@return string
 function ChartviewFormatter:getNoteCount()
 	return tostring(self.chartview.notes_count or 0)

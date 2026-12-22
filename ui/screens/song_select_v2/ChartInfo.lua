@@ -309,7 +309,7 @@ function ChartInfo:draw()
 	local total = 0
 	for i = 1, math.min(#self.patterns, PATTERNS_MAX) do
 		local pattern = self.patterns[i]
-		local bpm = pattern.bpm and ("%d BPM"):format(pattern.bpm + 0.5) or nil
+		local bpm = pattern.bpm and ("%d BPM"):format(self.cvf:scaleBpm(pattern.bpm) + 0.5) or nil
 		local bpm_width = bpm and (PATTERN_BPM_GAP + self.pattern_bpm_font:getWidth(bpm)) or 0
 		local name = ChartInfo.formatPattern(pattern.pattern)
 		local width = self.pattern_font:getWidth(name) + bpm_width

@@ -58,6 +58,15 @@ function test.applies_time_rate_to_duration_and_tempo(t)
 	t:eq(tempo.max, "210")
 end
 
+function test.scales_bpm_by_time_rate(t)
+	local formatter = ChartviewFormatter({}, {})
+	t:eq(formatter:scaleBpm(120), 120)
+	formatter:setTimeRate(1.5)
+	t:eq(formatter:scaleBpm(120), 180)
+	formatter:setTimeRate(0.75)
+	t:eq(formatter:scaleBpm(120), 90)
+end
+
 function test.formats_difficulty_postfix(t)
 	local diff_column = "osu_diff"
 	local settings = {
