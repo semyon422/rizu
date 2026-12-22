@@ -5,6 +5,11 @@ local bass_config = require("bass.config")
 local OutputConfig = require("rizu.engine.audio.OutputConfig")
 local SdlNative = require("rizu.engine.audio.sdl.Native")
 
+-- BASS locks the device name encoding at first enumeration or initialization.
+if jit.os == "Windows" then
+	bass.BASS_SetConfig(bass_config.BASS_CONFIG_UNICODE, 1)
+end
+
 ---@alias rizu.AudioDevicePreset "system"|"safe"|"balanced"|"low_latency"|"experimental"|"custom"
 
 ---@class rizu.AudioDeviceConfig

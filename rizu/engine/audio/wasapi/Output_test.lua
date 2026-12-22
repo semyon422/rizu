@@ -11,8 +11,9 @@ function test.exclusive_device(t)
 	assert(bass.initNoSound())
 	local previous = OutputConfig.get()
 	local started, freed = false, 0
+	local device_name = "Динамики 東京 (WASAPI)"
 	---@type ffi.cdata*
-	local name = ffi.new("char[9]", "Speakers")
+	local name = ffi.new("char[?]", #device_name + 1, device_name)
 	---@type bass.wasapi.Api
 	local api = {
 		BASS_WASAPI_GetDeviceInfo = function(id, device)
@@ -48,7 +49,7 @@ function test.exclusive_device(t)
 	out:clear()
 	out:setMuted(false)
 	local status = AudioModel():getStatus()
-	t:eq(status.device_name, "Speakers")
+	t:eq(status.device_name, device_name)
 	t:eq(status.transport, "BASSWASAPI")
 	t:eq(status.latency, 10)
 	t:eq(status.queued_ms, 8)
@@ -59,7 +60,9 @@ function test.exclusive_device(t)
 	out:release()
 	t:eq(freed, 1)
 	api.BASS_WASAPI_Init = function() return 0 end
-	t:has_error(function() Output({}, OutputConfig.get(), api) end)
+	local ok, err = pcall(function() Output({}, OutputConfig.get(), api) end)
+	t:eq(ok, false)
+	t:assert(tostring(err):find(device_name, 1, true) ~= nil)
 	t:eq(freed, 1)
 	OutputConfig.set(previous)
 end
