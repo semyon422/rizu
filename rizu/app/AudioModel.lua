@@ -5,28 +5,21 @@ local bass_config = require("bass.config")
 local OutputConfig = require("rizu.engine.audio.OutputConfig")
 local SdlNative = require("rizu.engine.audio.sdl.Native")
 
+-- BASS locks the device name encoding at first enumeration or initialization.
+if jit.os == "Windows" then
+	bass.BASS_SetConfig(bass_config.BASS_CONFIG_UNICODE, 1)
+end
+
 ---@alias rizu.AudioDevicePreset "system"|"safe"|"balanced"|"low_latency"|"experimental"|"custom"
 
 ---@class rizu.AudioDeviceConfig
 ---@field period number
 ---@field buffer number
+---@field minimum_buffer boolean?
 
 ---@class rizu.BassDeviceInfo: ffi.cdata*
 ---@field latency number
 ---@field minbuf number
-
----@class rizu.AudioDeviceStatus
----@field latency number
----@field min_buffer number
----@field period number
----@field buffer number
----@field device_id integer
----@field device_name string
----@field device_driver string
----@field warning string?
----@field queued_ms number?
----@field underruns integer?
----@field transport string?
 
 ---@class rizu.AudioModel
 ---@operator call: rizu.AudioModel
@@ -37,7 +30,7 @@ AudioModel.device_presets = {
 	safe = {period = 10, buffer = 40},
 	balanced = {period = 5, buffer = 20},
 	low_latency = {period = 5, buffer = 10},
-	experimental = {period = 2, buffer = 5},
+	experimental = {period = 2, buffer = 5, minimum_buffer = true},
 }
 
 ---@param preset rizu.AudioDevicePreset
@@ -47,7 +40,7 @@ AudioModel.device_presets = {
 function AudioModel.getDeviceConfig(preset, custom_period, custom_buffer)
 	local config = AudioModel.device_presets[preset]
 	if config then
-		return {period = config.period, buffer = config.buffer}
+		return {period = config.period, buffer = config.buffer, minimum_buffer = config.minimum_buffer}
 	end
 	assert(preset == "system" or preset == "custom", "Unknown audio device preset: " .. tostring(preset))
 	return {period = custom_period, buffer = custom_buffer}
@@ -58,7 +51,13 @@ end
 ---@return integer? device_id
 ---@return string? warning
 function AudioModel.resolveDeviceId(backend, devices)
-	if backend == "bass_default" or backend == "sdl3_pipewire" then
+	if OutputConfig.isBassWasapi(backend) or backend == "sdl3_wasapi" then
+		if jit.os ~= "Windows" then
+			return nil, "WASAPI is only available on Windows. Using the default output device."
+		end
+		return nil
+	end
+	if backend == "bass_default" or OutputConfig.isSdl(backend) then
 		if backend == "sdl3_pipewire" and jit.os ~= "Linux" then
 			return nil, "SDL3 PipeWire is only available on Linux; using the default output device."
 		end
@@ -97,11 +96,12 @@ local function configurePipeWireLatency(device)
 	ffi.C.setenv("PIPEWIRE_LATENCY", quantum .. "/48000", 1)
 end
 
----@return rizu.AudioDeviceStatus
+---@return rizu.api.AudioStatus
 function AudioModel:getStatus()
-	if self.sdl_status then
-		local status = self.sdl_status
-		local runtime = OutputConfig.getRuntimeStatus()
+	local runtime = OutputConfig.getRuntimeStatus()
+	local status = runtime and runtime.device or self.sdl_status
+	if status then
+		local wasapi = OutputConfig.isBassWasapi(OutputConfig.get().backend)
 		local period = runtime and runtime.period_ms or status.sample_frames / status.sample_rate * 1000
 		local queue = runtime and runtime.target_queue_ms or math.max(self.device.buffer - period, period)
 		return {
@@ -114,8 +114,8 @@ function AudioModel:getStatus()
 			device_driver = status.driver,
 			warning = self.startup_warning,
 			queued_ms = runtime and runtime.queued_ms or 0,
-			underruns = runtime and runtime.underruns or 0,
-			transport = "SDL3",
+			underruns = runtime and runtime.underruns,
+			transport = wasapi and "BASSWASAPI" or "SDL3",
 		}
 	end
 	local info = bass.getInfo()
@@ -158,7 +158,7 @@ end
 ---@return boolean
 local function initStartedDevice(device_id)
 	bass.init(device_id)
-	if tonumber(bass.BASS_GetDevice()) < 0 then
+	if tonumber(bass.BASS_GetDevice()) <= 0 then
 		return false
 	end
 	if bass.BASS_Start() ~= 0 then
@@ -183,15 +183,29 @@ function AudioModel:load(device, device_id, backend)
 	self.sdl_status = nil
 	OutputConfig.set({backend = "bass_default", period = device.period, buffer = device.buffer})
 
-	if backend == "sdl3_pipewire" then
-		local status, sdl_error = SdlNative.initPipeWire(getSdlSampleFrames(device.period))
-		if status then
-			self.sdl_status = status
-			OutputConfig.set({backend = backend, period = device.period, buffer = device.buffer})
-		else
-			self.startup_warning = "SDL3 PipeWire failed to initialize (" .. tostring(sdl_error) .. "); using BASS default."
-			print("AudioModel: " .. self.startup_warning)
+	self.worker_only = false
+	if OutputConfig.isSdl(backend) then
+		local driver = ({sdl3_pipewire = "pipewire", sdl3_wasapi = "wasapi"})[backend]
+		local status, err = SdlNative.init(getSdlSampleFrames(device.period), driver)
+		self.sdl_status = status
+		if not status then
+			self.startup_warning = "SDL3 failed to initialize (" .. tostring(err) .. "). Using BASS default."
 		end
+	elseif OutputConfig.isBassWasapi(backend) and jit.os ~= "Windows" then
+		self.startup_warning = "WASAPI is only available on Windows. Using BASS default."
+	end
+
+	if self.sdl_status or (OutputConfig.isBassWasapi(backend) and jit.os == "Windows") then
+		-- A second BASS output can hold the endpoint open and prevent exclusive access.
+		if bass.BASS_GetDevice() ~= 0 then bass.init(0) end
+		if bass.BASS_GetDevice() == 0 then
+			self.worker_only = true
+			local buffer = backend == "wasapi_exclusive" and device.minimum_buffer and 0 or device.buffer
+			OutputConfig.set({backend = backend, period = device.period, buffer = buffer})
+			return
+		end
+		self.sdl_status = nil
+		self.startup_warning = "Could not initialize the audio decoder. Using BASS default."
 	end
 
 	bass.setDevicePeriod(device.period)
@@ -213,7 +227,7 @@ function AudioModel:load(device, device_id, backend)
 	end
 	self.startup_warning = "No audio output device is available; using the BASS no-sound device."
 	print("AudioModel: " .. self.startup_warning)
-	bass.init(0)
+	if bass.BASS_GetDevice() ~= 0 then bass.init(0) end
 	assert(tonumber(bass.BASS_GetDevice()) >= 0, "Could not initialize the BASS no-sound device")
 end
 

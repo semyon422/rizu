@@ -8,6 +8,8 @@ local VisualEnhancer = require("rizu.engine.time.VisualEnhancer")
 local TimeEngine = class()
 
 TimeEngine.const = false
+TimeEngine.playback_rate_valid = true
+TimeEngine.playback_discrepancies = 0
 
 function TimeEngine:new()
 	self.adjust = TimeAdjust()
@@ -18,13 +20,19 @@ end
 
 ---@param global_time number
 function TimeEngine:setGlobalTime(global_time)
+	local previous = self.timer:getGlobalTime()
 	self.timer:setGlobalTime(global_time)
 	self:adjustTime()
 	self:updateTime()
+
+	if self.timer.is_playing and self.playback_rate_valid and previous then
+		self:checkPlaybackRate(global_time - previous)
+	end
 end
 
 ---@param time number
 function TimeEngine:setTime(time)
+	self.expected_time = nil
 	self.timer:setTime(time, true)
 	self:updateTime()
 end
@@ -71,6 +79,22 @@ function TimeEngine:adjustTime()
 	end
 
 	self.timer:setTime(adjusted_time)
+end
+
+---@private
+---@param elapsed number
+function TimeEngine:checkPlaybackRate(elapsed)
+	if not self.expected_time then
+		self.expected_time = self.time
+		return
+	end
+
+	self.expected_time = self.expected_time + elapsed * self.timer.rate
+	if math.abs(self.time - self.expected_time) > 0.3 then
+		self.expected_time = nil
+		self.playback_discrepancies = self.playback_discrepancies + 1
+		self.playback_rate_valid = self.playback_discrepancies < 7
+	end
 end
 
 ---@private

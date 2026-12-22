@@ -3,7 +3,6 @@ local Observable = require("Observable")
 local ThreadRemote = require("threadremote.ThreadRemote")
 local BufferedDecoder = require("rizu.engine.audio.BufferedDecoder")
 local Source = require("rizu.engine.audio.bass.Source")
-local thread = require("thread")
 local Settings = require("rizu.config.Settings")
 
 ---@class rizu.preview.AudioPreviewPlayer
@@ -17,19 +16,21 @@ AudioPreviewPlayer.rate = 1
 AudioPreviewPlayer.is_playing = false
 AudioPreviewPlayer.load_generation = 0
 
----@param settings rizu.config.Config
-function AudioPreviewPlayer:new(settings)
+---@param settings rizu.config.Config?
+---@param decode_output boolean?
+function AudioPreviewPlayer:new(settings, decode_output)
+	self.decode_output = decode_output
 	self.settings = settings
 	self.onChanged = Observable()
 end
 
 ---@param preview_path string
 ---@param chart_dir string
-function AudioPreviewPlayer:load(preview_path, chart_dir)
+---@param use_tempo boolean?
+function AudioPreviewPlayer:load(preview_path, chart_dir, use_tempo)
 	self:stop()
 	self.pending_seek = nil
 
-	self.load_generation = self.load_generation + 1
 	local generation = self.load_generation
 
 	if not self.thread then
@@ -65,7 +66,7 @@ function AudioPreviewPlayer:load(preview_path, chart_dir)
 		}
 	end, chart_dir, preview_path)
 
-	thread.coro(function()
+	coroutine.wrap(function()
 		local ok, min_time, max_time = pcall(function()
 			return preview_and_decoder.preview:getRange()
 		end)
@@ -98,8 +99,10 @@ function AudioPreviewPlayer:load(preview_path, chart_dir)
 
 		self.buffered_decoder = buffered
 
-		local use_tempo = self.settings:getChoice(Settings.keys.audio.mode_primary) == "bass_fx_tempo"
-		self.audio_source = Source(buffered, use_tempo)
+		if self.settings then
+			use_tempo = self.settings:getChoice(Settings.keys.audio.mode_primary) == "bass_fx_tempo"
+		end
+		self.audio_source = Source(buffered, use_tempo, self.decode_output)
 		self.audio_source:setVolume(self.volume)
 		self.audio_source:setRate(self.rate)
 		if self.fft_size then
@@ -123,6 +126,16 @@ function AudioPreviewPlayer:load(preview_path, chart_dir)
 		}
 		self.onChanged:send(e)
 	end)()
+end
+
+---@param data string
+function AudioPreviewPlayer:loadRemote(data)
+	self:stop()
+	local decoder = require("rizu.engine.audio.bass.Decoder")(data, "float32")
+	self.remote_decoder = decoder
+	self.min_time, self.max_time = 0, decoder:getDuration()
+	self.audio_source = Source(decoder, false, self.decode_output)
+	self.audio_source:update()
 end
 
 function AudioPreviewPlayer:update()
@@ -163,6 +176,7 @@ function AudioPreviewPlayer:resume()
 end
 
 function AudioPreviewPlayer:stop()
+	self.load_generation = self.load_generation + 1
 	self.is_playing = false
 	self.min_time = nil
 	self.max_time = nil
@@ -170,6 +184,10 @@ function AudioPreviewPlayer:stop()
 	if self.audio_source then
 		self.audio_source:release()
 		self.audio_source = nil
+	end
+	if self.remote_decoder then
+		self.remote_decoder:release()
+		self.remote_decoder = nil
 	end
 	if self.buffered_decoder then
 		self.buffered_decoder:release()
@@ -185,6 +203,7 @@ function AudioPreviewPlayer:release()
 	self:stop()
 	if self.thread then
 		self.thread:stop()
+		if not self.settings then self.thread.thread:wait() end
 		self.thread = nil
 	end
 end

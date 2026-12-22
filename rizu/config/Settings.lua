@@ -399,9 +399,16 @@ function Settings.createConfig(filesystem)
 	config:setDefaultChoice(a.mode_primary, "bass_fx_tempo", {"bass_sample", "bass_fx_tempo"})
 	config:setDefaultChoice(a.mode_secondary, "bass_sample", {"bass_sample", "bass_fx_tempo"})
 	config:setDefaultBoolean(a.midi_constant_volume, false)
-	config:setDefaultChoice(a.backend, "bass_default", {
-		"bass_default", "pipewire_low_latency", "sdl3_pipewire",
-	})
+	local backends = {"bass_default", "sdl3_default"}
+	if jit.os == "Linux" then
+		table.insert(backends, "pipewire_low_latency")
+		table.insert(backends, "sdl3_pipewire")
+	elseif jit.os == "Windows" then
+		table.insert(backends, "sdl3_wasapi")
+		table.insert(backends, "wasapi_shared")
+		table.insert(backends, "wasapi_exclusive")
+	end
+	config:setDefaultChoice(a.backend, "bass_default", backends)
 	config:setDefaultChoice(a.device_preset, "system", {
 		"system", "safe", "balanced", "low_latency", "experimental", "custom",
 	})

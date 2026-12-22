@@ -250,7 +250,7 @@ function test.dynamic(t)
 	local decoder = FakeDecoder(4, 1, 1)
 	fill_wave(decoder.wave, 10)
 
-	mixer:addSound({time = 1}, decoder)
+	mixer:addSound({time = 1, name = "decoder"}, decoder)
 	t:assert(not mixer.empty)
 	t:eq(mixer:getSamplesDuration(), 4)
 	t:eq(mixer:getPosition(), 0)
@@ -353,7 +353,7 @@ function test.dynamic_playback(t)
 	t:eq(buf[0], 0)
 
 	-- Add sound that starts at 0 while we are at 1
-	mixer:addSound({time = 0}, dec1)
+	mixer:addSound({time = 0, name = "dec1"}, dec1)
 	t:eq(mixer:getPosition(), 1)
 	t:eq(mixer:getData(buf, 2), 2) -- pos 1 -> 2
 	t:eq(buf[0], 11) -- second sample of dec1
@@ -361,7 +361,7 @@ function test.dynamic_playback(t)
 	-- Add another sound that starts at 3
 	local dec2 = FakeDecoder(2, 1, 1)
 	fill_wave(dec2.wave, 100)
-	mixer:addSound({time = 3}, dec2)
+	mixer:addSound({time = 3, name = "dec2"}, dec2)
 
 	t:eq(mixer:getData(buf, 2), 2) -- pos 2 -> 3
 	t:eq(buf[0], 0) -- gap
@@ -472,8 +472,8 @@ function test.id_consistency(t)
 	local dec1 = FakeDecoder(1, 1, 1)
 	local dec2 = FakeDecoder(1, 1, 1)
 
-	mixer:addSound({time = 0}, dec1)
-	mixer:addSound({time = 0}, dec2)
+	mixer:addSound({time = 0, name = "dec1"}, dec1)
+	mixer:addSound({time = 0, name = "dec2"}, dec2)
 
 	local entry1 = mixer.decoder_to_entry[dec1]
 	local entry2 = mixer.decoder_to_entry[dec2]
@@ -487,7 +487,7 @@ function test.id_consistency(t)
 	-- Remove and re-add to check if ID logic still works
 	mixer:removeSound(dec1)
 	t:assert(mixer.tree_start.size == 1)
-	mixer:addSound({time = 0}, dec1)
+	mixer:addSound({time = 0, name = "dec1"}, dec1)
 	t:assert(mixer.tree_start.size == 2)
 
 	local entry1_new = mixer.decoder_to_entry[dec1]
@@ -549,6 +549,45 @@ function test.float_output(t)
 	t:eq(mixer:getBytesPosition(), 16)
 	t:eq(mixer:getData(buf, 8), 8)
 	t:aeq(buf[0], 12 / 32768, 0.000001)
+end
+
+---@param t testing.T
+function test.dense_backing_matches_streaming(t)
+	local provider = require("rizu.engine.audio.fake.Provider")()
+	function provider:createDecoder(data)
+		local decoder = FakeDecoder(8200)
+		local level = data == "a" and 1000 or -1000
+		decoder.wave:setSampleInt(0, 1, level)
+		decoder.wave:setSampleInt(8199, 2, level)
+		return decoder
+	end
+
+	local resources = {a = "a", b = "b"}
+	local sounds = {} ---@type rizu.ChartAudioSound[]
+	local decoders = {} ---@type rizu.audio.IDecoder[]
+	for i = 1, 128 do
+		local name = i % 3 == 0 and "a" or "b"
+		sounds[i] = {name = name, time = (i % 5 - 2) / 44100}
+		decoders[i] = provider:createDecoder(name)
+	end
+	local live = SoftwareMixer(sounds, decoders, "float32")
+	local backing = SoftwareMixer({}, {}, "float32")
+	t:assert(backing:premix(sounds, resources, provider))
+	t:eq(backing.start_frame, live.start_frame)
+	t:eq(backing.end_frame, live.end_frame)
+	for _, frame in ipairs({-4, 8188, 0}) do
+		live:setFramePosition(frame)
+		backing:setFramePosition(frame)
+		t:assert(backing:getFramesString(20) == live:getFramesString(20))
+	end
+	live:release()
+	backing:release()
+
+	sounds[1].time = 600
+	local sparse = SoftwareMixer({}, {}, "float32")
+	t:assert(not sparse:premix(sounds, resources, provider))
+	t:assert(sparse.empty)
+	sparse:release()
 end
 
 return test

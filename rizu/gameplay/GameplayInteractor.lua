@@ -423,6 +423,15 @@ function GameplayInteractor:saveScore(replay_base)
 		})
 		return
 	end
+	local clock = self.rhythm_engine.time_engine
+	if clock and not clock.playback_rate_valid then
+		self.game.notifications:post({
+			kind = "error",
+			type = "audio_timing",
+			title = "Score saved locally only",
+			text = "Repeated audio timing errors prevented online submission. Check your audio settings and drivers.",
+		})
+	end
 	self.game.chartSelector:updateLamps()
 end
 

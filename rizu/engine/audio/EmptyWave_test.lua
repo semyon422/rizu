@@ -17,10 +17,14 @@ function test.empty_sample_decodes_as_silence_without_bass_stream(t)
 	t:eq(decoder:getFrames(ffi.new("float[2]"), 1), 0)
 	decoder:setFramePosition(10)
 	t:eq(decoder:getFramePosition(), 0)
-	local silent = Decoder(empty, "float32")
-	MixerSource.addSound({}, silent, 1)
-	t:eq(silent.released, true)
-	decoder:release(); decoder:release()
+	assert(require("bass").initNoSound())
+	local mixer = MixerSource(false, "float32", true)
+	mixer:playSample(empty, 1)
+	t:eq(#mixer.active_sounds, 0)
+	t:eq(mixer.cache_bytes, 0)
+	mixer:release()
+	decoder:release()
+	decoder:release()
 end
 
 ---@param t testing.T

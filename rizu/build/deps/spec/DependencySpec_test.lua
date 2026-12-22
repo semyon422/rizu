@@ -22,6 +22,12 @@ function test.loads_normalized_valid_specs_for_all_targets(t)
 	for _, target in ipairs({"linux", "windows", "macos"}) do
 		local spec = DependencySpec.load(target)
 		t:eq(spec.target, target)
+		local wasapi = findStep(spec, "dep_basswasapi")
+		if target == "windows" then
+			t:tdeq(assert(wasapi).outputs, {"${bin_dir}/basswasapi.dll"})
+		else
+			t:eq(wasapi, nil)
+		end
 		t:assert(#spec.steps > 0)
 
 		for _, step in ipairs(spec.steps) do

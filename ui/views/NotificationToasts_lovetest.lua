@@ -82,6 +82,20 @@ function test.tasks_show_while_running_and_hide_when_not_allowed(t)
 end
 
 ---@param t testing.T
+function test.audio_warning_waits_for_gameplay_exit(t)
+	local allowed = {value = false}
+	local store, toasts, screen = create(allowed)
+	store:post({kind = "error", type = "audio_timing", title = "Score saved locally only"})
+	run(screen, 0.1)
+	t:eq(countToasts(toasts), 0)
+	allowed.value = true
+	run(screen, 0.1)
+	t:eq(countToasts(toasts), 1)
+	run(screen, 6)
+	t:eq(countToasts(toasts), 0)
+end
+
+---@param t testing.T
 function test.hidden_tasks_keep_notifications(t)
 	local tasks = {value = true}
 	local store, toasts, screen = create({value = true}, tasks)

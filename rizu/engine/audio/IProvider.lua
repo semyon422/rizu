@@ -21,7 +21,7 @@ end
 
 ---@param use_tempo boolean?
 ---@param sample_format rizu.audio.SampleFormat?
----@return rizu.audio.ISource
+---@return rizu.engine.audio.IMixerSource
 function IProvider:createMixerSource(use_tempo, sample_format)
 	error("not implemented")
 end

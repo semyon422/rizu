@@ -80,12 +80,13 @@ function Audio:new(settings, localization, app, form, popup_container)
 			local advanced = settings:getBoolean(Settings.keys.misc.advanced_options)
 			---@type gui.View[]
 			local controls = {}
-			if advanced and jit.os == "Linux" and app then
-				controls[#controls + 1] = ControlFactory.segmentedChoice(settings, keys.backend, {
+			if advanced and app then
+				controls[#controls + 1] = ControlFactory.choice(settings, keys.backend, {
+					form = form,
+					popup_container = popup_container,
 					name = localization:get("settings.audio_backend"),
-					keywords = {"audio", "backend", "pipewire", "device"},
+					keywords = {"audio", "backend", "pipewire", "device", "sdl3", "wasapi", "shared", "exclusive"},
 					tip = localization:get("settings.audio_backend_tip"),
-					options = {"bass_default", "pipewire_low_latency", "sdl3_pipewire"},
 					format = function(backend)
 						return localization:get("settings.audio_backend_" .. backend)
 					end,
@@ -134,18 +135,21 @@ function Audio:new(settings, localization, app, form, popup_container)
 						driver = status.device_driver ~= "" and status.device_driver or "—",
 					}),
 				})
+				local latency_key = "settings.audio_latency_status"
+				if status.transport == "BASSWASAPI" and status.period == 0 then
+					latency_key = "settings.audio_wasapi_shared_status"
+				elseif status.transport == "SDL3" or status.transport == "BASSWASAPI" then
+					latency_key = "settings.audio_latency_estimate_status"
+				end
 				controls[#controls + 1] = Label({
 					font_name = "medium",
 					font_size = 16,
-					text = localization:get(
-						status.transport == "SDL3" and "settings.audio_latency_estimate_status" or "settings.audio_latency_status",
-						{
-							latency = status.latency,
-							minimum = status.min_buffer,
-							period = status.period,
-							buffer = status.buffer,
-						}
-					),
+					text = localization:get(latency_key, {
+						latency = status.latency,
+						minimum = status.min_buffer,
+						period = status.period,
+						buffer = status.buffer,
+					}),
 				})
 				if status.transport == "SDL3" then
 					controls[#controls + 1] = Label({

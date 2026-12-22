@@ -154,7 +154,13 @@ function Source:getFFT()
 	if not self.fft_buffer then
 		return nil
 	end
-	bass.BASS_ChannelGetData(self.channel, self.fft_buffer, self.fft_flag)
+	if self.decode_output then
+		-- Reading directly from a decode channel consumes the next audio frames.
+		local mix = require("bass.mix")
+		mix.BASS_Mixer_ChannelGetData(self.channel, self.fft_buffer, self.fft_flag)
+	else
+		bass.BASS_ChannelGetData(self.channel, self.fft_buffer, self.fft_flag)
+	end
 	return self.fft_buffer
 end
 

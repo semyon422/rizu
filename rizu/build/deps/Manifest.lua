@@ -43,6 +43,9 @@ local Manifest = {
 		windows = {url = "https://www.un4seen.com/files/bass24.zip", archive = "bass-win.zip"},
 		macos = {url = "https://www.un4seen.com/files/bass24-osx.zip", archive = "bass-macos.zip"},
 	},
+	basswasapi = {
+		windows = {url = "https://www.un4seen.com/files/basswasapi24.zip", archive = "basswasapi-win.zip"},
+	},
 	bassmix = {
 		linux = {url = "https://www.un4seen.com/files/bassmix24-linux.zip", archive = "bassmix-linux.zip"},
 		windows = {url = "https://www.un4seen.com/files/bassmix24.zip", archive = "bassmix-win.zip"},

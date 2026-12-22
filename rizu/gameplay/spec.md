@@ -89,6 +89,7 @@ The command palette’s **Open Chart** command opens an individual `.osu` or `.k
 
 ### ADR: Engine Result Validity Stays In Engine Contracts
 - `RhythmEngine:hasResult()` is the gate for whether a play can produce a score.
+- While playing, compare elapsed gameplay time with real time scaled by the current rate. A difference greater than 300 ms in either direction counts once and restarts the comparison. Seeking restarts the comparison without clearing the count. The seventh discrepancy blocks online submission for the attempt. Eligible manual scores and replays still save locally, and a successful local save shows a warning.
 - Session code may coordinate around this, but should not replace or bypass the engine's result validity rules.
 
 ### ADR: Gameplay Resource Loading Is Threaded
