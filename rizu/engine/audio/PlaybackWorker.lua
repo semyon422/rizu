@@ -221,7 +221,7 @@ local function run()
 	engine.provider = Provider(true)
 	engine.provider.createOutput = IProvider.createOutput
 	ui = MixerSource(false, "float32", true)
-	if config.backend == "wasapi_exclusive" then
+	if OutputConfig.isBassWasapi(config.backend) then
 		output = require("rizu.engine.audio.wasapi.Output")({ui}, config)
 	elseif sdl then
 		output = Output({ui}, config)

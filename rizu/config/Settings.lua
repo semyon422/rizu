@@ -405,6 +405,7 @@ function Settings.createConfig(filesystem)
 		table.insert(backends, "sdl3_pipewire")
 	elseif jit.os == "Windows" then
 		table.insert(backends, "sdl3_wasapi")
+		table.insert(backends, "wasapi_shared")
 		table.insert(backends, "wasapi_exclusive")
 	end
 	config:setDefaultChoice(a.backend, "bass_default", backends)

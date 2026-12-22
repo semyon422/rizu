@@ -15,6 +15,7 @@ end
 ---@class rizu.AudioDeviceConfig
 ---@field period number
 ---@field buffer number
+---@field minimum_buffer boolean?
 
 ---@class rizu.BassDeviceInfo: ffi.cdata*
 ---@field latency number
@@ -29,7 +30,7 @@ AudioModel.device_presets = {
 	safe = {period = 10, buffer = 40},
 	balanced = {period = 5, buffer = 20},
 	low_latency = {period = 5, buffer = 10},
-	experimental = {period = 2, buffer = 5},
+	experimental = {period = 2, buffer = 5, minimum_buffer = true},
 }
 
 ---@param preset rizu.AudioDevicePreset
@@ -39,7 +40,7 @@ AudioModel.device_presets = {
 function AudioModel.getDeviceConfig(preset, custom_period, custom_buffer)
 	local config = AudioModel.device_presets[preset]
 	if config then
-		return {period = config.period, buffer = config.buffer}
+		return {period = config.period, buffer = config.buffer, minimum_buffer = config.minimum_buffer}
 	end
 	assert(preset == "system" or preset == "custom", "Unknown audio device preset: " .. tostring(preset))
 	return {period = custom_period, buffer = custom_buffer}
@@ -50,7 +51,7 @@ end
 ---@return integer? device_id
 ---@return string? warning
 function AudioModel.resolveDeviceId(backend, devices)
-	if backend == "wasapi_exclusive" or backend == "sdl3_wasapi" then
+	if OutputConfig.isBassWasapi(backend) or backend == "sdl3_wasapi" then
 		if jit.os ~= "Windows" then
 			return nil, "WASAPI is only available on Windows. Using the default output device."
 		end
@@ -100,7 +101,7 @@ function AudioModel:getStatus()
 	local runtime = OutputConfig.getRuntimeStatus()
 	local status = runtime and runtime.device or self.sdl_status
 	if status then
-		local exclusive = OutputConfig.get().backend == "wasapi_exclusive"
+		local wasapi = OutputConfig.isBassWasapi(OutputConfig.get().backend)
 		local period = runtime and runtime.period_ms or status.sample_frames / status.sample_rate * 1000
 		local queue = runtime and runtime.target_queue_ms or math.max(self.device.buffer - period, period)
 		return {
@@ -114,7 +115,7 @@ function AudioModel:getStatus()
 			warning = self.startup_warning,
 			queued_ms = runtime and runtime.queued_ms or 0,
 			underruns = runtime and runtime.underruns,
-			transport = exclusive and "BASSWASAPI" or "SDL3",
+			transport = wasapi and "BASSWASAPI" or "SDL3",
 		}
 	end
 	local info = bass.getInfo()
@@ -190,16 +191,17 @@ function AudioModel:load(device, device_id, backend)
 		if not status then
 			self.startup_warning = "SDL3 failed to initialize (" .. tostring(err) .. "). Using BASS default."
 		end
-	elseif backend == "wasapi_exclusive" and jit.os ~= "Windows" then
+	elseif OutputConfig.isBassWasapi(backend) and jit.os ~= "Windows" then
 		self.startup_warning = "WASAPI is only available on Windows. Using BASS default."
 	end
 
-	if self.sdl_status or (backend == "wasapi_exclusive" and jit.os == "Windows") then
+	if self.sdl_status or (OutputConfig.isBassWasapi(backend) and jit.os == "Windows") then
 		-- A second BASS output can hold the endpoint open and prevent exclusive access.
 		if bass.BASS_GetDevice() ~= 0 then bass.init(0) end
 		if bass.BASS_GetDevice() == 0 then
 			self.worker_only = true
-			OutputConfig.set({backend = backend, period = device.period, buffer = device.buffer})
+			local buffer = backend == "wasapi_exclusive" and device.minimum_buffer and 0 or device.buffer
+			OutputConfig.set({backend = backend, period = device.period, buffer = buffer})
 			return
 		end
 		self.sdl_status = nil

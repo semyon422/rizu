@@ -14,9 +14,10 @@ local Master = IOutput + {}
 ---@param sources rizu.audio.ISource[]
 ---@param decode boolean?
 ---@param sample_rate integer?
-function Master:new(sources, decode, sample_rate)
+---@param channels integer?
+function Master:new(sources, decode, sample_rate, channels)
 	self.sample_rate = sample_rate or 44100
-	self.channels = 2
+	self.channels = channels or 2
 	local flags = bass_flags.BASS_SAMPLE_FLOAT + bass_flags.BASS_MIXER_NONSTOP
 	if decode then flags = flags + bass_flags.BASS_STREAM_DECODE end
 	self.mixer_channel = bass_mix.BASS_Mixer_StreamCreate(self.sample_rate, self.channels, flags)

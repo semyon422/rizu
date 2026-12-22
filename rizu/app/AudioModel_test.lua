@@ -9,7 +9,7 @@ function test.resolves_latency_presets(t)
 	t:tdeq(AudioModel.getDeviceConfig("safe", 0, 0), {period = 10, buffer = 40})
 	t:tdeq(AudioModel.getDeviceConfig("balanced", 0, 0), {period = 5, buffer = 20})
 	t:tdeq(AudioModel.getDeviceConfig("low_latency", 0, 0), {period = 5, buffer = 10})
-	t:tdeq(AudioModel.getDeviceConfig("experimental", 0, 0), {period = 2, buffer = 5})
+	t:tdeq(AudioModel.getDeviceConfig("experimental", 0, 0), {period = 2, buffer = 5, minimum_buffer = true})
 	t:tdeq(AudioModel.getDeviceConfig("custom", 3, 7), {period = 3, buffer = 7})
 
 	local devices = {
@@ -22,7 +22,7 @@ function test.resolves_latency_presets(t)
 	t:eq(AudioModel.resolveDeviceId("bass_default", devices), nil)
 	t:eq(AudioModel.resolveDeviceId("sdl3_pipewire", devices), nil)
 	t:eq(AudioModel.resolveDeviceId("sdl3_default", devices), nil)
-	for _, backend in ipairs({"sdl3_wasapi", "wasapi_exclusive"}) do
+	for _, backend in ipairs({"sdl3_wasapi", "wasapi_shared", "wasapi_exclusive"}) do
 		local id, warning = AudioModel.resolveDeviceId(backend, devices)
 		t:eq(id, nil)
 		t:eq(warning ~= nil, jit.os ~= "Windows")

@@ -1,4 +1,4 @@
----@alias rizu.AudioBackend "bass_default"|"pipewire_low_latency"|"sdl3_pipewire"|"sdl3_default"|"sdl3_wasapi"|"wasapi_exclusive"
+---@alias rizu.AudioBackend "bass_default"|"pipewire_low_latency"|"sdl3_pipewire"|"sdl3_default"|"sdl3_wasapi"|"wasapi_shared"|"wasapi_exclusive"
 
 ---@class rizu.audio.OutputConfigData
 ---@field backend rizu.AudioBackend
@@ -26,6 +26,12 @@ local OutputConfig = {}
 ---@return boolean
 function OutputConfig.isSdl(backend)
 	return backend == "sdl3_default" or backend == "sdl3_pipewire" or backend == "sdl3_wasapi"
+end
+
+---@param backend rizu.AudioBackend
+---@return boolean
+function OutputConfig.isBassWasapi(backend)
+	return backend == "wasapi_shared" or backend == "wasapi_exclusive"
 end
 
 ---@type rizu.audio.OutputConfigData
