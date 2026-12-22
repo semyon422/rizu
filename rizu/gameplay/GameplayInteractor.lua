@@ -437,6 +437,18 @@ function GameplayInteractor:saveScore(replay_base)
 	self.game.chartSelector:updateLamps()
 end
 
+function GameplayInteractor:play()
+	Gameplay.play(self)
+	local meta = self.rhythm_engine.chartmeta
+	local artist = meta.artist or meta.artist_unicode or "Unknown artist"
+	local title = meta.title or meta.title_unicode or "Untitled"
+	local state = self.replaying and "Watching replay" or self.autoplay and "Autoplay" or "Playing"
+	self.game.discordModel:setPresence({
+		details = artist .. " - " .. title,
+		state = meta.name and meta.name ~= "" and state .. " [" .. meta.name .. "]" or state,
+	})
+end
+
 function GameplayInteractor:retry()
 	local game = self.game
 

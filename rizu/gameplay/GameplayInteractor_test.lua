@@ -217,9 +217,11 @@ function test.retry_request_starts_one_fresh_attempt(t)
 				load = function() t:eq(attempts, 1); t:eq(plays, 0) end,
 			},
 			gameplay_session = session,
+			rhythm_engine = {chartmeta = {}},
 			clock = {getTime = function() return 10 end},
 			game = {
 				pauseModel = pause_model,
+				discordModel = {setPresence = function(_, presence) t:eq(presence.state, "Autoplay") end},
 				multiplayerModel = {client = {isInRoom = function() return false end}},
 			},
 			loadAttempt = function(self, autoplay)
@@ -589,10 +591,16 @@ end
 ---@param t testing.T
 function test.mania_attempt_binds_the_new_engine_and_input(t)
 	local chart = TestChartFactory():create("4key", {{time = 1, column = 1}})
+	chart.chartmeta.artist = "Artist"
+	chart.chartmeta.title = "Song"
+	chart.chartmeta.name = "Expert"
+	---@type rizu.DiscordPresence
+	local presence = {}
 	---@type rizu.RhythmEngine?, rizu.RhythmEngine?
 	local bound, calibrated
 	local game = {
 		computeContext = chart,
+		discordModel = {setPresence = function(_, value) presence = value end},
 		global_timer = require("rizu.game.GlobalTimer")(),
 		settings = Settings.createConfig(FakeFilesystem()),
 		configModel = {configs = {gamemodes = {}, input = {["4key"] = {{{"a", "keyboard", 1}}}}}},
@@ -610,6 +618,7 @@ function test.mania_attempt_binds_the_new_engine_and_input(t)
 	play:setReplayBase(ReplayBase())
 	play:loadAttempt(false)
 	play:play()
+	t:tdeq(presence, {details = "Artist - Song", state = "Playing [Expert]"})
 	t:eq(bound, play.rhythm_engine)
 	t:eq(calibrated, play.rhythm_engine)
 	play:receive({name = "inputchanged", "keyboard", 1, "a", true})

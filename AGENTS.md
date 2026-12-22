@@ -94,6 +94,7 @@ local class = require("aqua.class") -- incorrect
 ## Lua Language Server Diagnostics
 
 After you change something you need to verify that Lua LSP doesn't complain about your changes. Use luals skill.
+Run it without the sandbox.
 
 ## Errors
 
