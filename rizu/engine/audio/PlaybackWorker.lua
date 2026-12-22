@@ -152,6 +152,11 @@ local function handle(command)
 		elseif command.op == "preview_volume" then
 			preview:setVolume(command.volume or 1)
 		elseif command.op == "preview_rate" then
+			-- Reattach in updatePreview so BASSmix starts with a fresh buffer at the new frequency.
+			if attached and preview.rate ~= command.rate then
+				output:attach(preview.audio_source, false)
+				attached = false
+			end
 			preview:setRate(command.rate)
 		elseif command.op == "preview_fft" then
 			preview:setFFTSize(command.size)
