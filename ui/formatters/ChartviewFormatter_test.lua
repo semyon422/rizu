@@ -86,10 +86,14 @@ end
 function test.difficulty_value_comes_from_the_chosen_column(t)
 	local column = "enps_diff"
 	local settings = {getChoice = function() return column end}
-	local formatter = ChartviewFormatter({enps_diff = 3, osu_diff = 5, difficulty = 99}, settings)
+	local formatter = ChartviewFormatter({enps_diff = 3, osu_diff = 5, rizu_diff = 20, difficulty = 99}, settings)
 	t:eq(formatter:getDifficulty().value, "3.0")
 	column = "osu_diff"
 	t:eq(formatter:getDifficulty().value, "5.0")
+	formatter:setTimeRate(1.5)
+	t:eq(formatter:getDifficulty().value, "7.5")
+	column = "rizu_diff"
+	t:eq(formatter:getDifficulty().value, "20.0")
 end
 
 ---@param t testing.T

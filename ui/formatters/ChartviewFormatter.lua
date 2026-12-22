@@ -63,9 +63,9 @@ function ChartviewFormatter:getDifficulty()
 	if not num then
 		return {value = "—", postfix = calc:upper(), color = {1, 1, 1, 1}}
 	end
-	num = num or 0
-
-	num = num * self.time_rate
+	if diff_column ~= "rizu_diff" then
+		num = num * self.time_rate
+	end
 
 	local postfix = calc == "osu" and "★" or calc:upper()
 

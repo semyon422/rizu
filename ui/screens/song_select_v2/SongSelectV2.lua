@@ -224,7 +224,8 @@ function SongSelectV2:enter()
 			local chart = api.charts:getSelectedChart()
 			if chart then
 				self.chartview_formatter:setTimeRate(api.play:getRate())
-				self.chart_browser.chart_info:bind(self.chartview_formatter, api.charts:getSelectedPatterns())
+				local info = self.chart_browser.chart_info
+				info:bind(self.chartview_formatter, info.chart_patterns)
 			end
 			updateFooter()
 		end),
