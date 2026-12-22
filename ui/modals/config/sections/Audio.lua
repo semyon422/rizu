@@ -90,6 +90,9 @@ function Audio:new(settings, localization, app, form, popup_container)
 					format = function(backend)
 						return localization:get("settings.audio_backend_" .. backend)
 					end,
+					on_change = function()
+						section:invalidate()
+					end,
 				})
 			end
 			if advanced then
@@ -170,14 +173,33 @@ function Audio:new(settings, localization, app, form, popup_container)
 				end
 			end
 			if advanced and settings:getChoice(keys.device_preset) == "custom" then
-				controls[#controls + 1] = ControlFactory.number(settings, keys.device_period, {
-					name = localization:get("settings.audio_period"),
-					keywords = {"audio", "latency", "period", "custom"},
-					tip = localization:get("settings.audio_period_tip"),
-					value_format = function(value)
-						return formatMilliseconds(value, localization)
-					end,
-				})
+				local backend = settings:getChoice(keys.backend)
+				local samples = jit.os == "Linux" and (backend == "bass_default" or backend == "pipewire_low_latency")
+				if samples then
+					controls[#controls + 1] = ControlFactory.choice(settings, keys.device_period_samples, {
+						form = form,
+						popup_container = popup_container,
+						name = localization:get("settings.audio_period_samples"),
+						keywords = {"audio", "latency", "period", "samples"},
+						tip = localization:get("settings.audio_period_tip"),
+						format = function(value)
+							return value == "ms" and "ms" or localization:get("settings.audio_samples", {value = value})
+						end,
+						on_change = function()
+							section:invalidate()
+						end,
+					})
+				end
+				if not samples or settings:getChoice(keys.device_period_samples) == "ms" then
+					controls[#controls + 1] = ControlFactory.number(settings, keys.device_period, {
+						name = localization:get("settings.audio_period"),
+						keywords = {"audio", "latency", "period", "custom"},
+						tip = localization:get("settings.audio_period_tip"),
+						value_format = function(value)
+							return formatMilliseconds(value, localization)
+						end,
+					})
+				end
 				controls[#controls + 1] = ControlFactory.number(settings, keys.device_buffer, {
 					name = localization:get("settings.audio_buffer"),
 					keywords = {"audio", "latency", "buffer", "custom"},

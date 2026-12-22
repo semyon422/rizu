@@ -192,6 +192,8 @@ return {
 	["settings.audio_latency_low_latency"] = "低 10 ms",
 	["settings.audio_latency_experimental"] = "实验 5 ms",
 	["settings.audio_latency_custom"] = "自定义",
+	["settings.audio_period_samples"] = "更新周期模式",
+	["settings.audio_samples"] = "{value} 个采样点",
 	["settings.audio_period"] = "音频更新周期",
 	["settings.audio_buffer"] = "音频设备缓冲区",
 	["settings.music_playback_mode"] = "音乐播放模式",

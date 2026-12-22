@@ -176,6 +176,8 @@ return {
 	["settings.audio_latency_low_latency"] = "Низкая 10 мс",
 	["settings.audio_latency_experimental"] = "Эксперимент 5 мс",
 	["settings.audio_latency_custom"] = "Вручную",
+	["settings.audio_period_samples"] = "Режим периода обновления",
+	["settings.audio_samples"] = "{value} сэмплов",
 	["settings.audio_period"] = "Период обновления аудио",
 	["settings.audio_buffer"] = "Буфер аудиоустройства",
 	["settings.music_playback_mode"] = "Режим воспроизведения музыки",

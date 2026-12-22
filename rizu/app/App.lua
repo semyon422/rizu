@@ -37,7 +37,9 @@ function App:load(notifications)
 	local device = AudioModel.getDeviceConfig(
 		settings:getChoice(keys.device_preset),
 		settings:getNumber(keys.device_period),
-		settings:getNumber(keys.device_buffer)
+		settings:getNumber(keys.device_buffer),
+		settings:getChoice(keys.device_period_samples),
+		backend
 	)
 	self.audioModel:load(device, device_id, backend)
 	---@type integer

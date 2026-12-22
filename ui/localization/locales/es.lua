@@ -154,6 +154,8 @@ return {
 	["settings.audio_latency_low_latency"] = "Baja 10 ms",
 	["settings.audio_latency_experimental"] = "Experimental 5 ms",
 	["settings.audio_latency_custom"] = "Manual",
+	["settings.audio_period_samples"] = "Modo del periodo de actualización",
+	["settings.audio_samples"] = "{value} muestras",
 	["settings.audio_period"] = "Periodo de actualización de audio",
 	["settings.audio_buffer"] = "Búfer del dispositivo de audio",
 	["settings.music_playback_mode"] = "Modo de reproducción de música",

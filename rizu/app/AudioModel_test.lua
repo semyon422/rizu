@@ -12,6 +12,13 @@ function test.resolves_latency_presets(t)
 	t:tdeq(AudioModel.getDeviceConfig("experimental", 0, 0), {period = 2, buffer = 5, minimum_buffer = true})
 	t:tdeq(AudioModel.getDeviceConfig("custom", 3, 7), {period = 3, buffer = 7})
 
+	local custom = AudioModel.getDeviceConfig("custom", 1, 1, "16", "pipewire_low_latency")
+	t:eq(custom.period, jit.os == "Linux" and -16 or 1)
+	t:eq(custom.buffer, 1)
+	t:eq(AudioModel.getDeviceConfig("custom", 1, 1, "ms", "bass_default").period, 1)
+	t:eq(AudioModel.getDeviceConfig("custom", 1, 1, "16", "sdl3_pipewire").period, 1)
+	t:eq(AudioModel.getDeviceConfig("system", 1, 1, "16", "bass_default").period, 1)
+
 	local devices = {
 		{id = 0, enabled = true, name = "No sound"},
 		{id = 1, enabled = true, name = "Default", driver = "default"},

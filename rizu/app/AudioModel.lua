@@ -13,13 +13,14 @@ end
 ---@alias rizu.AudioDevicePreset "system"|"safe"|"balanced"|"low_latency"|"experimental"|"custom"
 
 ---@class rizu.AudioDeviceConfig
----@field period number
+---@field period number Milliseconds or negative sample count for BASS
 ---@field buffer number
 ---@field minimum_buffer boolean?
 
 ---@class rizu.BassDeviceInfo: ffi.cdata*
 ---@field latency number
 ---@field minbuf number
+---@field freq number
 
 ---@class rizu.AudioModel
 ---@operator call: rizu.AudioModel
@@ -36,13 +37,21 @@ AudioModel.device_presets = {
 ---@param preset rizu.AudioDevicePreset
 ---@param custom_period number
 ---@param custom_buffer number
+---@param period_samples string?
+---@param backend rizu.AudioBackend?
 ---@return rizu.AudioDeviceConfig
-function AudioModel.getDeviceConfig(preset, custom_period, custom_buffer)
+function AudioModel.getDeviceConfig(preset, custom_period, custom_buffer, period_samples, backend)
 	local config = AudioModel.device_presets[preset]
 	if config then
 		return {period = config.period, buffer = config.buffer, minimum_buffer = config.minimum_buffer}
 	end
 	assert(preset == "system" or preset == "custom", "Unknown audio device preset: " .. tostring(preset))
+	if preset == "custom" and jit.os == "Linux" and (backend == "bass_default" or backend == "pipewire_low_latency") then
+		local samples = tonumber(period_samples)
+		if samples then
+			custom_period = -samples
+		end
+	end
 	return {period = custom_period, buffer = custom_buffer}
 end
 
@@ -90,10 +99,10 @@ local function configurePipeWireLatency(device)
 		return
 	end
 	pcall(ffi.cdef, "int setenv(const char *name, const char *value, int overwrite);")
-	local target_frames = device.buffer / 1000 * 48000
+	local target_frames = device.period < 0 and -device.period or device.buffer / 1000 * 48000
 	local quantum = 2 ^ math.floor(math.log(target_frames) / math.log(2) + 0.5)
-	quantum = math.max(32, math.min(2048, quantum))
-	ffi.C.setenv("PIPEWIRE_LATENCY", quantum .. "/48000", 1)
+	quantum = math.max(8, math.min(2048, quantum))
+	ffi.C.setenv("PIPEWIRE_LATENCY", quantum .. (device.period < 0 and "/44100" or "/48000"), 1)
 end
 
 ---@return rizu.api.AudioStatus
@@ -130,10 +139,15 @@ function AudioModel:getStatus()
 			break
 		end
 	end
+	local period = assert(tonumber(bass.BASS_GetConfig(bass_config.BASS_CONFIG_DEV_PERIOD)))
+	if period < 0 then
+		local rate = tonumber(info.freq)
+		period = math.floor(-period * 100000 / (rate > 0 and rate or 44100) + 0.5) / 100
+	end
 	return {
 		latency = tonumber(info.latency),
 		min_buffer = tonumber(info.minbuf),
-		period = assert(tonumber(bass.BASS_GetConfig(bass_config.BASS_CONFIG_DEV_PERIOD))),
+		period = period,
 		buffer = assert(tonumber(bass.BASS_GetConfig(bass_config.BASS_CONFIG_DEV_BUFFER))),
 		device_id = device_id,
 		device_name = device_name,

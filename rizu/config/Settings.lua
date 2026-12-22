@@ -191,6 +191,7 @@ local keys = {
 		midi_constant_volume = "audio.midi.constant_volume",
 		backend = "audio.backend",
 		device_preset = "audio.device.preset",
+		device_period_samples = "audio.device.period_samples",
 		device_period = "audio.device.period",
 		device_buffer = "audio.device.buffer",
 	},
@@ -412,6 +413,7 @@ function Settings.createConfig(filesystem)
 	config:setDefaultChoice(a.device_preset, "system", {
 		"system", "safe", "balanced", "low_latency", "experimental", "custom",
 	})
+	config:setDefaultChoice(a.device_period_samples, "ms", {"ms", "32", "16", "8"})
 	config:setDefaultNumber(a.device_period, 0, 0, 50, 1)
 	config:setDefaultNumber(a.device_buffer, 0, 0, 500, 1)
 
