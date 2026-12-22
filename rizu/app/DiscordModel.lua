@@ -51,6 +51,7 @@ function DiscordModel:load()
 	end
 	self:updateEnabled()
 
+	self.session_start = os.time()
 	self.presence = {}
 	self.nextUpdate = 0
 end
@@ -69,18 +70,33 @@ end
 
 ---@param presence rizu.DiscordPresence
 function DiscordModel:setPresence(presence)
-	if not self.enabled then
-		return
-	end
-	self.presence = self:validatePresence(presence)
+	self.presence = presence
 end
 
----@param presence rizu.DiscordPresence
+---@param client rizu.OnlineClient
 ---@return rizu.DiscordPresence
-function DiscordModel:validatePresence(presence)
+function DiscordModel:getMenuPresence(client)
+	local user = client:getUser()
+	if not (client:isConnected() and user and user.id and user.name and user.name ~= "") then
+		return {details = "In menus"}
+	end
+
+	local presence = {details = user.name}
+	local global = client:getLeaderboard(1) -- Mania Global
+	local entry = client:getLeaderboardUser(1)
+	if global and global.rating_calc == "rizu" and entry and entry.user_id == user.id then
+		presence.state = ("Rizu rating: %.2f"):format(entry.total_rating)
+	end
+	return presence
+end
+
+---@param client rizu.OnlineClient
+---@return rizu.DiscordPresence
+function DiscordModel:getPresence(client)
+	local presence = next(self.presence) and self.presence or self:getMenuPresence(client)
 	presence.state = presence.state and presence.state:sub(1, 127)
 	presence.details = presence.details and presence.details:sub(1, 127)
-	presence.startTimestamp = presence.startTimestamp --integer (52 bit, signed)
+	presence.startTimestamp = self.session_start
 	presence.endTimestamp = presence.endTimestamp --integer (52 bit, signed)
 	presence.largeImageKey = presence.largeImageKey and presence.largeImageKey:sub(1, 21)
 	presence.largeImageText = presence.largeImageText and presence.largeImageText:sub(1, 127)
@@ -97,7 +113,8 @@ function DiscordModel:validatePresence(presence)
 	return presence
 end
 
-function DiscordModel:update()
+---@param client rizu.OnlineClient
+function DiscordModel:update(client)
 	self:updateEnabled()
 
 	if not self.enabled then
@@ -105,7 +122,7 @@ function DiscordModel:update()
 	end
 
 	if self.nextUpdate < love.timer.getTime() then
-		pcall(discordrpc.updatePresence, self.presence)
+		pcall(discordrpc.updatePresence, self:getPresence(client))
 		self.nextUpdate = love.timer.getTime() + 2
 	end
 	discordrpc.runCallbacks()

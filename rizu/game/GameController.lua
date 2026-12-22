@@ -304,7 +304,7 @@ end
 ---@param dt number
 function GameController:update(dt)
 	self.user_interface_manager:update()
-	self.app:update()
+	self.app:update(self.online_client)
 	self.network:update()
 	GameAi.update(self)
 

@@ -75,7 +75,8 @@ function App:updateMute()
 	end
 end
 
-function App:update()
+---@param client rizu.OnlineClient
+function App:update(client)
 	Playback.poll()
 	if Playback.error then
 		local message = Playback.error
@@ -99,7 +100,7 @@ function App:update()
 		end
 	end
 	self:updateMute()
-	self.discordModel:update()
+	self.discordModel:update(client)
 	self.windowModel:update()
 end
 
