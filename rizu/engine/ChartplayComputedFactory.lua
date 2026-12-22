@@ -21,7 +21,8 @@ local function getSkillsetDifficulties(chartdiff, score_engine)
 	if not chart then
 		return {}
 	end
-	return PatternDiffcalc.skillsetDifficulties(simplify_notechart(chart, note_types), chartdiff.inputmode, chartdiff.rizu_diff)
+	local notes = simplify_notechart(chart, note_types, chartdiff.rate)
+	return PatternDiffcalc.skillsetDifficulties(notes, chartdiff.inputmode, chartdiff.rizu_diff)
 end
 
 ---@param chartdiff sea.Chartdiff

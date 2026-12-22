@@ -2,8 +2,10 @@ local table_util = require("table_util")
 
 ---@param chart chart.Chart
 ---@param note_types chart.NoteType[]
+---@param rate number?
 ---@return {time: number, column: integer, input: chart.Column, end_time: number?}[]
-local function simplify_notechart(chart, note_types)
+local function simplify_notechart(chart, note_types, rate)
+	rate = rate or 1
 	---@type {time: number, column: integer, input: chart.Column, end_time: number?}[]
 	local notes = {}
 
@@ -15,12 +17,12 @@ local function simplify_notechart(chart, note_types)
 		local col = inputMap[column]
 		if col and types[_note:getType()] then
 			local note = {
-				time = _note:getStartTime(),
+				time = _note:getStartTime() / rate,
 				column = col,
 				input = column,
 			}
 			if _note:isLong() then
-				note.end_time = _note:getEndTime()
+				note.end_time = _note:getEndTime() / rate
 			end
 			table.insert(notes, note)
 		end

@@ -184,7 +184,7 @@ function PatternDiffcalc:compute(ctx)
 	chartdiff.skillset, chartdiff.pattern_1, chartdiff.pattern_share_1, chartdiff.pattern_bpm_1 = nil, nil, nil, nil
 	chartdiff.pattern_2, chartdiff.pattern_share_2, chartdiff.pattern_bpm_2 = nil, nil, nil
 	local inputmode = tostring(ctx.chart.inputMode)
-	local notes = ctx:getSimplifiedNotes()
+	local notes = ctx:getPlaybackNotes()
 	local skills, window = pattern_classifier.analyzeSkills(notes, inputmode)
 	if #skills == 0 then
 		return

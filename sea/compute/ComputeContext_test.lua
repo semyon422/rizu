@@ -1,3 +1,4 @@
+local TestChartFactory = require("sea.chart.TestChartFactory")
 local ComputeContext = require("sea.compute.ComputeContext")
 local ReplayBase = require("sea.replays.ReplayBase")
 local InputMode = require("chart.core.InputMode")
@@ -70,6 +71,36 @@ function test.long_notes_keep_only_the_start(t)
 		t:eq(chart.notes:getNotes()[1], hold.startNote)
 		t:eq(hold.startNote.type, "tap")
 		t:eq(hold.startNote.weight, 0)
+	end
+end
+
+---@param t testing.T
+function test.rizu_uses_playback_times(t)
+	local ctx = ComputeContext()
+	---@param rate number
+	---@return chart.Chart
+	local function stream(rate)
+		local notes = {} ---@type {time: number, column: integer, end_time: number?}[]
+		for i = 0, 191 do
+			local time = i / 8
+			notes[i + 1] = {
+				time = time / rate,
+				column = i % 4 + 1,
+				end_time = i % 5 == 0 and (time + 0.375) / rate or nil,
+			}
+		end
+		return TestChartFactory():create("4key", notes).chart
+	end
+
+	local chart = stream(1)
+	local base = ctx:computeChartdiff(chart, 1)
+	for _, rate in ipairs({0.75, 1.5}) do
+		local played = ctx:computeChartdiff(chart, rate)
+		local expected = ctx:computeChartdiff(stream(rate), 1)
+		t:ne(played.rizu_diff, base.rizu_diff)
+		t:aeq(played.rizu_diff, expected.rizu_diff, 1e-9)
+		t:eq(played.pattern_bpm_1, expected.pattern_bpm_1)
+		t:eq(played.duration, base.duration)
 	end
 end
 

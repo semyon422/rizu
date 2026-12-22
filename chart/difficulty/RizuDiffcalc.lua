@@ -10,7 +10,7 @@ RizuDiffcalc.chartdiff_field = "rizu_diff"
 
 ---@param ctx chart.DiffcalcContext
 function RizuDiffcalc:compute(ctx)
-	ctx.chartdiff.rizu_diff = RizuDifficulty.rate(ctx:getSimplifiedNotes(), tostring(ctx.chart.inputMode))
+	ctx.chartdiff.rizu_diff = RizuDifficulty.rate(ctx:getPlaybackNotes(), tostring(ctx.chart.inputMode))
 end
 
 return RizuDiffcalc
