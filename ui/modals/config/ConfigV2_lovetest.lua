@@ -55,6 +55,10 @@ function test.rows_form_one_rounded_group_per_section(t)
 	local config, screen = createConfig()
 	run(screen, 2)
 
+	t:eq(config.settings:getBoolean(Settings.keys.misc.advanced_options), false)
+	t:eq(config.visible_sections[1].name, config.localization:get("settings.audio"))
+	t:eq(config.visible_sections[2].name, config.localization:get("settings.audio_backend"))
+
 	local groups = {} ---@type ui.modals.config.rows.SettingRow[][]
 	for _, row in ipairs(config.form.rows.children) do
 		local setting_row = (row --[[@as {setting_row: ui.modals.config.rows.SettingRow?}]]).setting_row

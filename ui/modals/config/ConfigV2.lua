@@ -13,6 +13,7 @@ local ScrollView = require("gui.ScrollView")
 local SettingsFilter = require("ui.modals.config.SettingsFilter")
 local Textbox = require("ui.views.Textbox")
 local UiActions = require("ui.UiActions")
+local AudioBackendSection = require("ui.modals.config.sections.AudioBackend")
 local AudioSection = require("ui.modals.config.sections.Audio")
 local BindingsSection = require("ui.modals.config.sections.Bindings")
 local GameplaySection = require("ui.modals.config.sections.Gameplay")
@@ -145,7 +146,8 @@ end
 ---@return ui.modals.config.Section[] sections
 function ConfigV2:createSections()
 	return {
-		AudioSection(self.settings, self.localization, self.app, self.form, self.popup_container),
+		AudioSection(self.settings, self.localization),
+		AudioBackendSection(self.settings, self.localization, self.app, self.form, self.popup_container),
 		GameplaySection(self.settings, self.ui_config, self.localization, self.form, self.popup_container),
 		OffsetSection(self.settings, self.localization),
 		LayoutSection(self.settings, self.form, self.popup_container, self.localization),

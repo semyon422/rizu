@@ -141,7 +141,7 @@ return {
 	["settings.search_placeholder"] = "Поиск настроек...",
 	["settings.no_results"] = "Ничего не найдено",
 	["settings.close"] = "Закрыть",
-	["settings.audio"] = "Звук",
+	["settings.audio"] = "Громкость звука",
 	["settings.gameplay"] = "Геймплей",
 	["settings.other"] = "Прочее",
 	["settings.offset"] = "Оффсет",
