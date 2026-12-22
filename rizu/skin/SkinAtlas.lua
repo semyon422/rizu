@@ -127,6 +127,15 @@ function SkinAtlas.findAnimationAssets(base, file_map)
 	return result
 end
 
+---@param file_data love.FileData
+---@return love.ImageData?
+function SkinAtlas.decodeImageData(file_data)
+	local ok, data = pcall(love.image.newImageData, file_data)
+	if ok then return data end
+	-- FFmpeg can decode osu! PNGs with a bad checksum on the embedded color profile.
+	return require("ImageDataDecoder").decodeFileData(file_data)
+end
+
 ---Reads and decodes a skin file, or a file inside the fallback archive (paths prefixed with its name).
 ---@param fs fs.IFilesystem
 ---@param fallback_archive string?
@@ -144,9 +153,10 @@ function SkinAtlas.newImageDataLoader(fs, fallback_archive)
 		if not ok_read or not content then return nil end
 		local ok_file, file_data = pcall(love.filesystem.newFileData, content, path)
 		if not ok_file then return nil end
-		local ok_data, data = pcall(love.image.newImageData, file_data)
+		---@cast file_data love.FileData
+		local data = SkinAtlas.decodeImageData(file_data)
 		release_resource(file_data)
-		return ok_data and data or nil
+		return data
 	end
 end
 

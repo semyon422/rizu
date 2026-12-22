@@ -97,8 +97,8 @@ local function create_image(source, density)
 	-- supported texture size, copying the bitmap from its top-left corner.
 	-- Decode before uploading so a driver that rejects the original oversized
 	-- image still produces the same texture as osu!.
-	local ok_data, image_data = pcall(love.image.newImageData, source)
-	if ok_data then
+	local image_data = SkinAtlas.decodeImageData(source)
+	if image_data then
 		local ok_limited, limited = pcall(limit_image_data, image_data)
 		if ok_limited then
 			local ok_limited_image, limited_image = upload_image(limited, density)

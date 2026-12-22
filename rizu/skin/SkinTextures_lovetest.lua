@@ -289,4 +289,19 @@ function test.thumbnails_are_made_on_the_spot_when_no_thread_can_read_the_skin(t
 	source:release()
 end
 
+---@param t testing.T
+function test.decodes_skin_png_with_bad_metadata_checksum(t)
+	local fs = FakeFilesystem()
+	fs:createDirectory("FourKay")
+	local source = love.image.newImageData(2, 3)
+	local png = source:encode("png"):getString()
+	source:release()
+	-- Insert an ancillary chunk with a bad CRC after IHDR.
+	local chunk = "\0\0\0\3tEXtk\0v\0\0\0\0"
+	fs:write("FourKay/Arrow0.png", png:sub(1, 33) .. chunk .. png:sub(34))
+	local data = assert(SkinTextures(fs):loadImageData("FourKay/Arrow0.png"))
+	t:tdeq({data:getDimensions()}, {2, 3})
+	data:release()
+end
+
 return test

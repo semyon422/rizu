@@ -197,7 +197,6 @@ function GameController:new(network)
 		self.replayBaseConfigurator,
 		self.previewModel
 	)
-	self.libraryDropManager = LibraryDropManager(self.library, self.skinRegistry)
 	self.chartExporter = ChartExporter(self.library)
 	self.selectionActions = SelectionActions(
 		self.chartSelector,
@@ -235,6 +234,7 @@ function GameController:new(network)
 	self.gameplayInteractor = GameplayInteractor(self)
 	self.gameInteractor = GameInteractor(self)
 	self.notifications = Notifications()
+	self.libraryDropManager = LibraryDropManager(self.library, self.skinRegistry, self.notifications)
 	self.api = GameApi(self)
 	GameNotifications.connect(self)
 end

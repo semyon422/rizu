@@ -10,7 +10,9 @@ local LibraryDropManager = class()
 
 ---@param library rizu.library.Library
 ---@param skin_registry rizu.skin.SkinRegistry
-function LibraryDropManager:new(library, skin_registry)
+---@param notifications rizu.notifications.Notifications
+function LibraryDropManager:new(library, skin_registry, notifications)
+	self.notifications = notifications
 	self.library = library
 	self.skin_registry = skin_registry
 end
@@ -81,12 +83,22 @@ function filedropped_handlers.add_osu_skin(self, path, data)
 	local extract_path = path_util.join("userdata/dlc/skins_osu", name)
 
 	local extracted, err = fs_util.extractAsync(path, extract_path)
-	if not extracted then
-		print(("Failed to extract osu! skin %s: %s"):format(path, err))
-		return
+	if extracted then
+		self.skin_registry:load()
+		local skin = self.skin_registry:getSkin(extract_path)
+		if skin then
+			self.notifications:post({
+				kind = "success", type = "skin_imported",
+				title = "Imported osu! skin", text = skin.name,
+			})
+			return
+		end
+		err = "Missing or unreadable skin.ini in the archive root"
 	end
-
-	self.skin_registry:load()
+	self.notifications:post({
+		kind = "error", type = "skin_import_failed",
+		title = "Failed to import osu! skin", text = name .. ": " .. tostring(err),
+	})
 end
 filedropped_handlers.add_osu_skin = thread.coro(filedropped_handlers.add_osu_skin)
 
