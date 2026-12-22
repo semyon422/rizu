@@ -58,6 +58,7 @@ local keys = {
 		},
 	},
 	input = {
+		threaded = "input.threaded",
 		pause = "input.pause",
 		skip_intro = "input.skip_intro",
 		quick_restart = "input.quick_restart",
@@ -154,7 +155,6 @@ local keys = {
 		resizable = "graphics.mode.resizable",
 		usedpiscale = "graphics.mode.usedpiscale",
 		dwmflush = "graphics.dwmflush",
-		asynckey = "graphics.asynckey",
 		busy_loop_ratio = "graphics.busy_loop_ratio",
 		sleep_function = "graphics.sleep_function",
 		window_width = "graphics.mode.window.width",
@@ -300,6 +300,8 @@ function Settings.createConfig(filesystem)
 	config:setDefaultNumber(g.offset_audio_mode.bass_sample, 0, -0.5, 0.5, 0.001)
 	config:setDefaultNumber(g.offset_audio_mode.bass_fx_tempo, -0.02, -0.5, 0.5, 0.001)
 
+	config:setDefaultBoolean(i.threaded, false)
+
 	local chartview_modes = {"chartfile_sets", "chartfiles", "chartmetas", "chartdiffs", "chartplays"}
 	config:setDefaultChoice(s.primary_mode, "chartfile_sets", chartview_modes)
 	config:setDefaultChoice(s.secondary_mode, "chartmetas", chartview_modes)
@@ -359,7 +361,6 @@ function Settings.createConfig(filesystem)
 	config:setDefaultBoolean(gr.resizable, true)
 	config:setDefaultBoolean(gr.usedpiscale, true)
 	config:setDefaultBoolean(gr.dwmflush, false) -- Windows only
-	config:setDefaultBoolean(gr.asynckey, false) -- Windows only
 	config:setDefaultNumber(gr.busy_loop_ratio, 0, 0, 1, 0.01)
 	config:setDefaultChoice(gr.sleep_function,
 		jit.os == "Windows" and "winapi" or jit.os == "Linux" and "nanosleep" or "love",

@@ -104,6 +104,40 @@ function test.debounce_filters_press_release_pairs_per_key(t)
 end
 
 ---@param t testing.T
+function test.threaded_mania_resolves_keys_before_frame_deadlines(t)
+	local re = RhythmEngine()
+	local session = GameplaySession(re)
+	local res = TestChartFactory():create("4key", {{time = 2, column = 1, end_time = 3}})
+	re:setChart(res.chart, res.chartmeta, res.chartdiff)
+	re:setTimingValues(TimingValues())
+	re:load()
+	re:setAudioEnabled(false)
+	re:setPlayTime(0, 10)
+	session:update(0)
+	session:play()
+	re:setTime(0)
+	session:update(1.99)
+	re.time_engine:setAdjustFunction(function() return 2.5 end)
+	local interactor = setmetatable({
+		loaded = true, threaded_input = true, gamemode = Gamemodes.mania,
+		clock = {getTime = function() return 2.5 end},
+		game = {pauseModel = {update = function() end}},
+		gameplay_session = session,
+		input = ManiaInput({["4key"] = {{{"a", "keyboard", 1}}}}, "4key"),
+	}, {__index = GameplayInteractor})
+	---@cast interactor rizu.GameplayInteractor
+	interactor:update(0.51, false)
+	interactor:receive({name = "inputchanged", time = 2, "keyboard", 1, "a", true})
+	local frames = session.replay_recorder.frames
+	t:assert(re.input_engine.event_catches[frames[1].event.id])
+	interactor:receive({name = "inputchanged", time = 2.015625, "keyboard", 1, "a", false})
+	interactor:update(0.51, true)
+	t:eq(frames[1].time, 2)
+	t:eq(frames[2].time, 2.015625)
+	t:eq(re:getTime(), 2.5)
+end
+
+---@param t testing.T
 function test.direct_engine_pause_preserves_long_note_and_binding(t)
 	local re = RhythmEngine()
 	local session = GameplaySession(re)

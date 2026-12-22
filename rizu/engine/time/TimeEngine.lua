@@ -19,10 +19,12 @@ function TimeEngine:new()
 end
 
 ---@param global_time number
-function TimeEngine:setGlobalTime(global_time)
+---@param skip_audio_sync boolean?
+function TimeEngine:setGlobalTime(global_time, skip_audio_sync)
 	local previous = self.timer:getGlobalTime()
 	self.timer:setGlobalTime(global_time)
-	self:adjustTime()
+	-- Live audio position belongs to the frame, not an earlier key event.
+	if not skip_audio_sync then self:adjustTime() end
 	self:updateTime()
 
 	if self.timer.is_playing and self.playback_rate_valid and previous then

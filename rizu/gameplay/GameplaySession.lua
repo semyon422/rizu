@@ -79,13 +79,14 @@ end
 
 ---@param event rizu.VirtualInputEvent
 ---@param current_time number
-function GameplaySession:receive(event, current_time)
+---@param threaded_input boolean?
+function GameplaySession:receive(event, current_time, threaded_input)
 	if self.play_type ~= "manual" then
 		return
 	end
 
 	local re = self.rhythm_engine
-	re:setGlobalTime(current_time)
+	re:setGlobalTime(current_time, threaded_input)
 	re:receive(event)
 	if re.marks_paused_input and self:isPaused() then
 		event = VirtualInputEvent(event.id, event.value, 2, event.pos)

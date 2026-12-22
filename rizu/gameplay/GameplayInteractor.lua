@@ -267,6 +267,8 @@ function GameplayInteractor:loadAttempt(autoplay, checkpoint)
 	local mode = self.gamemode
 	local configs = game.configModel.configs
 	local config = configs.gamemodes[mode.name] or {}
+	self.threaded_input = mode == Gamemodes.mania and not self.replaying and not autoplay
+		and require("asynckey").events ~= nil
 	local ctx = game.computeContext
 	self:load(mode, {chart = ctx.chart, chartmeta = ctx.chartmeta, chartdiff = ctx.chartdiff}, {
 		base = self:getPreparationBase(),

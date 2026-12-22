@@ -55,6 +55,8 @@ function WindowModel:load()
 		love.window.setMode(width, height, flags)
 	end
 
+	-- The Windows keyboard worker runs until shutdown.
+	self.threaded_input = self.settings:getBoolean(Settings.keys.input.threaded)
 	self:setIcon()
 	love.window.setTitle(brand.name)
 
@@ -74,7 +76,7 @@ function WindowModel:update()
 
 	loop:setFpsLimit(settings:getNumber(keys.fps))
 	loop:setUnlimitedFps(settings:getBoolean(keys.unlimited_fps))
-	loop:setAsynckey(settings:getBoolean(keys.asynckey))
+	loop:setAsynckey(self.threaded_input)
 	loop:setDwmFlush(settings:getBoolean(keys.dwmflush))
 	loop:setBusyLoopRatio(settings:getNumber(keys.busy_loop_ratio))
 	loop:setSleepFunction(settings:getChoice(keys.sleep_function))

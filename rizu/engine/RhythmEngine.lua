@@ -225,9 +225,10 @@ function RhythmEngine:setAudioEnabled(enabled)
 end
 
 ---@param time number
-function RhythmEngine:setGlobalTime(time)
+---@param skip_audio_sync boolean?
+function RhythmEngine:setGlobalTime(time, skip_audio_sync)
 	if not self.pending_resync then
-		self.time_engine:setGlobalTime(time)
+		self.time_engine:setGlobalTime(time, skip_audio_sync)
 		return
 	end
 

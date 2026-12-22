@@ -34,6 +34,13 @@ local Settings = require("rizu.config.Settings")
 ---@field fail_stopped boolean?
 local Gameplay = class()
 
+Gameplay.threaded_input = false
+
+---@return boolean
+function Gameplay:usesEventTime()
+	return self.gamemode.deferred_input or self.threaded_input
+end
+
 ---@param settings rizu.config.Config
 ---@param clock time.ITimer
 ---@param playfield rizu.gameplay.Playfield?
@@ -187,7 +194,7 @@ end
 ---@param after_inputs boolean? Omit for a single update after input. Rizu splits the frame into two passes.
 function Gameplay:update(dt, after_inputs)
 	if not self.loaded then return end
-	if after_inputs ~= false or not self.gamemode.deferred_input then
+	if after_inputs ~= false or not self:usesEventTime() then
 		self:advance()
 	end
 	local field = not after_inputs and self:getPlayfield()
@@ -276,7 +283,7 @@ function Gameplay:receive(event)
 	local virtual_event = self.input:transform(event)
 	if not virtual_event then return end
 
-	local time = self.gamemode.deferred_input and event.time or self.clock:getTime()
+	local time = self:usesEventTime() and event.time or self.clock:getTime()
 	if self.input_debounce and self.input_debounce > 0 then
 		-- Virtual IDs are reused as soon as a key is released.
 		---@type string?
@@ -296,7 +303,7 @@ function Gameplay:receive(event)
 			self.keys_down[key] = nil
 		end
 	end
-	self.gameplay_session:receive(virtual_event, time)
+	self.gameplay_session:receive(virtual_event, time, self.threaded_input)
 end
 
 ---@param x number

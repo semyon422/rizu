@@ -348,7 +348,7 @@ function Gameplay:receive(event) self.game.gameplayInteractor:receive(event) end
 ---@param dt number
 function Gameplay:update(dt)
 	local interactor = self.game.gameplayInteractor
-	if interactor.loaded and interactor.gamemode.deferred_input then
+	if interactor.loaded and interactor:usesEventTime() then
 		interactor:update(dt, true)
 	end
 end

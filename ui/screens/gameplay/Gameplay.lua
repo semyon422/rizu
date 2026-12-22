@@ -335,9 +335,7 @@ function Gameplay:update(dt)
 	end
 	self.was_retrying = retrying
 
-	if self.is_unscored and gameplay:isLoaded() then
-		gameplay:update(dt)
-	end
+	gameplay:update(dt)
 	if self.is_playing then
 		self:observeCompletion()
 	end

@@ -1,5 +1,5 @@
 local ConfigV2 = require("ui.modals.config.ConfigV2")
-local FakeApp = require("rizu.api.fake.FakeApp")
+local FakeGameApi = require("rizu.api.fake.FakeGameApi")
 local FakeFilesystem = require("fs.FakeFilesystem")
 local Inputs = require("gui.input.Inputs")
 local Localization = require("ui.localization.Localization")
@@ -22,12 +22,11 @@ local function createConfig()
 	local popup_container = PopupContainer()
 	local config = ConfigV2(
 		UiConfig(fs, "userdata/ui.json"),
-		Settings.createConfig(fs),
+		FakeGameApi() --[[@as rizu.api.GameApi]],
 		popup_container,
 		function() end,
 		Localization(),
 		function() end,
-		FakeApp(),
 		function() end
 	)
 	screen.root:add(config)

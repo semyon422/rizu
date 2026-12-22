@@ -18,11 +18,11 @@ local function formatScrollSpeedType(value)
 end
 
 ---@param settings rizu.config.Config
----@param ui_config ui.UiConfig
+---@param notifications rizu.api.Notifications
 ---@param localization ui.localization.Localization
 ---@param form ui.views.form.Form
 ---@param popup_container ui.views.PopupContainer
-function Gameplay:new(settings, ui_config, localization, form, popup_container)
+function Gameplay:new(settings, notifications, localization, form, popup_container)
 		Section.new(self, {
 		name = localization:get("settings.gameplay"),
 		icon = Resources.sprites.icon_play,
@@ -96,6 +96,16 @@ function Gameplay:new(settings, ui_config, localization, form, popup_container)
 					end,
 				}),
 			}
+			if jit.os == "Windows" then
+				table.insert(controls, 4, ControlFactory.boolean(settings, Settings.keys.input.threaded, {
+					name = localization:get("settings.threaded_input"),
+					keywords = {"input", "keyboard", "timing", "asynckey"},
+					tip = localization:get("settings.threaded_input_tip"),
+					on_change = function()
+						notifications:post("info", "threaded_input_restart", "Restart the game to apply the threaded input change.")
+					end,
+				}))
+			end
 			for _, name in ipairs({"prepare", "play_pause", "pause_play", "play_retry", "pause_retry"}) do
 				controls[#controls + 1] = ControlFactory.number(settings, keys["time_" .. name], {
 					name = localization:get("settings.time_" .. name),

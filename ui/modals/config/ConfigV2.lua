@@ -60,18 +60,18 @@ local CONTENT_PADDING = {32, 8, 32, 32}
 local ACTIVE_SECTION_LINE = 40
 
 ---@param ui_config ui.UiConfig
----@param settings rizu.config.Config
+---@param api rizu.api.GameApi
 ---@param popup_container ui.views.PopupContainer
 ---@param on_close fun()
 ---@param localization ui.localization.Localization
 ---@param on_language_change fun()
----@param app rizu.api.App
 ---@param on_diff_column_change fun()
-function ConfigV2:new(ui_config, settings, popup_container, on_close, localization, on_language_change, app, on_diff_column_change)
+function ConfigV2:new(ui_config, api, popup_container, on_close, localization, on_language_change, on_diff_column_change)
 	ModalView.new(self)
 	self.ui_config = ui_config
-	self.settings = settings
-	self.app = app
+	self.settings = api.settings
+	self.app = api.app
+	self.notifications = api.notifications
 	self.popup_container = popup_container
 	self.localization = localization
 	self.on_language_change = on_language_change
@@ -148,7 +148,7 @@ function ConfigV2:createSections()
 	return {
 		AudioSection(self.settings, self.localization),
 		AudioBackendSection(self.settings, self.localization, self.app, self.form, self.popup_container),
-		GameplaySection(self.settings, self.ui_config, self.localization, self.form, self.popup_container),
+		GameplaySection(self.settings, self.notifications, self.localization, self.form, self.popup_container),
 		OffsetSection(self.settings, self.localization),
 		LayoutSection(self.settings, self.form, self.popup_container, self.localization),
 		RendererSection(self.settings, self.ui_config, self.localization),

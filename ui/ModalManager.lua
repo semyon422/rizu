@@ -75,14 +75,13 @@ function ModalManager:new(ui, popup_container)
 	self.bg = self:add(OverlayBackground(function()
 		self:hideModal()
 	end))
-	self.config = self:addModal(Config(ui.config, ui.api.settings, popup_container,
+	self.config = self:addModal(Config(ui.config, ui.api, popup_container,
 		function() self:hideModal(self.config) end,
 		localization,
 		function()
 			ui.config:save()
 			ui.api.app:requestReload()
 		end,
-		ui.api.app,
 		function()
 			ui.api.charts:refresh()
 		end))
