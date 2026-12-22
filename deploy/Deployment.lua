@@ -103,15 +103,26 @@ end
 ---@param commit string
 function Deployment:prepareCommit(commit)
 	assert(commit:match("^[0-9a-f]+$") and #commit == 40, "commit must be a full lowercase SHA")
-	self.shell:execute("test -z \"$(git status --porcelain --untracked-files=no)\"")
+	local clean = 'status=$(git status --porcelain --untracked-files=no) && test -z "$status"'
+	self.shell:execute(clean)
+	local previous = (self.shell:popen("git rev-parse --verify HEAD") or ""):match("^([0-9a-f]+)%s*$")
+	assert(previous and #previous == 40, "could not determine previous checkout")
 	self.shell:execute("git fetch --no-recurse-submodules --no-tags origin " .. quote(commit))
 	self.shell:execute("git cat-file -e " .. quote(commit .. "^{commit}"))
-	self.shell:execute("git checkout --detach " .. quote(commit))
-	self.shell:execute("git submodule update --init --recursive")
-	self.shell:execute("test -z \"$(git status --porcelain --untracked-files=no)\"")
-	local head_output = self.shell:popen("git rev-parse HEAD")
-	local head = head_output and head_output:match("^%s*([0-9a-f]+)")
-	assert(head == commit, "checked out commit does not match requested commit")
+	local function checkout(revision)
+		self.shell:execute("git checkout --detach --no-recurse-submodules " .. quote(revision))
+		self.shell:execute("git submodule update --init --recursive --checkout")
+		self.shell:execute(clean)
+	end
+	local ok, err = pcall(checkout, commit)
+	if not ok then
+		io.stderr:write("Checkout preparation failed; restoring ", previous, "\n")
+		local restored, restore_err = pcall(checkout, previous)
+		if not restored then
+			error(tostring(err) .. "\nCould not restore a clean checkout at " .. previous .. ": " .. tostring(restore_err), 0)
+		end
+		error(err, 0)
+	end
 end
 
 ---@param commit string

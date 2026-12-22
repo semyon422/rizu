@@ -49,11 +49,23 @@ jobs:
           cd /home/semyon422/rizu
           exec 9>.deploy.lock
           flock --wait 7200 9
-          test -z "$(git status --porcelain --untracked-files=no)"
+          status=$(git status --porcelain --untracked-files=no)
+          test -z "$status"
+          previous=$(git rev-parse --verify HEAD)
           git fetch --no-recurse-submodules --no-tags origin "$1"
           git cat-file -e "$1^{commit}"
-          git checkout --detach "$1"
-          git submodule update --init --recursive
+          checkout_commit() {
+            git checkout --detach --no-recurse-submodules "$1" &&
+              git submodule update --init --recursive --checkout &&
+              status=$(git status --porcelain --untracked-files=no) && test -z "$status"
+          }
+          if ! checkout_commit "$1"; then
+            echo "Checkout preparation failed; restoring $previous" >&2
+            if ! checkout_commit "$previous"; then
+              echo "Could not restore a clean checkout at $previous" >&2
+            fi
+            exit 1
+          fi
           export RIZU_DEPLOY_LOCKED=1
           export RIZU_DEPLOY_AUTO_ROLLBACK=0
           export RIZU_DEPLOY_TEST_COMMAND='set -e

@@ -36,10 +36,11 @@ function test.workflow_fetches_without_submodules_before_checkout(t)
 	---@type integer
 	local fetch = assert(workflow:find('git fetch --no-recurse-submodules --no-tags origin "$1"', 1, true))
 	---@type integer
-	local checkout = assert(workflow:find('git checkout --detach "$1"', 1, true))
+	local checkout = assert(workflow:find('git checkout --detach --no-recurse-submodules "$1"', 1, true))
 	---@type integer
-	local submodules = assert(workflow:find("git submodule update --init --recursive", 1, true))
+	local submodules = assert(workflow:find("git submodule update --init --recursive --checkout", 1, true))
 	t:assert(fetch < checkout and checkout < submodules)
+	t:assert(workflow:find('checkout_commit "$previous"', submodules, true))
 end
 
 ---@param t testing.T
@@ -56,12 +57,37 @@ end
 function test.prepare_commit_checks_out_exact_revision(t)
 	local deployment, shell = createDeployment()
 	local commit = string.rep("a", 40)
-	shell.outputs["git rev-parse HEAD"] = commit .. "\n"
+	shell.outputs["git rev-parse --verify HEAD"] = string.rep("b", 40) .. "\n"
 	deployment:prepareCommit(commit)
 	local commands = joinedCommands(shell)
 	t:assert(commands:find('git fetch --no-recurse-submodules --no-tags origin "' .. commit .. '"', 1, true))
-	t:assert(commands:find('git checkout --detach "' .. commit .. '"', 1, true))
-	t:assert(commands:find("git submodule update --init --recursive", 1, true))
+	t:assert(commands:find('git checkout --detach --no-recurse-submodules "' .. commit .. '"', 1, true))
+	t:assert(commands:find("git submodule update --init --recursive --checkout", 1, true))
+end
+
+---@param t testing.T
+function test.failed_submodule_update_restores_previous_checkout(t)
+	local deployment, shell = createDeployment()
+	local previous, commit = string.rep("a", 40), string.rep("b", 40)
+	shell.outputs["git rev-parse --verify HEAD"] = previous .. "\n"
+	local update = "git submodule update --init --recursive --checkout"
+	local updates = 0
+	function shell:execute(command)
+		table.insert(self.commands, command)
+		if command == update then
+			updates = updates + 1
+			if updates == 1 then error("missing submodule commit") end
+		end
+		return true
+	end
+	local ok, err = pcall(deployment.buildDeploy, deployment, commit)
+	t:eq(ok, false)
+	t:assert(tostring(err):find("missing submodule commit", 1, true))
+	t:eq(updates, 2)
+	t:eq(shell.commands[7], 'git checkout --detach --no-recurse-submodules "' .. previous .. '"')
+	t:eq(shell.commands[8], update)
+	t:eq(shell.commands[9], shell.commands[1])
+	t:eq(#shell.commands, 9)
 end
 
 ---@param t testing.T
