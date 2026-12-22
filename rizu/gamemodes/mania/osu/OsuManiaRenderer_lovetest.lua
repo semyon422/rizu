@@ -472,15 +472,13 @@ function test.draws_stage_before_keys(t)
 	if not ok then error(err) end
 	t:tdeq(events, {"stage", "notes", "keys"})
 end
-function test.scales_wide_playfields_to_fit_the_640_pixel_skin_canvas(t)
+
+function test.centered_widescreen_playfield_keeps_its_width(t)
 	local renderer = OsuManiaRenderer(fake_game(FakeFilesystem()), nil, "18key")
-	local left, widths, scale = renderer:getPlayfieldLayout()
-	local total = 0
-	for _, width in ipairs(widths) do total = total + width end
-	t:eq(left, 136)
-	t:eq(#widths, 18)
-	t:assert(left + total * scale <= 640 - renderer.column_right)
-	t:assert(scale < 1)
+	renderer:setColumnStart(137)
+	local left, _, width = renderer:getConveyorRect(1708, 960)
+	t:eq(left, 137)
+	t:eq(width, 580)
 	renderer:unload()
 end
 

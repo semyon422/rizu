@@ -87,7 +87,6 @@ local EMPTY_FRAMES = {}
 ---@field private note_head_flips boolean[]
 ---@field private note_short_flips boolean[]
 ---@field private lane_colors {[integer]: number[]}
----@field private playfield_width_scale number
 local OsuManiaRenderer = PlayfieldRenderer + {}
 OsuManiaRenderer.field_width = FIELD_WIDTH
 OsuManiaRenderer.field_height = FIELD_HEIGHT
@@ -158,8 +157,6 @@ function OsuManiaRenderer:loadSkinSettings(skin)
 		self:getNoteHeadFlip(column, false)
 		self:getColumnLineColor(column)
 	end
-	local _, _, width_scale = self:getPlayfieldLayout()
-	self.playfield_width_scale = width_scale
 end
 
 function OsuManiaRenderer:update(dt)
@@ -226,10 +223,7 @@ function OsuManiaRenderer:getPlayfieldLayout()
 		full_width = full_width + width + (index > 1 and self.column_spacings[index - 1] or 0)
 	end
 	local left = math.max(0, math.min(self.column_start, FIELD_WIDTH - self.column_right))
-	local right = math.max(0, math.min(self.column_right, FIELD_WIDTH - left))
-	local available_width = math.max(0, FIELD_WIDTH - left - right)
-	local scale = (full_width > available_width and available_width / full_width or 1) * self.column_scale
-	return left, self.column_widths, scale, full_width
+	return left, self.column_widths, self.column_scale, full_width
 end
 
 ---Fills lane_widths and lane_xs with the scaled width and center of each lane.
@@ -282,9 +276,9 @@ end
 ---@return number width
 ---@return number height
 function OsuManiaRenderer:getNoteDimensions(column, image)
-	local width = (self.column_widths[column] or DEFAULT_COLUMN_WIDTH) * self.playfield_width_scale
+	local width = (self.column_widths[column] or DEFAULT_COLUMN_WIDTH) * self.column_scale
 	local image_width, image_height = TextureImage.dimensions(image)
-	local height = image_width > 0 and image_height * self.note_base_width * self.playfield_width_scale / image_width or 0
+	local height = image_width > 0 and image_height * self.note_base_width * self.column_scale / image_width or 0
 	return width, height
 end
 
@@ -439,8 +433,6 @@ function OsuManiaRenderer:setColumnScale(value)
 	value = math.max(MIN_COLUMN_SCALE, math.min(MAX_COLUMN_SCALE, value))
 	self.config:set("mania", self.input_mode, "column.scale", value)
 	self.column_scale = value
-	local _, _, width_scale = self:getPlayfieldLayout()
-	self.playfield_width_scale = width_scale
 	-- Lightings bake their widths at load.
 	self.lighting_renderer:reset()
 	self.lighting_renderer:load(self)
