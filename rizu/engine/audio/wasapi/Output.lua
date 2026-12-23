@@ -1,5 +1,4 @@
 local ffi = require("ffi")
-local bit = require("bit")
 local bass = require("bass")
 local flags = require("bass.flags")
 local wasapi = require("bass.wasapi")
@@ -7,7 +6,6 @@ local bass_assert = require("bass.assert")
 local Master = require("rizu.engine.audio.bass.Master")
 local OutputConfig = require("rizu.engine.audio.OutputConfig")
 
-local DEFAULT_OUTPUT = wasapi.BASS_DEVICE_ENABLED + wasapi.BASS_DEVICE_DEFAULT
 local EXCLUSIVE = wasapi.BASS_WASAPI_EXCLUSIVE
 
 ---@class rizu.engine.audio.wasapi.Output: rizu.engine.audio.bass.Master
@@ -22,16 +20,19 @@ function Output:new(sources, config, api)
 	self.api = api
 	local exclusive = config.backend == "wasapi_exclusive"
 	local driver = exclusive and "WASAPI exclusive" or "WASAPI shared"
-	local device = ffi.new("BASS_WASAPI_DEVICEINFO") --[[@as bass.wasapi.DeviceInfo]]
-	local id = 0
-	while true do
-		if api.BASS_WASAPI_GetDeviceInfo(id, device) == 0 then
-			error(driver .. " has no default playback device", 0)
+	---@type bass.wasapi.PlaybackDevice?
+	local device
+	for _, d in ipairs(wasapi.getPlaybackDevices(api)) do
+		if d.id == config.device_id or (not config.device_id and d.default) then
+			device = d
+			break
 		end
-		if bit.band(device.flags, DEFAULT_OUTPUT + wasapi.BASS_DEVICE_INPUT) == DEFAULT_OUTPUT then break end
-		id = id + 1
 	end
-	local name = ffi.string(device.name)
+	if not device then
+		if config.device_id then error("Playback device unavailable", 0) end
+		error(driver .. " has no default playback device", 0)
+	end
+	local id, name = device.id, device.name
 	local rate, channels = device.mixfreq, device.mixchans
 	local init_flags = wasapi.BASS_WASAPI_EVENT
 	local buffer, period = 0, 0.001

@@ -1,4 +1,5 @@
 local class = require("class")
+local Playback = require("rizu.engine.audio.Playback")
 
 --[[
 The program around the game: which user interface runs, the audio device, screenshots.
@@ -57,6 +58,36 @@ function App:requestReload() self.game.user_interface_manager:requestReload() en
 
 ---@return rizu.api.AudioStatus
 function App:getAudioStatus() return self.game.app.audioModel:getStatus() end
+
+---@param game rizu.game.GameController
+---@return boolean
+local function canChangeAudioDevice(game)
+	return Playback.thread ~= nil and game.gameplayInteractor:getState() == "empty"
+		and not game.editorModel:isLoaded()
+end
+
+---Only available outside gameplay. The empty key selects the backend default.
+---@return rizu.api.AudioDevice[]?, string?
+function App:getAudioDevices()
+	if not canChangeAudioDevice(self.game) then
+		return nil
+	end
+	local model = self.game.app.audioModel
+	local ok, devices = pcall(model.getDevices, model)
+	if ok then return devices, model.selected end
+end
+
+---@param key string
+---@return boolean, string?
+function App:setAudioDevice(key)
+	if not canChangeAudioDevice(self.game) then
+		return false, "Cannot change audio output now"
+	end
+	local app = self.game.app
+	local ok, switched, err = pcall(app.setAudioDevice, app, key, self.game.previewModel)
+	if not ok then return false, tostring(switched) end
+	return switched, err
+end
 
 ---Saves what is on the screen as a picture.
 ---@param open boolean Show the folder with the picture afterwards.

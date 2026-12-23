@@ -10,6 +10,15 @@ function FakeApp:setUserInterface(name) end
 function FakeApp:getUserInterfaceDisplayName(name) return name == "rizu" and "Rizu" or nil end
 function FakeApp:requestReload() end
 
+function FakeApp:getAudioDevices()
+	return {{id = 1, name = "Fake device", key = "fake"}}, self.selected or ""
+end
+
+function FakeApp:setAudioDevice(key)
+	self.selected = key
+	return true
+end
+
 function FakeApp:getAudioStatus()
 	return {
 		latency = 10, min_buffer = 5, period = 5, buffer = 10,

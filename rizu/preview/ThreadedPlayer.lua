@@ -26,6 +26,7 @@ function ThreadedPlayer:load(path_or_data, dir)
 	if not Playback.thread then return nil, "Audio worker unavailable" end
 	next_id = next_id + 1
 	self.id = next_id
+	self.data, self.dir = path_or_data, dir
 	self.playing = false
 	self.position = 0
 	self.serial = 0
@@ -39,10 +40,21 @@ function ThreadedPlayer:load(path_or_data, dir)
 	return true
 end
 
+---@param position number
+function ThreadedPlayer:reload(position)
+	if not self.id then return end
+	local playing, volume = self.playing, self.volume
+	self:load(self.data, self.dir)
+	self:setVolume(volume)
+	self:seek(position)
+	if playing then self:resume() end
+end
+
 function ThreadedPlayer:stop()
 	if self.id then
 		Playback.send({op = "preview_stop", id = self.id})
 		self.id = nil
+		self.data, self.dir = nil, nil
 	end
 end
 

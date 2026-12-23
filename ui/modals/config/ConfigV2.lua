@@ -147,7 +147,7 @@ end
 function ConfigV2:createSections()
 	return {
 		AudioSection(self.settings, self.localization),
-		AudioBackendSection(self.settings, self.localization, self.app, self.form, self.popup_container),
+		AudioBackendSection(self.settings, self.localization, self.app, self.form, self.popup_container, self.notifications),
 		GameplaySection(self.settings, self.notifications, self.localization, self.form, self.popup_container),
 		OffsetSection(self.settings, self.localization),
 		LayoutSection(self.settings, self.form, self.popup_container, self.localization),
@@ -308,6 +308,7 @@ function ConfigV2:onHandleInputs(inputs)
 end
 
 function ConfigV2:show()
+	self:invalidateSettings()
 	self:setVisible(true)
 	self:fadeIn(0.3, "OutCubic")
 end

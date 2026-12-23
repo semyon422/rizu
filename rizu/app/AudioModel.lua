@@ -3,7 +3,8 @@ local ffi = require("ffi")
 local bass = require("bass")
 local bass_config = require("bass.config")
 local OutputConfig = require("rizu.engine.audio.OutputConfig")
-local SdlNative = require("rizu.engine.audio.sdl.Native")
+local Device = require("audio.Device")
+local sdl = require("sdl3.audio")
 
 -- BASS locks the device name encoding at first enumeration or initialization.
 if jit.os == "Windows" then
@@ -82,6 +83,37 @@ function AudioModel.resolveDeviceId(backend, devices)
 		end
 	end
 	return nil, "The PipeWire ALSA plugin is unavailable; using the default output device."
+end
+
+---@alias rizu.api.AudioDevice audio.Device
+
+---@return rizu.api.AudioDevice[]
+function AudioModel:getDevices()
+	local backend = OutputConfig.get().backend
+	if OutputConfig.isSdl(backend) then return sdl.getPlaybackDevices() end
+	if OutputConfig.isBassWasapi(backend) then
+		return require("bass.wasapi").getPlaybackDevices()
+	end
+	return bass.getPlaybackDevices()
+end
+
+---@param key string
+---@return integer?
+function AudioModel:lookupDevice(key)
+	return Device.lookup(self:getDevices(), key)
+end
+
+---@private
+---@param key string?
+---@return integer?
+function AudioModel:restoreDevice(key)
+	if not key then return end
+	local ok, id = pcall(self.lookupDevice, self, key)
+	if ok and id then
+		self.selected = key
+		return id
+	end
+	self.startup_warning = "Saved output unavailable. Using the default device."
 end
 
 ---@param backend rizu.AudioBackend
@@ -186,13 +218,16 @@ end
 ---@param device rizu.AudioDeviceConfig
 ---@param device_id integer?
 ---@param backend rizu.AudioBackend
-function AudioModel:load(device, device_id, backend)
+---@param selected string?
+function AudioModel:load(device, device_id, backend, selected)
 	if device.period == 0 then
 		device.period = bass.default_dev_period
 	end
 	if device.buffer == 0 then
 		device.buffer = bass.default_dev_buffer
 	end
+	self.backend = backend
+	self.selected = ""
 	self.device = device
 	self.sdl_status = nil
 	OutputConfig.set({backend = "bass_default", period = device.period, buffer = device.buffer})
@@ -200,7 +235,7 @@ function AudioModel:load(device, device_id, backend)
 	self.worker_only = false
 	if OutputConfig.isSdl(backend) then
 		local driver = ({sdl3_pipewire = "pipewire", sdl3_wasapi = "wasapi"})[backend]
-		local status, err = SdlNative.init(getSdlSampleFrames(device.period), driver)
+		local status, err = sdl.init(getSdlSampleFrames(device.period), driver)
 		self.sdl_status = status
 		if not status then
 			self.startup_warning = "SDL3 failed to initialize (" .. tostring(err) .. "). Using BASS default."
@@ -216,6 +251,7 @@ function AudioModel:load(device, device_id, backend)
 			self.worker_only = true
 			local buffer = backend == "wasapi_exclusive" and device.minimum_buffer and 0 or device.buffer
 			OutputConfig.set({backend = backend, period = device.period, buffer = buffer})
+			OutputConfig.get().device_id = self:restoreDevice(selected)
 			return
 		end
 		self.sdl_status = nil
@@ -227,11 +263,17 @@ function AudioModel:load(device, device_id, backend)
 	if backend == "pipewire_low_latency" then
 		configurePipeWireLatency(device)
 	end
+	if OutputConfig.isSdl(backend) or OutputConfig.isBassWasapi(backend) then
+		self.backend = "bass_default"
+	else
+		device_id = self:restoreDevice(selected) or device_id
+	end
 	if initStartedDevice(device_id) then
 		return
 	end
 	self.sdl_status = nil
 	OutputConfig.set({backend = "bass_default", period = device.period, buffer = device.buffer})
+	self.selected = ""
 	if device_id then
 		self.startup_warning = "The selected audio device failed to initialize; using the default output device."
 		print("AudioModel: " .. self.startup_warning)

@@ -190,6 +190,7 @@ local keys = {
 		mode_secondary = "audio.mode.secondary",
 		midi_constant_volume = "audio.midi.constant_volume",
 		backend = "audio.backend",
+		devices = "audio.devices",
 		device_preset = "audio.device.preset",
 		device_period_samples = "audio.device.period_samples",
 		device_period = "audio.device.period",
@@ -411,6 +412,7 @@ function Settings.createConfig(filesystem)
 		table.insert(backends, "wasapi_exclusive")
 	end
 	config:setDefaultChoice(a.backend, "bass_default", backends)
+	config:setDefaultStringMap(a.devices, {})
 	config:setDefaultChoice(a.device_preset, "system", {
 		"system", "safe", "balanced", "low_latency", "experimental", "custom",
 	})

@@ -15,7 +15,7 @@ local SelectRow = Dropdown + {}
 
 local FIELD_WIDTH = 220
 local FIELD_HEIGHT = 36
-local TEXT_X = 12
+SelectRow.text_x = 12
 local CHEVRON_SIZE = 16
 
 ---@param params ui.views.form.DropdownParams
@@ -70,14 +70,15 @@ function SelectRow:draw()
 	love.graphics.translate(field.x, field.y)
 	self.field:draw(field.width, field.height)
 
-	local value_text = self.value == nil and "" or self.format(self.value)
+	local chevron_x = field.width - CHEVRON_SIZE - 10
+	local value_text = self:getDisplayText(self.value, chevron_x)
 	Painter.setColorTable(Colors.text)
 	love.graphics.setFont(self.font)
-	love.graphics.print(value_text, TEXT_X, math.floor((field.height - self.font:getHeight()) / 2))
+	love.graphics.print(value_text, self.text_x, math.floor((field.height - self.font:getHeight()) / 2))
 	local chevron = self.chevron
 	local scale = CHEVRON_SIZE / chevron:getWidth()
 	Painter.setColorTable(Colors.muted)
-	chevron:draw(field.width - CHEVRON_SIZE - 10, (field.height - CHEVRON_SIZE) / 2, 0, scale, scale)
+	chevron:draw(chevron_x, (field.height - CHEVRON_SIZE) / 2, 0, scale, scale)
 	love.graphics.pop()
 end
 

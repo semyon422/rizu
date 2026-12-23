@@ -245,6 +245,8 @@ return {
 	["settings.music_playback_mode_tip"] = "选择改变倍速时是否保持音高。下次加载谱面时生效。",
 	["settings.audio_latency_system_value"] = "系统",
 	["settings.audio_latency_milliseconds"] = "{value} ms",
+	["settings.audio_device"] = "输出设备",
+	["settings.audio_default_device"] = "系统默认",
 	["settings.audio_device_status"] = "当前设备：{name}（{driver}）",
 	["settings.audio_latency_status"] = "实际：{latency} ms · 最小：{minimum} ms · 周期：{period} ms · 缓冲区：{buffer} ms",
 	["settings.audio_wasapi_shared_status"] = "缓冲区 {buffer} 毫秒 · 所有预设均请求 1 毫秒周期",

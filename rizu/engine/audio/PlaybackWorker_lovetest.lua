@@ -9,7 +9,6 @@ local Settings = require("rizu.config.Settings")
 local FakeFilesystem = require("fs.FakeFilesystem")
 local ChartFactory = require("chart.format.notechart.ChartFactory")
 local Wave = require("audio.Wave")
-local SdlNative = require("rizu.engine.audio.sdl.Native")
 
 local test = {}
 
@@ -26,7 +25,7 @@ function test.playback_without_game_updates(t)
 	t:assert(model.worker_only, model.startup_warning)
 	if init then
 		t:eq(model:getStatus().device_driver, "dummy")
-		t:eq(SdlNative.init(128, "wasapi"), nil)
+		t:eq(C.init(128, "wasapi"), nil)
 	end
 	Playback.start(0)
 
@@ -51,7 +50,8 @@ function test.playback_without_game_updates(t)
 		local wave = Wave()
 		wave:initBuffer(2, 44100 * 2)
 		local data = wave:encode()
-		local player = ThreadedPlayer(Settings.createConfig(FakeFilesystem()))
+		local settings = Settings.createConfig(FakeFilesystem())
+		local player = ThreadedPlayer(settings)
 		player:setFFTSize(4096)
 		assert(player:load("broken audio"))
 		waitFor(function(s) return s.preview ~= nil and s.preview.error ~= nil end)
@@ -69,6 +69,37 @@ function test.playback_without_game_updates(t)
 		player:seek(0.5)
 		waitFor(function(s) return s.preview ~= nil and s.preview.serial == 1 end)
 		t:aeq(player:getPosition(), 0.5, 0.001)
+		local app = require("rizu.app.App")({settings = settings} --[[@as sphere.Persistence]])
+		app.audioModel = model
+		local state = "ready"
+		local game = {
+			app = app,
+			editorModel = {isLoaded = function() return false end},
+			gameplayInteractor = {getState = function() return state end},
+			previewModel = {getAudioPlayer = function() return player end},
+		}
+		local api = require("rizu.api.App")(game --[[@as rizu.game.GameController]])
+		t:eq(api:getAudioDevices(), nil)
+		t:eq(api:setAudioDevice(""), false)
+		state = "loading"
+		t:eq(api:setAudioDevice(""), false)
+		state = "empty"
+		local devices = assert(api:getAudioDevices())
+		local key = devices[1].key
+		assert(api:setAudioDevice(key))
+		t:eq(settings:getStringMap(Settings.keys.audio.devices).sdl3_default, key)
+		waitFor(function(s) return s.preview ~= nil and s.preview.serial == 1 end)
+		t:aeq(player:getPosition(), 0.5, 0.001)
+		player:resume()
+		waitFor(function(s) return s.preview ~= nil and s.preview.position > 0.55 end)
+		model.lookupDevice = function() return 2147483647 end
+		t:eq(api:setAudioDevice("invalid"), false)
+		model.lookupDevice = nil
+		t:eq(model.selected, key)
+		waitFor(function(s) return s.preview ~= nil and s.preview.position > 0.6 end)
+		assert(api:setAudioDevice(""))
+		t:eq(settings:getStringMap(Settings.keys.audio.devices).sdl3_default, nil)
+		waitFor(function(s) return s.preview ~= nil and s.preview.position > 0.65 end)
 		player:stop()
 		local preview = AudioPreview()
 		preview.samples = {"slidertick.wav"}

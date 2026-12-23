@@ -1,3 +1,4 @@
+local SelectRow = require("ui.modals.config.rows.SelectRow")
 local ControlFactory = require("ui.modals.config.rows.RowFactory")
 local Label = require("ui.views.Label")
 local Resources = require("ui.Resources")
@@ -37,7 +38,8 @@ end
 ---@param app rizu.api.App?
 ---@param form ui.views.form.Form?
 ---@param popup_container ui.views.PopupContainer?
-function AudioBackend:new(settings, localization, app, form, popup_container)
+---@param notifications rizu.api.Notifications?
+function AudioBackend:new(settings, localization, app, form, popup_container, notifications)
 	Section.new(self, {
 		name = localization:get("settings.audio_backend"),
 		icon = Resources.sprites.icon_music,
@@ -58,6 +60,30 @@ function AudioBackend:new(settings, localization, app, form, popup_container)
 					section:invalidate()
 				end,
 			})
+			if app and popup_container then
+				local devices, selected = app:getAudioDevices()
+				if devices then
+					local options = {""}
+					local names = {[""] = localization:get("settings.audio_default_device")}
+					for _, device in ipairs(devices) do
+						options[#options + 1] = device.key
+						names[device.key] = device.name
+					end
+					local label = localization:get("settings.audio_device")
+					local row = SelectRow({
+						form = form, popup_container = popup_container, label = label,
+						options = options, value = selected,
+						format = function(key) return names[key] or key end,
+						on_change = function(key)
+							local ok, err = app:setAudioDevice(key)
+							if not ok and notifications then notifications:post("error", "audio_device_failed", label, err) end
+							section:invalidate()
+						end,
+					})
+					row:setSettingMetadata(label, {"audio", "device", "output"}, nil, keys.devices)
+					controls[#controls + 1] = row
+				end
+			end
 			controls[#controls + 1] = ControlFactory.choice(settings, keys.device_preset, {
 				form = form,
 				popup_container = popup_container,

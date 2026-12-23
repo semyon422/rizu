@@ -80,7 +80,7 @@ function test.wasapi_device(t)
 	end
 	api.BASS_WASAPI_GetInfo = function(info) info.buflen = 240 * 24 return 1 end
 	api.BASS_WASAPI_GetData = function() return 96 * 24 end
-	OutputConfig.set({backend = "wasapi_shared", period = 5, buffer = 20})
+	OutputConfig.set({backend = "wasapi_shared", device_id = 1, period = 5, buffer = 20})
 	out = Output({}, OutputConfig.get(), api)
 	out:play()
 	t:eq(out.channels, 6)

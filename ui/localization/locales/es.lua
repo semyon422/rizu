@@ -207,6 +207,8 @@ return {
 	["settings.music_playback_mode_tip"] = "Elige si los cambios de velocidad de la música conservan el tono. Se aplica al cargar el siguiente Chart.",
 	["settings.audio_latency_system_value"] = "Sistema",
 	["settings.audio_latency_milliseconds"] = "{value} ms",
+	["settings.audio_device"] = "Dispositivo de salida",
+	["settings.audio_default_device"] = "Predeterminado",
 	["settings.audio_device_status"] = "Dispositivo activo: {name} ({driver})",
 	["settings.audio_latency_status"] = "Real: {latency} ms · mínimo: {minimum} ms · periodo: {period} ms · búfer: {buffer} ms",
 	["settings.audio_wasapi_shared_status"] = "Búfer de {buffer} ms · Se solicita un período de 1 ms con cualquier perfil",

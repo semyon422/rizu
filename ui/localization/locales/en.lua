@@ -261,6 +261,8 @@ return {
 	["settings.music_playback_mode_tip"] = "Choose whether music rate changes preserve pitch. Applies on the next chart load.",
 	["settings.audio_latency_system_value"] = "System",
 	["settings.audio_latency_milliseconds"] = "{value} ms",
+	["settings.audio_device"] = "Output device",
+	["settings.audio_default_device"] = "System default",
 	["settings.audio_device_status"] = "Active device: {name} ({driver})",
 	["settings.audio_latency_status"] = "Actual: {latency} ms · minimum: {minimum} ms · period: {period} ms · buffer: {buffer} ms",
 	["settings.audio_wasapi_shared_status"] = "Buffer {buffer} ms · Requests a 1 ms period regardless of preset",

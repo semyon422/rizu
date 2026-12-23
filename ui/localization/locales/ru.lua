@@ -192,6 +192,8 @@ return {
 	["settings.music_playback_mode_tip"] = "Выберите, сохранять ли высоту тона при изменении скорости музыки. Применяется при следующей загрузке чарта.",
 	["settings.audio_latency_system_value"] = "Системное",
 	["settings.audio_latency_milliseconds"] = "{value} мс",
+	["settings.audio_device"] = "Устройство вывода",
+	["settings.audio_default_device"] = "По умолчанию",
 	["settings.audio_device_status"] = "Активное устройство: {name} ({driver})",
 	["settings.audio_latency_status"] = "Фактически: {latency} мс · минимум: {minimum} мс · период: {period} мс · буфер: {buffer} мс",
 	["settings.audio_wasapi_shared_status"] = "Буфер {buffer} мс · Для всех профилей запрашивается период 1 мс",

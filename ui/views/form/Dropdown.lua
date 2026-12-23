@@ -1,3 +1,4 @@
+local fitText = require("ui.formatters.fitText")
 local DropdownItems = require("ui.views.form.DropdownItems")
 local FormControl = require("ui.views.form.FormControl")
 local Colors = require("ui.Colors")
@@ -35,6 +36,8 @@ local Resources = require("ui.Resources")
 ---@field popup_source gui.View Where the options open; they take its width.
 ---@field popup_label boolean Repeat the label above the options.
 local Dropdown = FormControl + {}
+
+Dropdown.text_x = 9
 
 local HEIGHT = 65
 local BODY_Y = 25
@@ -105,7 +108,6 @@ function Dropdown:open()
 	local items = DropdownItems(
 		self,
 		self.options,
-		self.format,
 		source.width,
 		self.row_height,
 		function(value)
@@ -117,8 +119,6 @@ function Dropdown:open()
 		end
 	)
 	items:setValue(self.value)
-	local items_height = items:getAuthoredHeight()
-	items:setSize(source.width, items_height)
 	self.popup_container:open(self, items, source)
 
 	self.items = items
@@ -190,6 +190,14 @@ function Dropdown:onMouseClick(e)
 	return true
 end
 
+---@param value any
+---@param right number Left edge of the chevron or end of the row.
+---@return string
+function Dropdown:getDisplayText(value, right)
+	if value == nil then return "" end
+	return fitText(self.font, self.format(value), right - self.text_x - 8)
+end
+
 function Dropdown:draw()
 	if self.opened then
 		return
@@ -207,12 +215,10 @@ function Dropdown:draw()
 	Painter.setColorTable(Colors.text)
 	love.graphics.setFont(self.font)
 	love.graphics.print(self.label_text, 0, 0)
-	local value_text = self.value == nil and "" or self.format(self.value)
-	love.graphics.print(value_text, 9, BODY_Y + (BODY_HEIGHT - self.font:getHeight()) / 2)
-	self.chevron:draw(
-		self.width - self.chevron:getWidth() - 8,
-		BODY_Y + BODY_HEIGHT - self.chevron:getHeight() - 8
-	)
+	local chevron_x = self.width - self.chevron:getWidth() - 8
+	local text = self:getDisplayText(self.value, chevron_x)
+	love.graphics.print(text, self.text_x, BODY_Y + (BODY_HEIGHT - self.font:getHeight()) / 2)
+	self.chevron:draw(chevron_x, BODY_Y + BODY_HEIGHT - self.chevron:getHeight() - 8)
 end
 
 return Dropdown

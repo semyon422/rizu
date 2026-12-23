@@ -2,7 +2,7 @@ local ffi = require("ffi")
 local bass = require("bass")
 local bass_assert = require("bass.assert")
 local Master = require("rizu.engine.audio.bass.Master")
-local Native = require("rizu.engine.audio.sdl.Native")
+local sdl = require("sdl3.audio")
 local OutputConfig = require("rizu.engine.audio.OutputConfig")
 
 ---@class rizu.audio.sdl.Output: rizu.engine.audio.bass.Master
@@ -25,7 +25,7 @@ end
 function Output:new(sources, config)
 	Master.new(self, sources, true)
 	self.frame_size = self.channels * ffi.sizeof("float")
-	self.stream = Native.open(self.sample_rate, self.channels)
+	self.stream = sdl.open(self.sample_rate, self.channels, config.device_id)
 
 	self.period, self.target_frames = Output.getQueueTiming(self.sample_rate, self.stream.device, config.buffer)
 	self.target_bytes = self.target_frames * self.frame_size
@@ -55,7 +55,7 @@ function Output:release()
 	end
 	if self.stream then
 		self:updateRuntimeStatus(0)
-		Native.close(self.stream)
+		sdl.close(self.stream)
 	end
 	Master.release(self)
 end
@@ -71,7 +71,7 @@ function Output:play()
 	end
 	self.playing = true
 	self:update()
-	Native.play(self.stream)
+	sdl.play(self.stream)
 	self.started = true
 end
 
@@ -80,11 +80,11 @@ function Output:pause()
 		return
 	end
 	self.playing = false
-	Native.pause(self.stream)
+	sdl.pause(self.stream)
 end
 
 function Output:clear()
-	Native.clear(self.stream)
+	sdl.clear(self.stream)
 	self.was_empty = true
 	self:updateRuntimeStatus(0)
 end
@@ -93,7 +93,7 @@ function Output:update()
 	if not self.playing then
 		return
 	end
-	local queued = Native.getQueued(self.stream)
+	local queued = sdl.getQueued(self.stream)
 	local empty = queued == 0
 	if self.started and empty and not self.was_empty then
 		self.underruns = self.underruns + 1
@@ -108,7 +108,7 @@ function Output:update()
 		bass_assert(decoded >= 0 and decoded ~= 0xFFFFFFFF)
 		if decoded > 0 then
 			if self.muted then ffi.fill(self.buffer, decoded) end
-			Native.put(self.stream, self.buffer, decoded)
+			sdl.put(self.stream, self.buffer, decoded)
 			queued = queued + decoded
 			self.was_empty = false
 		end
@@ -120,7 +120,7 @@ end
 ---@param rate number?
 ---@return number audible_position
 function Output:getPosition(decoded_position, rate)
-	local queued_frames = Native.getQueued(self.stream) / self.frame_size
+	local queued_frames = sdl.getQueued(self.stream) / self.frame_size
 	return decoded_position - (queued_frames / self.sample_rate + self.period) * (rate or 1)
 end
 

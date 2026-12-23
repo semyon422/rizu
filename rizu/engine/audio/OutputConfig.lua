@@ -2,16 +2,11 @@
 
 ---@class rizu.audio.OutputConfigData
 ---@field backend rizu.AudioBackend
+---@field device_id integer?
 ---@field period number
 ---@field buffer number
 
----@class rizu.audio.OutputDevice
----@field id integer
----@field name string
----@field driver string
----@field sample_rate integer
----@field channels integer
----@field sample_frames integer
+---@alias rizu.audio.OutputDevice audio.Device.Format
 
 ---@class rizu.audio.OutputRuntimeStatus
 ---@field queued_ms number
@@ -48,6 +43,7 @@ local runtime_status
 function OutputConfig.set(config)
 	current = {
 		backend = config.backend,
+		device_id = config.device_id,
 		period = config.period,
 		buffer = config.buffer,
 	}
