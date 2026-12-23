@@ -262,8 +262,6 @@ return {
 	["settings.osu_cursor_scale_tip"] = "osu! 玩法中光标的缩放。",
 	["settings.enable_cheats"] = "启用作弊",
 	["settings.enable_cheats_tip"] = "显示作弊玩法选项。关闭后会重置为默认值。",
-	["settings.advanced_options"] = "高级选项",
-	["settings.advanced_options_tip"] = "显示高级音频选项：后端、延迟、播放模式以及各格式的按键音音量。",
 	["settings.tempo_factor"] = "节拍系数",
 	["settings.tempo_factor_tip"] = "滚动速度以哪个谱面节拍为基准进行缩放。",
 	["settings.tempo_factor_average"] = "平均",

@@ -6,7 +6,6 @@ local Localization = require("ui.localization.Localization")
 local PopupContainer = require("ui.views.PopupContainer")
 local Resources = require("ui.Resources")
 local Screen = require("gui.Screen")
-local Settings = require("rizu.config.Settings")
 local UiConfig = require("ui.UiConfig")
 
 local test = {}
@@ -54,7 +53,6 @@ function test.rows_form_one_rounded_group_per_section(t)
 	local config, screen = createConfig()
 	run(screen, 2)
 
-	t:eq(config.settings:getBoolean(Settings.keys.misc.advanced_options), false)
 	t:eq(config.visible_sections[1].name, config.localization:get("settings.audio"))
 	t:eq(config.visible_sections[2].name, config.localization:get("settings.audio_backend"))
 
