@@ -51,19 +51,21 @@ function ChartviewFormatter:getTimeRate()
 	}
 end
 
+---@param diff_column string? Column to read instead of the selected difficulty calculator setting
 ---@return {value: string, postfix: string, color: gui.Color}
-function ChartviewFormatter:getDifficulty()
+function ChartviewFormatter:getDifficulty(diff_column)
 	local mode = self.chartview.chartmeta_mode
 	if mode and mode ~= "mania" then
 		return {value = "—", postfix = "EXPERIMENTAL", color = {0.6, 0.8, 1, 1}}
 	end
-	local diff_column = self.settings:getChoice(Settings.keys.select.diff_column)
-	local calc = diff_column:match("^(.+)_diff$") or diff_column
-	local num = self.chartview[diff_column] or self.chartview.difficulty ---@type number?
+	---@type string
+	local column = diff_column or self.settings:getChoice(Settings.keys.select.diff_column)
+	local calc = column:match("^(.+)_diff$") or column
+	local num = self.chartview[column] or self.chartview.difficulty ---@type number?
 	if not num then
 		return {value = "—", postfix = calc:upper(), color = {1, 1, 1, 1}}
 	end
-	if diff_column ~= "rizu_diff" then
+	if column ~= "rizu_diff" then
 		num = num * self.time_rate
 	end
 
@@ -72,7 +74,7 @@ function ChartviewFormatter:getDifficulty()
 	return {
 		value = ("%0.01f"):format(num),
 		postfix = postfix,
-		color = Color.diffToColor(diff_column, num, {1, 1, 1, 1})
+		color = Color.diffToColor(column, num, {1, 1, 1, 1})
 	}
 end
 

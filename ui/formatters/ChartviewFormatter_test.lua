@@ -106,6 +106,26 @@ function test.difficulty_value_comes_from_the_chosen_column(t)
 end
 
 ---@param t testing.T
+function test.difficulty_column_can_be_forced(t)
+	local settings = {getChoice = function() return "osu_diff" end}
+	local formatter = ChartviewFormatter({osu_diff = 5, enps_diff = 3, rizu_diff = 20}, settings)
+	formatter:setTimeRate(1.5)
+
+	local forced = formatter:getDifficulty("rizu_diff")
+	t:eq(forced.value, "20.0", "rizu value, not scaled by the rate like the other calculators")
+	t:eq(forced.postfix, "RIZU")
+
+	-- Forcing a column needs no settings lookup at all.
+	local bare = ChartviewFormatter({rizu_diff = 7}, {})
+	t:eq(bare:getDifficulty("rizu_diff").value, "7.0")
+	t:eq(bare:getDifficulty("rizu_diff").postfix, "RIZU")
+
+	local missing = ChartviewFormatter({osu_diff = 5}, settings):getDifficulty("rizu_diff")
+	t:eq(missing.value, "—")
+	t:eq(missing.postfix, "RIZU")
+end
+
+---@param t testing.T
 function test.rizu_difficulty_is_colored_on_the_msd_scale(t)
 	local settings = {getChoice = function() return "rizu_diff" end}
 	local low = ChartviewFormatter({difficulty = 10, chartdiff_inputmode = "7key"}, settings):getDifficulty().color
