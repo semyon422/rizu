@@ -50,6 +50,7 @@ userdata/mcp.lua
 userdata/mcp_sessions.json
 userdata/needle.lua
 userdata/network.lua
+userdata/gamemodes.lua
 
 moddedgame
 /build/
