@@ -24,7 +24,7 @@
 	<div class="zzz-panel settings-panel">
 		<div class="zzz-hazard" aria-hidden="true"></div>
 
-		<form action="/users/<%= user.id %>/settings" method="post" x-data="{ avatarUrl: <%- avatar_json %>, bannerUrl: <%- banner_json %> }">
+		<form action="/users/<%= user.id %>/settings" method="post" x-data="{ avatarUrl: <%= avatar_json %>, bannerUrl: <%= banner_json %> }">
 			<section class="settings-section">
 				<h2 class="settings-section__title">Preferences</h2>
 				<p class="settings-section__subtitle">Username, contacts, country and timezone shown on your profile.</p>
