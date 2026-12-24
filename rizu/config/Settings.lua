@@ -352,7 +352,7 @@ function Settings.createConfig(filesystem)
 	config:setDefaultBoolean(gr.unlimited_fps, false)
 	config:setDefaultBoolean(gr.fullscreen, false)
 	config:setDefaultChoice(gr.fullscreen_type, "exclusive", {"desktop", "exclusive"})
-	config:setDefaultNumber(gr.vsync, 0, -1, 1, 1)
+	config:setDefaultNumber(gr.vsync, jit.os == "Windows" and 1 or 0, -1, 1, 1)
 	config:setDefaultBoolean(gr.vsync_on_select, true)
 	config:setDefaultNumber(gr.msaa, 0, 0, 16, 1) -- We don't need it
 	config:setDefaultBoolean(gr.borderless, false)

@@ -98,8 +98,6 @@ function WindowModel:updateWindowState()
 	local fullscreen = settings:getBoolean(keys.fullscreen)
 	local fullscreen_type = settings:getChoice(keys.fullscreen_type)
 	if self.fullscreen ~= fullscreen or (fullscreen and self.fullscreentype ~= fullscreen_type) then
-		self.fullscreen = fullscreen
-		self.fullscreentype = fullscreen_type
 		self:setFullscreen(fullscreen, fullscreen_type)
 	end
 
@@ -126,6 +124,8 @@ end
 ---@param fullscreen boolean
 ---@param fullscreentype love.FullscreenType
 function WindowModel:setFullscreen(fullscreen, fullscreentype)
+	self.fullscreen = fullscreen
+	self.fullscreentype = fullscreentype
 	local keys = Settings.keys.graphics
 	local width = self.settings:getNumber(keys.window_width)
 	local height = self.settings:getNumber(keys.window_height)
