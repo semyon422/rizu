@@ -7,9 +7,10 @@ local test = {}
 
 ---Runs the copy command with a selected chart, returns the clipboard text and the posted notification kinds.
 ---@param chart table?
+---@param command_id string?
 ---@return string?
 ---@return string[]
-local function copy(chart)
+local function copy(chart, command_id)
 	local api = FakeGameApi()
 	function api.charts:getSelectedChart() return chart end
 	local posted = {}
@@ -19,12 +20,23 @@ local function copy(chart)
 	love.system.setClipboardText = function(text) clipboard = text end ---@diagnostic disable-line: duplicate-set-field
 	local ui = {api = api} ---@type table
 	for _, command in ipairs(UiSelectCommands({} --[[@as rizu.game.GameController]], ui --[[@as ui.UserInterface]])) do
-		if command.id == "ui.select.copy_pattern_chart" then
+		if command.id == (command_id or "ui.select.copy_pattern_chart") then
 			command.callback({})
 		end
 	end
 	love.system.setClipboardText = set
 	return clipboard, posted
+end
+
+function test.copies_chart_hash(t)
+	local hash = "0123456789abcdef0123456789abcdef"
+	local text, posted = copy({hash = hash, index = 2}, "ui.select.copy_chart_hash")
+	t:eq(text, hash)
+	t:tdeq(posted, {"success"})
+
+	text, posted = copy(nil, "ui.select.copy_chart_hash")
+	t:eq(text, nil)
+	t:tdeq(posted, {"error"})
 end
 
 function test.copies_notes(t)

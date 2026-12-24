@@ -109,6 +109,20 @@ return function(game, ui)
 			end,
 		},
 		{
+			id = "ui.select.copy_chart_hash",
+			title = "Select: Copy Chart MD5 Hash",
+			description = "Copies the selected chart's MD5 hash to the clipboard",
+			callback = function()
+				local chart = ui.api.charts:getSelectedChart()
+				if not chart then
+					ui.api.notifications:post("error", "chart_hash_failed", "Can't copy the chart hash", "No chart is selected")
+					return
+				end
+				love.system.setClipboardText(chart.hash)
+				ui.api.notifications:post("success", "chart_hash_copied", "Chart MD5 hash copied", chart.hash)
+			end,
+		},
+		{
 			id = "ui.select.copy_pattern_chart",
 			title = "Select: Copy Chart For Pattern Labeling",
 			description = "Copies the selected chart's notes, to paste into calc/pattern_editor.html",
