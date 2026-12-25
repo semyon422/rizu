@@ -67,6 +67,7 @@ function ProfileScoreList:new(scores, localization)
 	self.max_page = 1
 	self.total = 0
 	self.sort_key = "overall"
+	self.mode = "top"
 	self.shown = true
 	self.inputmode = nil
 	self.font_title = Resources.getFont("bold", 20)
@@ -86,6 +87,15 @@ function ProfileScoreList:new(scores, localization)
 		self.sort_buttons[#self.sort_buttons + 1] = button
 	end
 	sort_row:fitContent()
+    sort_row:add(View():setSize(24, 1))
+    self.mode_buttons = {}
+    for _, key in ipairs({"top", "recent"}) do
+        local label = key == "top" and "TOP" or "RECENT"
+        local button = sort_row:add(Button(label, function() self:setMode(key) end, key))
+        self.mode_buttons[#self.mode_buttons + 1] = button
+    end
+    sort_row:fitContent()
+
 
 	local page_row = self:add(FlowContainer({direction = "row", gap = 12, align = 0.5}))
 	self.first_button = page_row:add(Button("<<", function() self:setPage(1) end))
@@ -100,12 +110,27 @@ function ProfileScoreList:new(scores, localization)
 	self.rows_view:setDraw(function(view) self:drawRows(view) end)
 	self:fitContent()
 	self:updateSortButtons()
+    self:updateModeButtons()
 end
 
 function ProfileScoreList:updateSortButtons()
 	for _, button in ipairs(self.sort_buttons) do
 		button:setSelected(button.value == self.sort_key)
 	end
+end
+
+function ProfileScoreList:updateModeButtons()
+    for _, button in ipairs(self.mode_buttons) do
+        button:setSelected(button.value == self.mode)
+    end
+end
+
+function ProfileScoreList:setMode(mode)
+    if self.mode == mode then return end
+    self.mode = mode
+    self.page = 1
+    self:updateModeButtons()
+    self:refresh()
 end
 
 function ProfileScoreList:setInputmode(inputmode)
@@ -138,7 +163,7 @@ end
 
 function ProfileScoreList:refresh()
 	if not self.inputmode then return end
-	self.scores:getLocalProfileScores(self.inputmode, self.sort_key, self.page, PAGE_SIZE, function(result, err)
+	self.scores:getLocalProfileScores(self.inputmode, self.sort_key, self.mode, self.page, PAGE_SIZE, function(result, err)
 		if err or not result then return end
 		self.items = result.items or {}
 		self.total = result.total or 0
@@ -163,6 +188,10 @@ function ProfileScoreList:setVisible(visible)
 	for _, button in ipairs(self.sort_buttons) do
 		button.draw_enabled = visible
 		button.handles_mouse_input = visible
+	end
+	for _, button in ipairs(self.mode_buttons) do
+	    button.draw_enabled = visible
+	    button.handles_mouse_input = visible
 	end
 	self.first_button.draw_enabled = visible
 		self.first_button.handles_mouse_input = visible

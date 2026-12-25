@@ -192,10 +192,10 @@ end
 ---@param page integer
 ---@param page_size integer
 ---@param f fun(result: table?, err: string?)
-function Scores:getLocalProfileScores(inputmode, sort_key, page, page_size, f)
+function Scores:getLocalProfileScores(inputmode, sort_key, mode, page, page_size, f)
 	thread.coro(function()
 		local library = self.selector.library
-		local ok, result = pcall(library.getLocalProfileScoresAsync, library, inputmode, sort_key, page, page_size)
+		local ok, result = pcall(library.getLocalProfileScoresAsync, library, inputmode, sort_key, mode, page, page_size)
 		if not ok then
 			return f(nil, tostring(result))
 		end
