@@ -220,6 +220,38 @@ function Worker:getLocalProfile(inputmode)
 	}
 end
 
+local local_profile_sort_columns = {
+	overall = "rating_rizu",
+	speed = "rating_speed",
+	stamina = "rating_stamina",
+	jacks = "rating_jacks",
+	technical = "rating_technical",
+}
+
+---@param inputmode string
+---@param sort_key "overall"|"speed"|"stamina"|"jacks"|"technical"
+---@param page integer?
+---@param page_size integer?
+---@return {items: sea.Chartplayview[], total: integer, page: integer, page_size: integer, max_page: integer, sort_key: string, column: string}
+function Worker:getLocalProfileScores(inputmode, sort_key, page, page_size)
+	local repo = ChartsRepo(self.db.models)
+	local column = local_profile_sort_columns[sort_key] or "rating_rizu"
+	page_size = page_size or 6
+	local total = repo:getLocalProfileScoresCount(1, inputmode)
+	local max_page = math.max(1, math.ceil(total / page_size))
+	page = math.max(1, math.min(page or 1, max_page))
+	local offset = (page - 1) * page_size
+	local items = repo:getLocalProfileScores(1, column, page_size, offset, inputmode)
+	return {
+		items = items,
+		total = total,
+		page = page,
+		page_size = page_size,
+		max_page = max_page,
+		sort_key = sort_key,
+		column = column,
+	}
+end
 ---The local player's plays since a time: how many, the best ratings of the passed ones (nil before the first
 ---pass), and on how many charts one of them is #1 of the local leaderboard, which is sorted by rating.
 ---@param since integer Unix time

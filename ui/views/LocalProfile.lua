@@ -9,6 +9,7 @@ local Label = require("ui.views.Label")
 local AvatarShader = require("ui.views.AvatarShader")
 local ScrollView = require("gui.ScrollView")
 local fitText = require("ui.formatters.fitText")
+local ProfileScoreList = require("ui.views.ProfileScoreList")
 
 local lg = love.graphics
 
@@ -17,7 +18,7 @@ local PADDING_Y = 40
 local HEADER_HEIGHT = 100
 local AVATAR_SIZE = 96
 local AVATAR_RADIUS = 14
-local RADAR_SIZE = 400
+local RADAR_SIZE = 250
 local SIDEBAR_WIDTH = 340
 local BODY_GAP = 48
 local SOURCE_BUTTON_HEIGHT = 44
@@ -196,7 +197,7 @@ end
 function Radar:draw()
 	Painter.snapToPixel()
 	local cx, cy = self.width / 2, self.height / 2
-	local radius = math.min(self.width, self.height) / 2 - 54
+	local radius = math.min(self.width, self.height) / 2 - 32
 
 	---@type number[]
 	local cosines = {}
@@ -259,7 +260,7 @@ function Radar:draw()
 		lg.circle("fill", point[1], point[2], 5, 16)
 	end
 
-	local font = Resources.getFont("bold", 16)
+	local font = Resources.getFont("bold", 13)
 	Painter.setColorTable(Colors.text)
 	lg.setFont(font)
 	for i, label in ipairs(self.labels) do
@@ -456,7 +457,7 @@ function LocalProfile:createBody(localization)
 	self:add(body, "*")
 	local sidebar = body:add(View(), SIDEBAR_WIDTH)
 	self:createSidebar(sidebar, localization)
-	local main = body:add(View(), "*")
+	local main = body:add(FlowContainer({direction = "column", gap = 24, align = 0.5}), "*")
 	self:createLower(main, localization)
 end
 
@@ -549,7 +550,7 @@ end
 ---@param localization ui.localization.Localization
 function LocalProfile:createLower(main, localization)
 	-- Radar and skill values form one group, centered in the area right of the sidebar and on each other's Y.
-	local group = main:add(FlowContainer({direction = "row", gap = 64, align = 0.5}))
+	local group = main:add(FlowContainer({direction = "row", gap = 48, align = 0.5}))
 	self.lower_group = group
 	self.radar = group:add(Radar(localization))
 
@@ -568,13 +569,17 @@ function LocalProfile:createLower(main, localization)
 			font_name = "bold", font_size = 15, text = localization:get(skill.key):upper(),
 		}))
 		self.skill_values[skill.id] = column:add(Label({
-			font_name = "bold", font_size = 48, text = "-", color = color,
+			font_name = "bold", font_size = 26, text = "-", color = color,
 		}))
 		column:fitContent()
 	end
 	skills:fitContent()
 	group:fitContent()
-	group:setAlignment(0.5, 0.5)
+	group:setAlignment(0.5, 0)
+	self.profile_scores = main:add(ProfileScoreList(self.api.scores, localization))
+	self.profile_scores:setAlignment(0.5, 0)
+	self.profile_scores:setVisible(true)
+	self.profile_scores:setInputmode(self.mode)
 end
 
 function LocalProfile:load()
@@ -665,6 +670,15 @@ end
 
 ---Asks for the numbers of the current source again, so plays made since are counted.
 function LocalProfile:refresh()
+	if self.profile_scores then
+		if self.source == "online" then
+			self.profile_scores:clear()
+			self.profile_scores:setVisible(false)
+		else
+			self.profile_scores:setVisible(true)
+	self.profile_scores:setInputmode(self.mode)
+		end
+	end
 	if self.source == "online" then
 		self:refreshOnline()
 	else
@@ -729,6 +743,11 @@ function LocalProfile:applyProfile(data)
 	for _, column in ipairs(self.skill_columns) do column:fitContent() end
 	self.skills_row:fitContent()
 	self.lower_group:fitContent()
+end
+
+---@param key "overall"|"rating"
+function LocalProfile:setSort(key)
+	if self.profile_scores then self.profile_scores:setSort(key) end
 end
 
 function LocalProfile:draw()

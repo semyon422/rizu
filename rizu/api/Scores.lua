@@ -186,6 +186,23 @@ function Scores:getLocalProfile(inputmode, f)
 	end)()
 end
 
+---Reads the local profile's scores in the background, sorted by a Rizu rating column.
+---@param inputmode string
+---@param sort_key string
+---@param page integer
+---@param page_size integer
+---@param f fun(result: table?, err: string?)
+function Scores:getLocalProfileScores(inputmode, sort_key, page, page_size, f)
+	thread.coro(function()
+		local library = self.selector.library
+		local ok, result = pcall(library.getLocalProfileScoresAsync, library, inputmode, sort_key, page, page_size)
+		if not ok then
+			return f(nil, tostring(result))
+		end
+		f(result, nil)
+	end)()
+end
+
 ---Unix time the game started at.
 ---@return integer
 function Scores:getSessionStart() return self.session_start end
