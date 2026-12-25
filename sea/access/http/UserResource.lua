@@ -237,6 +237,21 @@ local function hex_to_integer(str)
 	return tonumber(str:sub(2, #str), 16) or 0
 end
 
+--- Native forms need an HTTP redirect; HX-Location is only understood by
+--- HTMX. Keep the existing behavior for explicitly HTMX-driven submissions.
+---@param req web.IRequest
+---@param res web.IResponse
+---@param user_id integer
+local function redirect_settings(req, res, user_id)
+	local location = ("/users/%i/settings"):format(user_id)
+	if req.headers:get("HX-Request") == "true" then
+		res.headers:set("HX-Location", location)
+	else
+		res.status = 303
+		res.headers:set("Location", location)
+	end
+end
+
 ---@param req web.IRequest
 ---@param res web.IResponse
 ---@param ctx sea.RequestContext
@@ -286,7 +301,7 @@ function UserResource:updateSettings(req, res, ctx)
 		return
 	end
 
-	res.headers:set("HX-Location", ("/users/%i/settings"):format(user_id))
+	redirect_settings(req, res, user_id)
 end
 
 ---@param req web.IRequest
@@ -325,7 +340,7 @@ function UserResource:updateEmail(req, res, ctx)
 		return
 	end
 
-	res.headers:set("HX-Location", ("/users/%i/settings"):format(ctx.session_user.id))
+	redirect_settings(req, res, ctx.session_user.id)
 end
 
 ---@param req web.IRequest
@@ -369,7 +384,7 @@ function UserResource:updatePassword(req, res, ctx)
 		return
 	end
 
-	res.headers:set("HX-Location", ("/users/%i/settings"):format(ctx.session_user.id))
+	redirect_settings(req, res, ctx.session_user.id)
 end
 
 ---@param req web.IRequest
