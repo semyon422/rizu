@@ -44,7 +44,7 @@ return function(config)
 
 	local eye_button = ""
 	if toggle then
-		eye_button = ([[<button type="button" class="auth-v2__eye-button" aria-label="Show %s" :aria-label="%s ? 'Hide %s' : 'Show %s'" @click="%s = !%s"><span x-show="!%s">%s</span><span x-show="%s" x-cloak>%s</span></button>]]):format(
+		eye_button = ([[<button type="button" class="auth-v2__eye-button" aria-label="Show %s" :aria-label="%s ? 'Hide %s' : 'Show %s'" @mousedown.prevent @click="%s = !%s; $nextTick(() => $el.previousElementSibling.focus())"><span x-show="!%s">%s</span><span x-show="%s" x-cloak>%s</span></button>]]):format(
 			toggle_label, toggle, toggle_label, toggle_label, toggle, toggle, toggle, Icon("eye"), toggle, Icon("eye-off")
 		)
 	end

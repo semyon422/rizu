@@ -36,7 +36,7 @@ function test.renders_password_toggle(t)
 
 	t:ne(html:find([[:type="showPassword ? 'text' : 'password'"]], 1, true), nil)
 	t:ne(html:find([[aria-label="Show password"]], 1, true), nil)
-	t:ne(html:find([[@click="showPassword = !showPassword"]], 1, true), nil)
+	t:ne(html:find([[@mousedown.prevent @click="showPassword = !showPassword; $nextTick(() => $el.previousElementSibling.focus())"]], 1, true), nil)
 	t:ne(html:find([[x-show="!showPassword"]], 1, true), nil)
 	t:ne(html:find([[x-show="showPassword" x-cloak]], 1, true), nil)
 end
