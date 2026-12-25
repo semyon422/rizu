@@ -33,4 +33,9 @@ function UserSettingsPage:canSeeAdminTools()
 	return self.users_access:isStaff(self.session_user, os.time())
 end
 
+---@return boolean
+function UserSettingsPage:canResetPassword()
+	return self.users_access:canResetPassword(self.session_user, self.target_user, os.time())
+end
+
 return UserSettingsPage

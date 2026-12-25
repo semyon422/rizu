@@ -127,6 +127,22 @@ function UsersRepo:updateUser(user)
 end
 
 ---@param id integer
+---@param password_hash string
+---@param current_hash string?
+---@return sea.User?
+function UsersRepo:updateUserPassword(id, password_hash, current_hash)
+	return self.models.users:update({password = password_hash}, {id = assert(id), password = current_hash})[1]
+end
+
+---@param id integer
+---@param current_hash string
+---@param email string
+---@return sea.User?
+function UsersRepo:updateUserEmail(id, current_hash, email)
+	return self.models.users:update({email = email}, {id = assert(id), password = assert(current_hash)})[1]
+end
+
+---@param id integer
 ---@return sea.User?
 function UsersRepo:deleteUser(id)
 	return self.models.users:delete({id = assert(id)})[1]
@@ -390,6 +406,43 @@ end
 
 --------------------------------------------------------------------------------
 
+--- Serialize authentication/credential writes so a concurrent login or
+--- self-service recovery cannot restore credentials after an admin reset.
+---@generic T
+---@param callback fun(): T?, string?
+---@return T?, string?
+function UsersRepo:credentialTransaction(callback)
+	local orm = self.models._orm
+	orm:begin("immediate")
+	local ok, result, err = pcall(callback)
+	if ok then
+		local committed, commit_err = pcall(orm.commit, orm)
+		if committed then return result, err end
+		orm.db:exec("ROLLBACK")
+		error(commit_err, 0)
+	end
+	orm.db:exec("ROLLBACK")
+	error(result, 0)
+end
+
+---@param user_id integer
+function UsersRepo:revokeSessions(user_id)
+	self.models.sessions:update({active = false}, {user_id = assert(user_id), active = true})
+end
+
+---@param user_id integer
+function UsersRepo:revokePasswordResetCodes(user_id)
+	self.models.auth_codes:update({used = true}, {user_id = assert(user_id), type = "password_reset", used = false})
+end
+
+---@param id integer
+---@param user_id integer
+---@param time integer
+---@return sea.Session?
+function UsersRepo:refreshActiveSession(id, user_id, time)
+	return self.models.sessions:update({updated_at = time}, {id = assert(id), user_id = assert(user_id), active = true})[1]
+end
+
 ---@param code string
 ---@return sea.AuthCode?
 function UsersRepo:getAuthCode(code)
@@ -408,10 +461,10 @@ function UsersRepo:createAuthCode(auth_code)
 	return self.models.auth_codes:create(auth_code)
 end
 
----@param auth_code sea.AuthCode
----@return sea.AuthCode
-function UsersRepo:updateAuthCode(auth_code)
-	return self.models.auth_codes:update(auth_code, {id = assert(auth_code.id)})[1]
+---@param code string
+---@return sea.AuthCode?
+function UsersRepo:consumeAuthCode(code)
+	return self.models.auth_codes:update({used = true}, {code = assert(code), used = false})[1]
 end
 
 ---@param id integer

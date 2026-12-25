@@ -54,4 +54,18 @@ function UsersAccess:canCreateAuthCode(user, time)
 	return user:hasRole("owner", time)
 end
 
+--- Credential reset can transfer control of an account. Only an administrator
+--- (or owner) strictly above the target may reset someone else's password.
+---@param user sea.User
+---@param target_user sea.User
+---@param time integer
+---@return boolean
+function UsersAccess:canResetPassword(user, target_user, time)
+	return not user:isAnon() and not target_user:isAnon()
+		and not user.is_banned
+		and user.id ~= target_user.id
+		and user:hasRole("admin", time)
+		and self:canUpdate(user, target_user, time)
+end
+
 return UsersAccess

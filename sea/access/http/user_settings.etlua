@@ -144,6 +144,7 @@
 			</section>
 		</form>
 
+		<% if session_user.id == user.id then %>
 		<section class="settings-section">
 			<h2 class="settings-section__title">Credentials</h2>
 			<p class="settings-section__subtitle">Be sure to change your password from time to time.</p>
@@ -154,11 +155,16 @@
 			</div>
 		</section>
 
+		<% end %>
+
 		<% if page:canSeeAdminTools() then %>
 			<section class="settings-section">
 				<h2 class="settings-section__title">Admin tools</h2>
 
 				<div class="form-actions" style="margin-top: 16px;">
+					<% if page:canResetPassword() then %>
+						<a href="/admin/users/<%= user.id %>" class="zzz-btn-primary">Manage account / reset password</a>
+					<% end %>
 					<% if page:canBan() then %>
 						<% if user.is_banned then %>
 							<a hx-delete="/users/<%= user.id %>/ban" class="zzz-btn-secondary">Unban</a>

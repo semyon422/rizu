@@ -22,6 +22,7 @@ local files = {
 	"sea/access/http/user.css",
 	"sea/access/http/auth.css",
 	"sea/access/http/settings.css",
+	"sea/access/http/admin_users.css",
 }
 
 ---@param path string

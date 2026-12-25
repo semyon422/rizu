@@ -1,0 +1,50 @@
+<% local http_util = require("web.http.util") %>
+<div class="admin-users">
+<div class="page-head">
+	<h1 class="page-title">User management</h1>
+	<p class="page-subtitle">Find an account and open its administrative controls.</p>
+</div>
+
+<div class="toolbar">
+	<form action="/admin/users" method="get" hx-boost="false" class="admin-users__search">
+		<div class="admin-users__search-field">
+		<label class="zzz-label" for="admin-user-search">Username or ID</label>
+		<input class="zzz-input" id="admin-user-search" name="search" type="search" maxlength="32" value="<%= search %>" placeholder="Username or #ID">
+		</div>
+		<button class="zzz-btn-primary" type="submit">Search</button>
+		<% if search ~= "" then %><a class="zzz-btn-secondary" href="/admin/users">Clear</a><% end %>
+	</form>
+	<span class="admin-users__count"><%= total %> account<%= total == 1 and "" or "s" %></span>
+</div>
+
+<div class="zzz-panel table-panel admin-users__table">
+	<div class="zzz-hazard" aria-hidden="true"></div>
+	<table class="data-table">
+		<thead><tr><th scope="col">ID</th><th scope="col">Username</th><th scope="col">Account</th></tr></thead>
+		<tbody>
+			<% for _, entry in ipairs(users) do %>
+				<tr>
+					<td>#<%= entry.id %></td>
+					<td><a href="/users/<%= entry.id %>"><%= entry.name %></a></td>
+					<td><a class="zzz-btn-secondary" href="/admin/users/<%= entry.id %>">Manage →</a></td>
+				</tr>
+			<% end %>
+			<% if #users == 0 then %><tr><td colspan="3">No matching accounts.</td></tr><% end %>
+		</tbody>
+	</table>
+</div>
+
+<% if pages > 1 then %>
+	<nav class="toolbar" aria-label="Pagination">
+		<div class="toolbar__group">
+			<% if current_page > 1 then %>
+				<a class="zzz-btn-secondary" href="/admin/users?<%= http_util.query({search = search, page = current_page - 1}) %>">← Previous</a>
+			<% end %>
+			<span>Page <%= current_page %> of <%= pages %></span>
+			<% if current_page < pages then %>
+				<a class="zzz-btn-secondary" href="/admin/users?<%= http_util.query({search = search, page = current_page + 1}) %>">Next →</a>
+			<% end %>
+		</div>
+	</nav>
+<% end %>
+</div>

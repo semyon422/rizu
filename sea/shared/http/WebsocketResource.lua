@@ -68,8 +68,17 @@ function WebsocketResource:server(req, res, ctx)
 
 	local peer = Peer(task_handler, ws_peer, nats, inbox, ctx.session_user, ctx.ip, ctx.port, ctx.peer_id, ctx.session)
 
+	local users = self.domain.users
 	function ws.protocol:text(payload, fin)
 		if not fin then return end
+		if not peer.user:isAnon() then
+			-- A reset/logout can revoke an already-connected session.
+			-- Check before dispatch rather than trusting cached handshake data.
+			if not peer.session or not users:checkSession(peer.session) then
+				ws:send_close(1008, "Session expired")
+				return
+			end
+		end
 
 		local msg = ws_peer:decode(payload)
 		if not msg then return end

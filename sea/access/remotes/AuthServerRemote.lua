@@ -25,14 +25,18 @@ function AuthServerRemote:checkSession()
 	return self.users:checkSession(self.session)
 end
 
----@return sea.Session?
-function AuthServerRemote:updateSession()
-	return self.users:updateSession(self.user, self.session)
-end
-
 local function clear_copy(src, dst)
 	table_util.clear(dst)
 	table_util.copy(src, dst)
+end
+
+---@return sea.Session?
+function AuthServerRemote:updateSession()
+	local session = self.users:updateSession(self.user, self.session)
+	if session then
+		clear_copy(session, self.session)
+	end
+	return session
 end
 
 ---@param token string

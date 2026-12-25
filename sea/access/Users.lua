@@ -7,6 +7,7 @@ local Session = require("sea.access.Session")
 local SessionInsecure = require("sea.access.SessionInsecure")
 local AuthCode = require("sea.access.AuthCode")
 local BanchoCredentials = require("sea.access.BanchoCredentials")
+local types = require("sea.shared.types")
 
 ---@class sea.Users
 ---@operator call: sea.Users
@@ -78,6 +79,39 @@ function Users:findUserByName(name)
 	return self.users_repo:findUserByName(name)
 end
 
+---@private
+---@param user sea.User
+---@param ip string
+---@param time integer
+---@param is_register boolean
+---@return sea.Session
+function Users:createSession(user, ip, time, is_register)
+	local values = SessionInsecure()
+	values.user_id = user.id
+	values.active = true
+	values.ip = ip
+	values.created_at = time
+	values.updated_at = time
+	local session = assert(self.users_repo:createSession(values))
+
+	local location = self.users_repo:getUserLocation(user.id, ip)
+	if location then
+		location.sessions_count = location.sessions_count + 1
+		location.updated_at = time
+		assert(self.users_repo:updateUserLocation(location))
+	else
+		location = UserLocation()
+		location.user_id = user.id
+		location.ip = ip
+		location.created_at = time
+		location.updated_at = time
+		location.is_register = is_register
+		location.sessions_count = 1
+		assert(self.users_repo:createUserLocation(location))
+	end
+	return session
+end
+
 ---@param _ sea.User
 ---@param ip string
 ---@param time integer
@@ -113,29 +147,13 @@ function Users:register(_, ip, time, user_values)
 	user.latest_activity = time
 	user.created_at = time
 
-	user = self.users_repo:createUser(user)
-	self.bancho_credentials:syncPassword(user.id, user_values.password, time)
+	local bancho_hash = self.bancho_credentials:digest(user_values.password)
+	return self.users_repo:credentialTransaction(function()
+		user = self.users_repo:createUser(user)
+		assert(self.bancho_credentials:saveHash(user.id, bancho_hash, time))
 
-	local session = SessionInsecure()
-	session.user_id = user.id
-	session.active = true
-	session.ip = ip
-	session.created_at = time
-	session.updated_at = time
-
-	session = self.users_repo:createSession(session)
-
-	user_location = UserLocation()
-	user_location.user_id = user.id
-	user_location.ip = ip
-	user_location.created_at = time
-	user_location.updated_at = time
-	user_location.is_register = true
-	user_location.sessions_count = 1
-
-	self.users_repo:createUserLocation(user_location)
-
-	return {session = session, user = user}
+		return {session = self:createSession(user, ip, time, true), user = user}
+	end)
 end
 
 ---@param _ sea.User
@@ -159,36 +177,18 @@ function Users:login(_, ip, time, user_values)
 		return nil, "invalid_credentials"
 	end
 
-	self.bancho_credentials:syncPassword(user.id, user_values.password, time)
-	user = user:hideCredentials()
+	-- Hash before taking SQLite's write lock, then check for concurrent resets.
+	local bancho_hash = self.bancho_credentials:digest(user_values.password)
+	return self.users_repo:credentialTransaction(function()
+		local current = self.users_repo:findUserInsecureByEmail(user_values.email)
+		if not current or current.id ~= user.id or current.password ~= user.password then
+			return nil, "invalid_credentials"
+		end
+		assert(self.bancho_credentials:saveHash(current.id, bancho_hash, time))
+		local user = current:hideCredentials()
 
-	local session = SessionInsecure()
-	session.active = true
-	session.created_at = time
-	session.user_id = user.id
-	session.active = true
-	session.ip = ip
-	session.created_at = time
-	session.updated_at = time
-
-	session = self.users_repo:createSession(session)
-
-	local user_location = self.users_repo:getUserLocation(user.id, ip)
-	if not user_location then
-		user_location = UserLocation()
-		user_location.user_id = user.id
-		user_location.ip = ip
-		user_location.created_at = time
-		user_location.updated_at = time
-		user_location.is_register = false
-		user_location.sessions_count = 0
-		user_location = assert(self.users_repo:createUserLocation(user_location))
-	end
-
-	user_location.sessions_count = user_location.sessions_count + 1
-	self.users_repo:updateUserLocation(user_location)
-
-	return {session = session, user = user}
+		return {session = self:createSession(user, ip, time, false), user = user}
+	end)
 end
 
 ---@param user sea.User
@@ -242,64 +242,96 @@ function Users:updateUser(user, user_update, time)
 	return self.users_repo:updateUser(user_update)
 end
 
+---@private
+---@param user sea.User
+---@param password string
+---@return string?, string?
+function Users:verifyPassword(user, password)
+	if user:isAnon() then
+		return nil, "not allowed"
+	end
+	local account = self.users_repo:getUserInsecure(user.id)
+	if not account then
+		return nil, "not found"
+	end
+	if not self.password_hasher:verify(password, account.password) then
+		return nil, "invalid credentials"
+	end
+	return account.password
+end
+
 ---@param user sea.User
 ---@param current_password string
 ---@param new_email string
 ---@param time integer
----@return sea.User?
----@return string?
+---@return sea.User?, string?
 function Users:updateEmail(user, current_password, new_email, time)
-	if user:isAnon() then
-		return nil, "not allowed"
-	end
-
-	local target_user = self.users_repo:getUserInsecure(user.id)
-	if not target_user then
-		return nil, "not found"
-	end
-
-	local can = self.users_access:canUpdateSelf(user, target_user, time)
-	if not can then
-		return nil, "not allowed"
-	end
-
-	local valid = self.password_hasher:verify(current_password, target_user.password)
-	if not valid then
-		return nil, "invalid credentials"
-	end
-
-	target_user.email = new_email
-	return self.users_repo:updateUser(target_user)
+	local hash, err = self:verifyPassword(user, current_password)
+	if not hash then return nil, err end
+	local updated = self.users_repo:updateUserEmail(user.id, hash, new_email)
+	if not updated then return nil, "invalid credentials" end
+	return updated
 end
 
 ---@param user sea.User
 ---@param current_password string
 ---@param new_password string
 ---@param time integer
+---@return sea.User?, string?
 function Users:updatePassword(user, current_password, new_password, time)
-	if user:isAnon() then
-		return nil, "not allowed"
-	end
+	local hash, err = self:verifyPassword(user, current_password)
+	if not hash then return nil, err end
+	local password_hash = self.password_hasher:digest(new_password)
+	local bancho_hash = self.bancho_credentials:digest(new_password)
+	return self.users_repo:credentialTransaction(function()
+		local updated = self.users_repo:updateUserPassword(user.id, password_hash, hash)
+		if not updated then return nil, "invalid credentials" end
+		assert(self.bancho_credentials:saveHash(user.id, bancho_hash, time))
+		return updated
+	end)
+end
 
-	local target_user = self.users_repo:getUserInsecure(user.id)
-	if not target_user then
-		return nil, "not found"
+---@param session sea.Session
+---@param time integer
+---@param target_user_id integer
+---@param admin_password string
+---@param new_password string
+---@return sea.User?, string?
+function Users:adminResetPassword(session, time, target_user_id, admin_password, new_password)
+	if not types.password(new_password) or #new_password > 72 or new_password:find("%z") then
+		return nil, "invalid new password"
 	end
-
-	local can = self.users_access:canUpdateSelf(user, target_user, time)
-	if not can then
-		return nil, "not allowed"
-	end
-
-	local valid = self.password_hasher:verify(current_password, target_user.password)
-	if not valid then
+	if not types.password_any_length(admin_password) or #admin_password == 0 then
 		return nil, "invalid credentials"
 	end
 
-	target_user.password = self.password_hasher:digest(new_password)
-	target_user = self.users_repo:updateUser(target_user)
-	self.bancho_credentials:syncPassword(target_user.id, new_password, time)
-	return target_user
+	if not session.id or not session.user_id then return nil, "not allowed" end
+	local admin = self.users_repo:getUserInsecure(session.user_id)
+	if not admin or admin.is_banned or not admin:hasRole("admin", time) then
+		return nil, "not allowed"
+	end
+	if not self.password_hasher:verify(admin_password, admin.password) then
+		return nil, "invalid credentials"
+	end
+	local password_hash = self.password_hasher:digest(new_password)
+	local bancho_hash = self.bancho_credentials:digest(new_password)
+
+	return self.users_repo:credentialTransaction(function()
+		-- Credentials, roles and the signed-in session can change during verification.
+		local active = self.users_repo:getSession(session.id)
+		local current = self.users_repo:getUserInsecure(admin.id)
+		local target = self:getUser(target_user_id)
+		if not active or not active.active or active.user_id ~= admin.id or active.updated_at ~= session.updated_at
+			or not current or current.password ~= admin.password or not self.users_access:canResetPassword(current, target, time) then
+			return nil, "not allowed"
+		end
+
+		local updated = assert(self.users_repo:updateUserPassword(target.id, password_hash))
+		assert(self.bancho_credentials:saveHash(target.id, bancho_hash, time))
+		self.users_repo:revokeSessions(target.id)
+		self.users_repo:revokePasswordResetCodes(target.id)
+		return updated
+	end)
 end
 
 ---@param time integer
@@ -307,7 +339,7 @@ end
 ---@param new_password string
 function Users:updatePasswordUsingCode(time, code, new_password)
 	local auth_code = self.users_repo:getAuthCode(code)
-	if not auth_code then
+	if not auth_code or auth_code.type ~= "password_reset" then
 		return nil, "code not found"
 	elseif auth_code.used then
 		return nil, "code used"
@@ -315,22 +347,21 @@ function Users:updatePasswordUsingCode(time, code, new_password)
 		return nil, "code expired"
 	end
 
-	local user = self.users_repo:getUser(auth_code.user_id)
-	if not user then
+	local user = self:getUser(auth_code.user_id)
+	if user:isAnon() then
 		return nil, "invalid user"
 	end
 
-	auth_code.used = true
-
-	self.users_repo:updateAuthCode(auth_code)
-
-	local user_insecure = UserInsecure()
-	user_insecure.id = user.id
-	user_insecure.password = self.password_hasher:digest(new_password)
-
-	user_insecure = self.users_repo:updateUser(user_insecure)
-	self.bancho_credentials:syncPassword(user.id, new_password, time)
-	return user_insecure
+	local password_hash = self.password_hasher:digest(new_password)
+	local bancho_hash = self.bancho_credentials:digest(new_password)
+	return self.users_repo:credentialTransaction(function()
+		if not self.users_repo:consumeAuthCode(code) then
+			return nil, "code used"
+		end
+		local updated = assert(self.users_repo:updateUserPassword(user.id, password_hash))
+		assert(self.bancho_credentials:saveHash(user.id, bancho_hash, time))
+		return updated
+	end)
 end
 
 ---@param user sea.User
@@ -402,10 +433,8 @@ function Users:updateSession(user, session)
 		return
 	end
 
-	session.updated_at = os.time()
-	session = self.users_repo:updateSession(session)
-
-	return session
+	-- Never write an old active=true session back after it has been revoked.
+	return self.users_repo:refreshActiveSession(session.id, user.id, os.time())
 end
 
 ---@param user sea.User

@@ -52,6 +52,25 @@ function test.login(t)
 end
 
 ---@param t testing.T
+function test.reset_during_login(t)
+	local ctx = E2EContext()
+	local password = digest.hash("md5", "testpass", true)
+	local id = ctx:createUser("TestUser", password, 0)
+	local resource = ctx:createResource()
+	function ctx:createResource() return resource end
+	local players = resource.server.players
+	local add = players.add
+	function players:add(player)
+		assert(ctx.repos.users_repo:updateUserPassword(id, "changed"))
+		add(self, player)
+	end
+	local client = TestLib.createClient(ctx, "TestUser", password)
+	t:eq(client:login().success, false)
+	t:eq(ctx:createServer().players:get(nil, id), nil)
+	ctx:close()
+end
+
+---@param t testing.T
 function test.login_wrong_password(t)
 	local ctx = E2EContext()
 	ctx:createUser("TestUser", digest.hash("md5", "correct", true), 0)

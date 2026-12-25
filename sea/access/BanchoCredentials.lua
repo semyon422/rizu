@@ -13,14 +13,17 @@ function BanchoCredentials:new(users_repo)
 	self.users_repo = users_repo
 end
 
----@param user_id integer
 ---@param password string
+---@return string
+function BanchoCredentials:digest(password)
+	return bcrypt.digest(digest.hash("md5", password, true), 10)
+end
+
+---@param user_id integer
+---@param password_md5_bcrypt string
 ---@param time integer
 ---@return sea.BanchoCredential
-function BanchoCredentials:syncPassword(user_id, password, time)
-	local password_md5 = digest.hash("md5", password, true)
-	local password_md5_bcrypt = bcrypt.digest(password_md5, 10)
-
+function BanchoCredentials:saveHash(user_id, password_md5_bcrypt, time)
 	local credential = self.users_repo:getBanchoCredential(user_id)
 	if credential then
 		credential.password_md5_bcrypt = password_md5_bcrypt

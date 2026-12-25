@@ -189,6 +189,28 @@ function BanchoServer:getBot()
 	return self.players:get(nil, self.config.bot_id)
 end
 
+--- End the current osu! protocol session (including room/channel cleanup).
+--- An administrative credential reset calls this after its database commit.
+---@param user_id integer
+function BanchoServer:disconnectUser(user_id)
+	local player = self.players:get(nil, user_id)
+	if not player then return end
+	local Logout = require("bancho.handler.Logout")
+	local logout = Logout()
+	local ok, err = pcall(logout.handle, logout, self, player, {})
+	if not ok then
+		-- Revoking the token is more important than presence cleanup. If the
+		-- regular logout handler failed part-way through, ensure it is removed.
+		if self.players:get(nil, user_id) then
+			self.players:remove(player)
+		end
+	end
+	self.players:flush()
+	self.matches:flush()
+	self.channels:flush()
+	if not ok then error(err, 0) end
+end
+
 --- Process incoming binary data for a player, dispatching packets.
 ---@param player bancho.model.Player
 ---@param data string raw binary data

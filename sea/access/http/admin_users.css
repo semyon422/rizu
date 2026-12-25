@@ -1,0 +1,128 @@
+/* Admin account management, using the same light/dark Sea design tokens. */
+.admin-users {
+	padding-bottom: 32px;
+}
+
+.admin-users__search {
+	display: flex;
+	flex: 1 1 360px;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 10px;
+}
+
+.admin-users__search-field {
+	flex: 1 1 200px;
+	max-width: 380px;
+}
+
+.admin-users__count {
+	color: var(--ink-muted);
+	font-weight: 700;
+}
+
+.admin-users__table {
+	overflow-x: auto;
+}
+
+.admin-users__table .data-table th:last-child,
+.admin-users__table .data-table td:last-child {
+	text-align: right;
+}
+
+.admin-users__table .data-table td:first-child {
+	color: var(--ink-muted);
+	width: 90px;
+}
+
+.admin-users__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+	align-items: start;
+}
+@media (min-width: 880px) {
+	.admin-users__grid {
+		grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr);
+	}
+}
+
+.admin-users__panel {
+	overflow: hidden;
+}
+
+.admin-users__overview {
+	display: grid;
+	gap: 12px;
+	margin: 20px 0;
+}
+.admin-users__overview > div {
+	padding: 12px;
+	background: var(--well-bg);
+	border-radius: 8px;
+}
+.admin-users__overview dt {
+	color: var(--ink-muted);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: .05em;
+	text-transform: uppercase;
+}
+.admin-users__overview dd {
+	margin: 4px 0 0;
+	font-size: 16px;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+.admin-users__status {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.admin-users__status::before {
+	content: "";
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: #23d160;
+}
+.admin-users__status--banned::before {
+	background: var(--danger);
+}
+
+.admin-users__form {
+	max-width: 640px;
+	margin-top: 20px;
+}
+.admin-users__notice {
+	background: var(--well-bg);
+	border-left: 3px solid var(--amber);
+	border-radius: 4px;
+	padding: 12px 14px;
+	margin: 16px 0;
+	color: var(--ink);
+	font-size: 14px;
+}
+.admin-users__notice strong {
+	color: var(--ink-strong);
+}
+.admin-users__notice--success {
+	border-left-color: var(--accent-fill);
+}
+.admin-users__notice p {
+	margin: 4px 0 0;
+}
+.admin-users__confirm {
+	background: var(--well-bg);
+	padding: 12px;
+	border-radius: 8px;
+}
+.admin-users__confirm label {
+	align-items: start;
+}
+.admin-users__confirm input {
+	flex-shrink: 0;
+}
+.admin-users__form .zzz-btn-danger {
+	color: #14121c;
+}

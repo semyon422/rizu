@@ -1,0 +1,85 @@
+<% local AuthErrors = require("sea.shared.http.components.AuthErrors") %>
+<div class="admin-users">
+<div class="page-head">
+	<h1 class="page-title">Manage account</h1>
+	<p class="page-subtitle"><%= user.name %> · User #<%= user.id %></p>
+</div>
+
+<div class="toolbar">
+	<div class="toolbar__group">
+		<a class="zzz-btn-secondary" href="/admin/users">← User management</a>
+		<a class="zzz-btn-secondary" href="/users/<%= user.id %>">View profile</a>
+		<% if can_update_account then %>
+			<a class="zzz-btn-secondary" href="/users/<%= user.id %>/settings">Profile settings</a>
+		<% end %>
+	</div>
+</div>
+
+<div class="admin-users__grid">
+<div class="zzz-panel admin-users__panel">
+	<div class="zzz-hazard" aria-hidden="true"></div>
+	<section class="settings-section">
+		<h2 class="settings-section__title">Account overview</h2>
+		<dl class="admin-users__overview">
+			<div><dt>Username</dt><dd><%= user.name %> (#<%= user.id %>)<% if user.is_banned then %> <span class="admin-users__status admin-users__status--banned">Banned</span><% end %></dd></div>
+			<div><dt>Roles</dt>
+				<dd>
+					<% local roles = require("sea.access.Roles"):filter(user.user_roles, time) %>
+					<%= #roles > 0 and table.concat(roles, ", ") or "User" %>
+				</dd>
+			</div>
+		</dl>
+		<% if can_update_account then %>
+			<div class="form-actions">
+				<a class="zzz-btn-secondary" href="/users/<%= user.id %>/roles">Roles</a>
+				<a class="zzz-btn-secondary" href="/users/<%= user.id %>/badges">Badges</a>
+			</div>
+		<% end %>
+	</section>
+</div>
+<div class="zzz-panel admin-users__panel">
+	<div class="zzz-hazard" aria-hidden="true"></div>
+	<section class="settings-section">
+		<h2 class="settings-section__title">Reset password</h2>
+		<% if query.password_reset == "1" and can_reset_password then %>
+			<div class="admin-users__notice admin-users__notice--success" role="status"><strong>Password reset completed</strong><p>Existing Sea sessions and password-reset codes were revoked.<% if query.bancho_logout_warning ~= "1" then %> Connected osu! clients are logged out.<% end %></p></div>
+			<% if query.bancho_logout_warning == "1" then %>
+				<div class="admin-users__notice" role="alert"><strong>osu! client logout warning</strong><p>The password was changed, but client cleanup could not be confirmed. Check the server log.</p></div>
+			<% end %>
+		<% end %>
+		<%- AuthErrors(reset_error and {reset_error} or nil) %>
+		<% if can_reset_password and csrf_token then %>
+			<form class="admin-users__form" action="/admin/users/<%= user.id %>" method="post" hx-boost="false" autocomplete="off">
+				<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+				<div class="zzz-field">
+					<label class="zzz-label" for="admin-current-password">Your administrator password</label>
+					<input class="zzz-input" id="admin-current-password" type="password" name="admin_password" autocomplete="current-password" required>
+				</div>
+				<div class="zzz-field">
+					<label class="zzz-label" for="admin-new-password">New password for <%= user.name %></label>
+					<input class="zzz-input" id="admin-new-password" type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="64" required aria-describedby="admin-password-help">
+					<p class="zzz-help" id="admin-password-help">8–64 characters (max 72 UTF-8 bytes).</p>
+				</div>
+				<div class="zzz-field">
+					<label class="zzz-label" for="admin-confirm-new-password">Confirm new password</label>
+					<input class="zzz-input" id="admin-confirm-new-password" type="password" name="confirm_new_password" autocomplete="new-password" required>
+				</div>
+				<div class="zzz-field admin-users__confirm">
+					<label class="zzz-check">
+						<input type="checkbox" name="confirm_target" value="yes" required>
+						Reset <%= user.name %> (#<%= user.id %>) and revoke active sessions.
+					</label>
+				</div>
+				<button class="zzz-btn-danger" type="submit">Reset password</button>
+			</form>
+		<% elseif can_reset_password then %>
+			<p>Sign in again before modifying credentials.</p>
+		<% elseif session_user.id == user.id then %>
+			<p>Use your own <a href="/users/update_password">Change Password</a> page instead.</p>
+		<% else %>
+			<p>You may only reset accounts below your active administrator role.</p>
+		<% end %>
+	</section>
+</div>
+</div>
+</div>

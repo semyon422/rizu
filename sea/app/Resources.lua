@@ -13,6 +13,7 @@ local AuthResource = require("sea.access.http.AuthResource")
 local UsersResource = require("sea.access.http.UsersResource")
 local UserApiResource = require("sea.access.http.UserApiResource")
 local UserResource = require("sea.access.http.UserResource")
+local AdminUsersResource = require("sea.access.http.AdminUsersResource")
 
 local RankingsResource = require("sea.leaderboards.http.RankingsResource")
 
@@ -103,6 +104,7 @@ function Resources:new(domain, server_remote, views, sessions, app_config, packa
 	self.bancho_web = OsuWebResource(self.bancho)
 	self.bancho_files = BanchoFileResource(self.bancho)
 	self.bancho_account = BanchoAccountResource(self.bancho)
+	self.admin_users = AdminUsersResource(domain.users, views, sessions, self.bancho)
 end
 
 function Resources:getList()
@@ -118,6 +120,7 @@ function Resources:getList()
 		self.auth,
 
 		self.users,
+		self.admin_users,
 		self.user,
 		self.user_api,
 

@@ -3,7 +3,7 @@
 <% local current_path = canonical_path or "/" %>
 <% local function is_active(prefix) return current_path:sub(1, #prefix) == prefix end %>
 <% local is_admin = not session_user:isAnon() and session_user:hasRole("admin", time) %>
-<% local admin_active = is_active("/leaderboards") or is_active("/difftables") or is_active("/charts") %>
+<% local admin_active = is_active("/admin/users") or is_active("/leaderboards") or is_active("/difftables") or is_active("/charts") %>
 
 <header class="site-header" x-data="{
 	mobileOpen: false,
@@ -37,6 +37,7 @@
 						<%- Icon("chevron-down", "site-header__chevron") %>
 					</button>
 					<div class="site-header__menu">
+						<a class="site-header__menu-item" href="/admin/users">User management</a>
 						<a class="site-header__menu-item" href="/leaderboards">Leaderboards</a>
 						<a class="site-header__menu-item" href="/difftables">Difftables</a>
 						<a class="site-header__menu-item" href="/charts">Charts</a>
@@ -126,6 +127,7 @@
 				<%- Icon("heart", "site-header__support-icon") %> Donate
 			</a>
 			<% if is_admin then %>
+				<a class="site-header__mobile-link" href="/admin/users">User management</a>
 				<a class="site-header__mobile-link" href="/leaderboards">Leaderboards</a>
 				<a class="site-header__mobile-link" href="/difftables">Difftables</a>
 				<a class="site-header__mobile-link" href="/charts">Charts</a>

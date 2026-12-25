@@ -352,6 +352,15 @@ function BanchoProtocolResource:handleLogin(body, res, ctx)
 	-- Add player to collection
 	server.players:add(player)
 
+	-- A reset can finish after password verification but before the token is registered.
+	local current = server.user_repo:findUser(player.id)
+	if not current or current.pw_bcrypt ~= user.pw_bcrypt then
+		server.players:remove(player)
+		res.headers:set("cho-token", "incorrect-credentials")
+		res:send(ServerPackets.loginReply(-1))
+		return
+	end
+
 	-- Build login response
 	local data = ServerPackets.protocolVersion(19)
 	data = data .. ServerPackets.loginReply(player.id)
