@@ -19,6 +19,16 @@ local Sessions = require("web.framework.Sessions")
 local Views = require("web.framework.page.Views")
 local etlua = require("web.etlua")
 local http_util = require("web.http.util")
+local AuthResource = require("sea.access.http.AuthResource")
+local AuthServerRemote = require("sea.access.remotes.AuthServerRemote")
+local AuthCode = require("sea.access.AuthCode")
+local Session = require("sea.access.Session")
+local Recaptcha = require("web.framework.Recaptcha")
+local BanchoServer = require("bancho.server.BanchoServer")
+local BanchoConfig = require("bancho.config.BanchoConfig")
+local Player = require("bancho.model.Player")
+local SeaUserRepo = require("bancho.adapter.SeaUserRepo")
+local digest = require("digest")
 
 local test = {}
 
@@ -33,12 +43,15 @@ local function fixture()
 	local time = os.time()
 	local views = Views(etlua.autoload(), "sea/shared/http/layout.etlua")
 	local router = Router()
+	local bancho = BanchoServer(BanchoConfig())
+	local auth = AuthResource(sessions, users, views, bancho)
+	auth:setRecaptcha(Recaptcha("fixture", "fixture", 0), false, false)
 	-- Only these account/settings routes are exercised; the leaderboard,
 	-- dan, activity and online dependencies are not used by them.
 	local resource = UserResource(users, UserRoles(repo), UserBadges(repo),
 		nil --[[@as sea.Leaderboards]], nil --[[@as sea.Dans]],
-		nil --[[@as sea.UserActivityGraph]], views, nil --[[@as sea.UserConnections]])
-	router:route({resource})
+		nil --[[@as sea.UserActivityGraph]], views, nil --[[@as sea.UserConnections]], sessions, bancho)
+	router:route({resource, auth})
 	local app = {
 		router = router,
 		views = views,
@@ -53,13 +66,13 @@ local function fixture()
 	---@cast app sea.App
 
 	---@param name string
-	---@return sea.User, string
+	---@return sea.User, string, sea.Session
 	local function account(name)
 		local values = UserInsecure()
 		values.name, values.email, values.password = name, name .. "@example.invalid", "fixture-old-password"
 		values.created_at, values.latest_activity = time, time
 		local registered = assert(users:register(User(), "fixture-" .. name, time, values))
-		return registered.user, "sea=" .. sessions:encode(registered.session)
+		return registered.user, "sea=" .. sessions:encode(registered.session), registered.session
 	end
 
 	---@param path string
@@ -82,7 +95,27 @@ local function fixture()
 		return res, assert(output.remainder:match("\r\n\r\n(.*)"))
 	end
 
-	return {db = db, repo = repo, hasher = hasher, account = account, request = request}
+	local function remote()
+		-- Exercise the server RPC object used in the real game's login flow.
+		local connections = {heartbeat = function() end}
+		local r = AuthServerRemote(users, sessions, connections --[[@as sea.UserConnections]])
+		r.user, r.session = User(), Session()
+		r.peer_id, r.ip = "fixture-peer", "fixture-game-ip"
+		return r
+	end
+
+	---@param user_id integer
+	---@return sea.AuthCode
+	local function code(user_id)
+		local v = AuthCode()
+		v.user_id, v.type, v.ip = user_id, "password_reset", "fixture-recovery-ip"
+		v.created_at, v.expires_at = time, time + 3600
+		return repo:createAuthCode(v)
+	end
+
+	return {db = db, repo = repo, hasher = hasher, account = account, request = request,
+		users = users, sessions = sessions, bancho = bancho, remote = remote, code = code}
+
 end
 
 ---@param name string
@@ -164,7 +197,17 @@ end
 ---@param t testing.T
 function test.native_credential_forms_redirect(t)
 	local f = fixture()
-	local user, cookie = f.account("fixture-credentials")
+	local user, cookie, web_session = f.account("fixture-credentials")
+	local other, _, other_session = f.account("fixture-other-account")
+	local other_code = f.code(other.id)
+	local pending_code = f.code(user.id)
+	local pending_code2 = f.code(user.id)
+	local game = f.remote()
+	local game_login = assert(game:login("fixture-credentials@example.invalid", "fixture-old-password"))
+	local bancho_player = Player(user.id, user.name, 1)
+	local other_player = Player(other.id, other.name, 1)
+	f.bancho.players:add(bancho_player)
+	f.bancho.players:add(other_player)
 	local settings = "/users/" .. user.id .. "/settings"
 
 	local res, body = f.request("/users/update_email", "POST", cookie, {
@@ -195,17 +238,41 @@ function test.native_credential_forms_redirect(t)
 	t:eq(res.headers:get("Location"), nil)
 	t:assert(body:find("not matching new_password", 1, true))
 	t:assert(f.hasher:verify("fixture-old-password", assert(f.repo:getUserInsecure(user.id)).password))
+	t:assert(game:checkSession())
+	t:assert(not assert(f.repo:getAuthCode(pending_code.code)).used)
 
 	res = f.request("/users/update_password", "POST", cookie, {
 		current_password = "fixture-old-password",
 		new_password = "fixture-new-password",
 		confirm_new_password = "fixture-new-password",
 	})
-	check_redirect(t, res, settings)
+	check_redirect(t, res, "/login?password_changed=1")
+	t:assert(assert(res.headers:get("Set-Cookie")):find("Max-Age=0", 1, true))
 	t:assert(f.hasher:verify("fixture-new-password", assert(f.repo:getUserInsecure(user.id)).password))
-	local password_page, password_body = f.request(res.headers:get("Location") or settings, "GET", cookie)
+	-- Even a copy of the old website/game credentials must no longer work.
+	t:eq(f.users:checkSession(web_session), nil)
+	t:eq(game:checkSession(), nil)
+	t:eq(game:updateSession(), nil)
+	local reconnect = f.remote()
+	t:assert(not reconnect:loginByToken(game_login.token))
+	t:eq(reconnect.user.id, nil)
+	t:assert(not reconnect:login("changed@example.invalid", "fixture-old-password"))
+	local new_login = assert(reconnect:login("changed@example.invalid", "fixture-new-password"))
+	t:assert(f.remote():loginByToken(new_login.token))
+	t:eq(f.request(settings, "GET", cookie).status, 404)
+	t:assert(f.users:checkSession(other_session))
+	t:assert(assert(f.repo:getAuthCode(pending_code.code)).used)
+	t:assert(assert(f.repo:getAuthCode(pending_code2.code)).used)
+	t:assert(not assert(f.repo:getAuthCode(other_code.code)).used)
+	t:eq(f.bancho.players:get(bancho_player.token), nil)
+	t:eq(f.bancho.players:get(other_player.token), other_player)
+	local bancho_repo = SeaUserRepo(f.repo)
+	t:eq(bancho_repo:findUserByNameAndPassword(user.name, digest.hash("md5", "fixture-old-password", true)), nil)
+	t:assert(bancho_repo:findUserByNameAndPassword(user.name, digest.hash("md5", "fixture-new-password", true)))
+	local password_page, password_body = f.request(assert(res.headers:get("Location")), "GET", cookie)
 	t:eq(password_page.status, 200)
-	t:assert(password_body:find("Save preferences", 1, true))
+	t:assert(password_body:find("Password changed. Sign in with your new password.", 1, true))
+	t:assert(password_body:find('action="/login" method="post"', 1, true))
 	f.db:close()
 end
 
@@ -219,6 +286,79 @@ function test.htmx_profile_settings_redirect_preserved(t)
 	t:eq(res.headers:get("HX-Location"), path)
 	t:eq(res.headers:get("Location"), nil)
 	t:eq(assert(f.repo:getUser(user.id)).name, "fixture-hx-renamed")
+	f.db:close()
+end
+
+---@param t testing.T
+function test.password_recovery_revokes_all_prior_credentials(t)
+	local f = fixture()
+	local user, cookie, web_session = f.account("fixture-recovery")
+	local game = f.remote()
+	local game_login = assert(game:login("fixture-recovery@example.invalid", "fixture-old-password"))
+	local other, other_cookie, other_session = f.account("fixture-recovery-other")
+	local reset = f.code(user.id)
+	local spare = f.code(user.id)
+	local other_code = f.code(other.id)
+	local bancho_player = Player(user.id, user.name, 1)
+	f.bancho.players:add(bancho_player)
+
+	local res = f.request("/reset_password", "POST", nil, {
+		code = reset.code, password = "fixture-new-password", confirm_password = "wrong-confirmation",
+	})
+	t:eq(res.status, 200)
+	t:assert(f.users:checkSession(web_session))
+	t:assert(game:checkSession())
+	t:assert(not assert(f.repo:getAuthCode(reset.code)).used)
+
+	-- Recover the target account while another account is signed in: revoke
+	-- only the target's tokens, and preserve the unrelated browser cookie.
+	res = f.request("/reset_password", "POST", other_cookie, {
+		code = reset.code, password = "fixture-new-password", confirm_password = "fixture-new-password",
+	})
+	check_redirect(t, res, "/login?password_changed=1")
+	t:eq(res.headers:get("Set-Cookie"), nil)
+	t:eq(f.users:checkSession(web_session), nil)
+	t:eq(game:checkSession(), nil)
+	t:eq(game:updateSession(), nil)
+	t:assert(not f.remote():loginByToken(game_login.token))
+	t:assert(not f.remote():login("fixture-recovery@example.invalid", "fixture-old-password"))
+	local new_login = assert(f.remote():login("fixture-recovery@example.invalid", "fixture-new-password"))
+	t:assert(f.remote():loginByToken(new_login.token))
+	t:eq(f.request("/users/" .. user.id .. "/settings", "GET", cookie).status, 404)
+	t:eq(f.request("/users/" .. other.id .. "/settings", "GET", other_cookie).status, 200)
+	t:assert(f.users:checkSession(other_session))
+	t:assert(assert(f.repo:getAuthCode(reset.code)).used)
+	t:assert(assert(f.repo:getAuthCode(spare.code)).used)
+	t:assert(not assert(f.repo:getAuthCode(other_code.code)).used)
+	t:eq(f.bancho.players:get(bancho_player.token), nil)
+	local bancho_repo = SeaUserRepo(f.repo)
+	t:eq(bancho_repo:findUserByNameAndPassword(user.name, digest.hash("md5", "fixture-old-password", true)), nil)
+	t:assert(bancho_repo:findUserByNameAndPassword(user.name, digest.hash("md5", "fixture-new-password", true)))
+	f.db:close()
+end
+
+---@param t testing.T
+function test.password_changes_rollback_revocation_on_failure(t)
+	local f = fixture()
+	local user, _, session = f.account("fixture-rollback")
+	local code = f.code(user.id)
+	local old_password = assert(f.repo:getUserInsecure(user.id)).password
+	local old_bancho = assert(f.repo:getBanchoCredential(user.id)).password_md5_bcrypt
+	local revoke = f.repo.revokePasswordResetCodes
+	f.repo.revokePasswordResetCodes = function(self, id)
+		revoke(self, id)
+		error("fixture failure after password/session/code writes")
+	end
+	t:assert(not pcall(f.users.updatePassword, f.users, user, "fixture-old-password", "fixture-new-password", os.time()))
+	t:eq(assert(f.repo:getUserInsecure(user.id)).password, old_password)
+	t:eq(assert(f.repo:getBanchoCredential(user.id)).password_md5_bcrypt, old_bancho)
+	t:assert(f.users:checkSession(session))
+	t:assert(not assert(f.repo:getAuthCode(code.code)).used)
+	t:assert(not pcall(f.users.updatePasswordUsingCode, f.users, os.time(), code.code, "fixture-new-password"))
+	t:eq(assert(f.repo:getUserInsecure(user.id)).password, old_password)
+	t:eq(assert(f.repo:getBanchoCredential(user.id)).password_md5_bcrypt, old_bancho)
+	t:assert(f.users:checkSession(session))
+	t:assert(not assert(f.repo:getAuthCode(code.code)).used)
 	f.db:close()
 end
 

@@ -10,6 +10,7 @@ local types = require("sea.shared.types")
 local Roles = require("sea.access.Roles")
 local Timezone = require("sea.activity.Timezone")
 local brand = require("brand")
+local password_changed = require("sea.access.http.password_changed")
 
 ---@class sea.UserResource: web.IResource
 ---@operator call: sea.UserResource
@@ -67,7 +68,9 @@ UserResource.routes = {
 ---@param user_activity_graph sea.UserActivityGraph
 ---@param views web.Views
 ---@param user_connections sea.UserConnections
-function UserResource:new(users, user_roles, user_badges, leaderboards, dans, user_activity_graph, views, user_connections)
+---@param sessions web.Sessions
+---@param bancho bancho.server.BanchoServer
+function UserResource:new(users, user_roles, user_badges, leaderboards, dans, user_activity_graph, views, user_connections, sessions, bancho)
 	self.users = users
 	self.user_roles = user_roles
 	self.user_badges = user_badges
@@ -76,6 +79,8 @@ function UserResource:new(users, user_roles, user_badges, leaderboards, dans, us
 	self.user_activity_graph = user_activity_graph
 	self.views = views
 	self.user_connections = user_connections
+	self.sessions = sessions
+	self.bancho = bancho
 end
 
 ---@param req web.IRequest
@@ -384,7 +389,7 @@ function UserResource:updatePassword(req, res, ctx)
 		return
 	end
 
-	redirect_settings(req, res, ctx.session_user.id)
+	password_changed(req, res, ctx, self.sessions, self.bancho, user.id)
 end
 
 ---@param req web.IRequest

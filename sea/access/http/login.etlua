@@ -6,6 +6,12 @@
 		<div class="zzz-hazard zzz-hazard--sm" aria-hidden="true"></div>
 		<div class="auth-v2__body">
 		<h1 class="auth-v2__title">Log in</h1>
+		<% if query and query.password_changed == "1" then %>
+			<p class="zzz-help" role="status">Password changed. Sign in with your new password.</p>
+			<% if query.bancho_logout_warning == "1" then %>
+				<p class="zzz-help zzz-help--error" role="alert">An osu! client logout could not be confirmed.</p>
+			<% end %>
+		<% end %>
 
 		<form id="login-form" class="auth-v2__form" action="/login" method="post" x-data="{showPassword: false}">
 			<%- AuthField({id = "auth-email", label = "Email", name = "email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", value = user and user.email or "", icon = "at-sign"}) %>

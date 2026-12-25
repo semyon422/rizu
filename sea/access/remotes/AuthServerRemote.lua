@@ -60,7 +60,7 @@ function AuthServerRemote:loginByToken(token)
 
 	local session = self.users:checkSession(session_data)
 	if not session then
-		return
+		return nil, "invalid session"
 	end
 
 	local old_user = table_util.copy(self.user, User())

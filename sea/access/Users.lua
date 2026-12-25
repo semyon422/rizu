@@ -273,20 +273,45 @@ function Users:updateEmail(user, current_password, new_email, time)
 	return updated
 end
 
+---@param password string
+---@return boolean
+local function valid_new_password(password)
+	return not not types.password(password) and #password <= 72 and not password:find("%z")
+end
+
+--- All three password-changing operations use this inside credentialTransaction.
+--- Updating hashes and revoking old sessions/codes must either all commit or
+--- all roll back, otherwise old signed login tokens could still authenticate.
+---@private
+---@param user_id integer
+---@param password_hash string
+---@param bancho_hash string
+---@param time integer
+---@param expected_hash string?
+---@return sea.User?
+function Users:applyPasswordChange(user_id, password_hash, bancho_hash, time, expected_hash)
+	local updated = self.users_repo:updateUserPassword(user_id, password_hash, expected_hash)
+	if not updated then return end
+	assert(self.bancho_credentials:saveHash(user_id, bancho_hash, time))
+	self.users_repo:revokeSessions(user_id)
+	self.users_repo:revokePasswordResetCodes(user_id)
+	return updated
+end
+
 ---@param user sea.User
 ---@param current_password string
 ---@param new_password string
 ---@param time integer
 ---@return sea.User?, string?
 function Users:updatePassword(user, current_password, new_password, time)
+	if not valid_new_password(new_password) then return nil, "invalid new password" end
 	local hash, err = self:verifyPassword(user, current_password)
 	if not hash then return nil, err end
 	local password_hash = self.password_hasher:digest(new_password)
 	local bancho_hash = self.bancho_credentials:digest(new_password)
 	return self.users_repo:credentialTransaction(function()
-		local updated = self.users_repo:updateUserPassword(user.id, password_hash, hash)
+		local updated = self:applyPasswordChange(user.id, password_hash, bancho_hash, time, hash)
 		if not updated then return nil, "invalid credentials" end
-		assert(self.bancho_credentials:saveHash(user.id, bancho_hash, time))
 		return updated
 	end)
 end
@@ -298,7 +323,7 @@ end
 ---@param new_password string
 ---@return sea.User?, string?
 function Users:adminResetPassword(session, time, target_user_id, admin_password, new_password)
-	if not types.password(new_password) or #new_password > 72 or new_password:find("%z") then
+	if not valid_new_password(new_password) then
 		return nil, "invalid new password"
 	end
 	if not types.password_any_length(admin_password) or #admin_password == 0 then
@@ -326,11 +351,7 @@ function Users:adminResetPassword(session, time, target_user_id, admin_password,
 			return nil, "not allowed"
 		end
 
-		local updated = assert(self.users_repo:updateUserPassword(target.id, password_hash))
-		assert(self.bancho_credentials:saveHash(target.id, bancho_hash, time))
-		self.users_repo:revokeSessions(target.id)
-		self.users_repo:revokePasswordResetCodes(target.id)
-		return updated
+		return assert(self:applyPasswordChange(target.id, password_hash, bancho_hash, time))
 	end)
 end
 
@@ -338,6 +359,7 @@ end
 ---@param code string
 ---@param new_password string
 function Users:updatePasswordUsingCode(time, code, new_password)
+	if not valid_new_password(new_password) then return nil, "invalid new password" end
 	local auth_code = self.users_repo:getAuthCode(code)
 	if not auth_code or auth_code.type ~= "password_reset" then
 		return nil, "code not found"
@@ -358,9 +380,7 @@ function Users:updatePasswordUsingCode(time, code, new_password)
 		if not self.users_repo:consumeAuthCode(code) then
 			return nil, "code used"
 		end
-		local updated = assert(self.users_repo:updateUserPassword(user.id, password_hash))
-		assert(self.bancho_credentials:saveHash(user.id, bancho_hash, time))
-		return updated
+		return assert(self:applyPasswordChange(user.id, password_hash, bancho_hash, time))
 	end)
 end
 

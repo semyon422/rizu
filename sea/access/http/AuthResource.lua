@@ -4,6 +4,7 @@ local http_util = require("web.http.util")
 local json = require("web.json")
 local IResource = require("web.framework.IResource")
 local UserInsecure = require("sea.access.UserInsecure")
+local password_changed = require("sea.access.http.password_changed")
 
 ---@class sea.AuthResource: web.IResource
 ---@operator call: sea.AuthResource
@@ -37,10 +38,12 @@ AuthResource.routes = {
 ---@param sessions web.Sessions
 ---@param users sea.Users
 ---@param views web.Views
-function AuthResource:new(sessions, users, views)
+---@param bancho bancho.server.BanchoServer
+function AuthResource:new(sessions, users, views, bancho)
 	self.sessions = sessions
 	self.users = users
 	self.views = views
+	self.bancho = bancho
 end
 
 ---@param recaptcha web.Recaptcha
@@ -331,20 +334,19 @@ function AuthResource:resetPassword(req, res, ctx)
 		end
 	end
 
-	local ok, err = self.users:updatePasswordUsingCode(
+	local user, err = self.users:updatePasswordUsingCode(
 		os.time(),
 		body_params.code,
 		body_params.password
 	)
 
-	if not ok then
+	if not user then
 		ctx.errors = {err}
 		self.views:render_send(res, "sea/access/http/reset_password.etlua", ctx, true)
 		return
 	end
 
-	res.status = 302
-	res.headers:set("Location", "/")
+	password_changed(req, res, ctx, self.sessions, self.bancho, user.id)
 end
 
 return AuthResource

@@ -76,7 +76,7 @@ function AuthManager:checkSessionAsync()
 	local server_remote = self.sea_client.remote
 	local config = self.configModel.configs.online
 	local server_url = getServerUrl(self.configModel)
-	---@type {[string]: string}
+	---@type {[string]: string?}
 	local tokens = config.tokens
 
 	local token = tokens[server_url]
@@ -89,7 +89,18 @@ function AuthManager:checkSessionAsync()
 	local ok, err = server_remote.auth:loginByToken(token)
 	if not ok then
 		print("invalid token", err)
-		self.sea_client.client:authenticationResolved()
+		-- An RPC transport error throws instead of returning an invalid token.
+		-- Here the server has rejected this session; keep other servers' tokens.
+		-- A newer login could have replaced the token while this RPC yielded.
+		if tokens[server_url] ~= token then return end
+		tokens[server_url] = nil
+		if config.url == server_url then
+			config.session = {}
+			config.user = {}
+			self.sea_client.client:setUser()
+			self.sea_client.client:authenticationResolved()
+		end
+		self.configModel:write("online")
 		return
 	end
 
