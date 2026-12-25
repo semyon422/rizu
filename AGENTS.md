@@ -93,8 +93,7 @@ local class = require("aqua.class") -- incorrect
 
 ## Lua Language Server Diagnostics
 
-After you change something you need to verify that Lua LSP doesn't complain about your changes. Use luals skill.
-Run it without the sandbox.
+After changing Lua code, read and use the repository-local [luals skill](.agents/skills/luals/SKILL.md). Run `python3 .agents/skills/luals/scripts/luals.py` (Windows: `py -3` instead of `python3`) to check all changed Lua files with the pinned LuaLS. For PR reviews, use `check-changes --base <target-ref>` to include committed changes. Fix newly introduced diagnostics; compare the base before attributing existing ones to your changes.
 
 ## Errors
 
