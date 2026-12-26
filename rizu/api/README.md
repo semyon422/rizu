@@ -1,7 +1,7 @@
 # rizu/api
 
 What a user interface may use from the game. `GameApi` is created once with the game and a UI gets it as `ui.api`.
-The default UI in `ui/` is being rebuilt; `./ui-preview` runs it on a fake game, so you can write a UI without the game. The archived frontend, when locally available, is only a reference in the ignored `ui_old/` directory.
+Use `./ui-preview` to run the UI in `ui/` against a fake game.
 
 ```lua
 local api = ui.api

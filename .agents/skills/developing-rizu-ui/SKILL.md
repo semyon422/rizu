@@ -5,12 +5,12 @@ description: Develop the active Rizu interface with manual layout, retained GUI 
 
 # Developing the Rizu UI
 
-Read `gui/spec.md`, `design/Rizu Style Guide.html`, and the active code in `ui/`. The ignored `ui_old/` archive is a read-only reference. Never modify it, import it, or reintroduce its dependencies. Use `ui.api` for interactions with the game; the UI is the frontend boundary.
+Read `gui/spec.md`, `design/Rizu Style Guide.html`, and `ui/`. Use `ui.api` for interactions with the game; the UI is the frontend boundary.
 
 ## Screens and layout
 
 - Build each screen with the retained `gui.Screen` and `gui.View` types. Place views in a 1920 × 1080 design space with `setRect(x, y, width, height)` or `gui.layout.Layout` for simple splits.
-- Layout is explicit and cold. Update geometry when necessary; no Flexbox, old layout containers, or full per-frame relayout.
+- Layout is explicit. Update geometry only when necessary; avoid per-frame relayout.
 - Use `ScreenManager` to navigate. Register each screen once. A screen can veto navigation with `exit() == false`; keep outgoing screens visible only while they animate. The overlay receives input first.
 - Add a view using `root:add(view)`; use `setDraw` and `setUpdate` for per-instance hooks. Observe the input routing contracts and use `Painter` for inherited color/opacity.
 
