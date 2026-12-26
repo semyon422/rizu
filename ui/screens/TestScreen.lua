@@ -43,6 +43,7 @@ function TestScreen:new(ui)
 	scroll:setRect(0, 0, Policy.width, Policy.height)
 	scroll.content:setRect(0, 0, Policy.width, CONTENT_HEIGHT)
 	self.scroll = scroll
+	self.scroll.scroll_step = 128
 	self.root:add(scroll)
 	local content = scroll.content
 	local sizes = {10, 12, 14, 16, 20, 24, 32, 48}

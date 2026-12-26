@@ -9,6 +9,7 @@ local View = require("gui.View")
 ---@field scroll_step number Distance moved by one wheel tick
 ---@field scroll_velocity number Current fling velocity in scroll units per second
 ---@field overscroll number Transient visual distance outside the scroll bounds
+---@field private wheel_position number? Smoothed wheel destination
 ---@field private max_scroll number?
 ---@field private drag_active boolean
 ---@field private drag_origin_y number
@@ -157,6 +158,7 @@ function ScrollView:scrollTo(position, immediate)
 		"scroll position must be a finite number")
 	-- An explicit scroll cancels a fling, which would otherwise overwrite the target.
 	self.scroll_velocity = 0
+	self.wheel_position = nil
 	self:refreshBounds()
 	self.scroll_target = math.min(math.max(position, 0), self.max_scroll)
 	if immediate then
@@ -195,6 +197,7 @@ function ScrollView:onDragStart(e)
 		return
 	end
 	self.drag_active = true
+	self.wheel_position = nil
 	self.drag_origin_y = self:getLocalY(e.press_x or e.x, e.press_y or e.y)
 	self.drag_origin_scroll = self.scroll_current + self.overscroll
 	self.last_drag_y = self.drag_origin_y
@@ -273,7 +276,9 @@ end
 ---@param e gui.ScrollEvent
 ---@return boolean handled
 function ScrollView:onScroll(e)
+	local position = self.wheel_position or self.scroll_current
 	self:scrollTo(self.scroll_target - e.direction_y * self.scroll_step)
+	self.wheel_position = position
 	return true
 end
 
@@ -304,15 +309,28 @@ function ScrollView:update(dt)
 	elseif math.abs(self.scroll_velocity) < self.FLING_VELOCITY_EPSILON then
 		self.scroll_velocity = 0
 	end
+	---@type number
 	local difference = self.scroll_current - self.scroll_target
 	if math.abs(difference) < self.SCROLL_EPSILON then
+		self.wheel_position = nil
 		if difference ~= 0 then
 			self.scroll_current = self.scroll_target
 			self:applyScrollOffset()
 		end
 		return
 	end
-	self.scroll_current = self.scroll_target + difference * math.exp(-self.scroll_decay * dt * 1000)
+	local t = self.scroll_decay * dt * 1000
+	local decay = math.exp(-t)
+	local position = self.wheel_position
+	local offset = 0
+	if position then
+		-- Integrate both exponential stages together so wheel ticks blend at any frame rate.
+		local low = math.min(self.scroll_current, self.scroll_target)
+		local high = math.max(self.scroll_current, self.scroll_target)
+		offset = math.min(math.max(position, low), high) - self.scroll_target
+		self.wheel_position = self.scroll_target + offset * decay
+	end
+	self.scroll_current = self.scroll_target + (difference + offset * t) * decay
 	self:applyScrollOffset()
 end
 

@@ -295,6 +295,37 @@ function test.drag_release_flings(t)
 end
 
 ---@param t testing.T
+function test.wheel_ticks_blend_and_reverse_without_overshoot(t)
+	local screen, view = createScrollView()
+	local inputs = Inputs()
+	inputs:beginFrame(25, 25)
+	screen:acceptInputs(inputs)
+
+	inputs:receive({name = "wheelmoved", 0, -1}, default_modifiers)
+	view:update(1 / 60)
+	local first = view.scroll_current
+	t:assert(first > 0)
+	view:update(1 / 60)
+	local second = view.scroll_current - first
+	t:assert(second > first)
+
+	inputs:receive({name = "wheelmoved", 0, -0.5}, default_modifiers)
+	t:eq(view.scroll_target, 1.5 * view.scroll_step)
+	local before = view.scroll_current
+	view:update(1 / 60)
+	t:assert(view.scroll_current - before > second)
+
+	inputs:receive({name = "wheelmoved", 0, 1.5}, default_modifiers)
+	local peak = view.scroll_current
+	view:update(1 / 60)
+	t:assert(view.scroll_current < peak)
+	for _ = 1, 30 do
+		view:update(1 / 60)
+	end
+	t:eq(view.scroll_current, 0)
+end
+
+---@param t testing.T
 function test.scroll_to_cancels_fling(t)
 	local _, scroll_view = createScrollView()
 	scroll_view.scroll_current = 50
