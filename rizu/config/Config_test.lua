@@ -20,7 +20,7 @@ end
 ---@param t testing.T
 function test.settings_defaults(t)
 	local config = Settings.createConfig(FakeFilesystem())
-	t:eq(config:getString(Settings.keys.user_interface), "ui2")
+	t:eq(config:getString(Settings.keys.user_interface), "rizu")
 	t:eq(config:getNumber(Settings.keys.graphics.window_width), 1366)
 	t:eq(config:getNumber(Settings.keys.graphics.window_height), 768)
 	local volume = config:getDefinition(Settings.keys.audio.volume_master)

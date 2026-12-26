@@ -90,6 +90,8 @@ function RepoAssembler:validate(gamerepo)
 	assert(ArchiveUtil.hasEntry(game_zip_listing, "chart/model/notes/Notes.lua"), "game.love is missing chart/model/notes/Notes.lua")
 	assert(ArchiveUtil.hasEntry(game_zip_listing, "gui/Screen.lua"), "game.love is missing gui/Screen.lua")
 	assert(ArchiveUtil.hasEntry(game_zip_listing, "rizu/ai/SystemPrompt.md"), "game.love is missing rizu/ai/SystemPrompt.md")
+	assert(ArchiveUtil.hasEntry(game_zip_listing, "ui/AtlasData.lua"), "game.love is missing the UI atlas metadata")
+	assert(self.ctx.fs:getInfo(gamerepo .. "/resources/ui/atlas.png") ~= nil, "missing compiled UI atlas")
 	assert(ArchiveUtil.hasEntry(game_zip_listing, "conf.lua"), "game.love is missing conf.lua")
 	assert(ArchiveUtil.hasEntry(game_zip_listing, "main.lua"), "game.love is missing main.lua")
 	assert(self.ctx.fs:getInfo(gamerepo .. "/resources/needle/needle-q8-stripped.bin") ~= nil,

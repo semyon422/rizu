@@ -4,6 +4,7 @@ local Sprite = require("gui.Sprite")
 ---@operator call: gui.AtlasImage
 ---@field atlas love.Image
 ---@field quad love.Quad
+---@field tint gui.Color?
 ---@field width number Source-pixel width
 ---@field height number Source-pixel height
 local AtlasImage = Sprite + {}
@@ -32,14 +33,22 @@ end
 ---@param ky number?
 function AtlasImage:draw(x, y, r, sx, sy, ox, oy, kx, ky)
 	local ratio = self.pixel_ratio
+	local tint = self.tint
+	local lg = love.graphics
+	local r0, g, b, a = 1, 1, 1, 1
+	if tint then
+		r0, g, b, a = lg.getColor()
+		lg.setColor(r0 * tint[1], g * tint[2], b * tint[3], a * tint[4])
+	end
 	love.graphics.draw(
-		self.atlas, self.quad, x, y, r,
+		self.atlas, self.quad, x or 0, y or 0, r,
 		(sx or 1) / ratio,
 		(sy or sx or 1) / ratio,
 		ox and ox * ratio,
 		oy and oy * ratio,
 		kx, ky
 	)
+	if tint then lg.setColor(r0, g, b, a) end
 end
 
 ---@return number

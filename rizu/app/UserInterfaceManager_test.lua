@@ -74,11 +74,13 @@ local function createManager(game, default_ui)
 end
 
 ---@param t testing.T
-function test.legacy_selection_loads_ui2(t)
-	local game = createGame("default_user_interface_2026")
-	UserInterfaceManager(game):load()
-	t:assert(require("ui2.UserInterface") * game.ui)
-	t:eq(game.settings:getString("user_interface"), "ui2")
+function test.legacy_selection_loads_default_ui(t)
+	for _, name in ipairs({"default_user_interface_2026", "ui2"}) do
+		local game = createGame(name)
+		UserInterfaceManager(game):load()
+		t:assert(require("ui.UserInterface") * game.ui)
+		t:eq(game.settings:getString("user_interface"), "rizu")
+	end
 end
 
 ---@param t testing.T

@@ -26,6 +26,7 @@ return function(luacov_runner)
 		"3rd-deps",
 		"tree",
 		"userdata",
+		"ui_old/",
 		"storages",
 		"build/deps/",
 	}

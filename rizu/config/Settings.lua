@@ -239,7 +239,7 @@ function Settings.createConfig(filesystem)
 	local config = Config(filesystem, "userdata/settings.json")
 	local g, i, s, gr, a, m = keys.gameplay, keys.input, keys.select, keys.graphics, keys.audio, keys.misc
 
-	config:setDefaultString(keys.user_interface, "ui2")
+	config:setDefaultString(keys.user_interface, "rizu")
 
 	local e = keys.editor
 	config:setDefaultNumber(e.audio_offset, 0, -1, 1, 0.001)

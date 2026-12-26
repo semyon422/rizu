@@ -28,6 +28,7 @@ tio.blacklist = {
 	"tree",
 	"tmp/",
 	"userdata",
+	"ui_old/",
 	"build/deps",
 	"releases",
 	"current",

@@ -135,7 +135,7 @@ function Media:createNotesPreview(chartview)
 	return player, err
 end
 
----The chart's background animation, for a renderer such as `ui.views.BgaRenderer`.
+---The chart's background animation, for a UI-provided renderer.
 ---@return rizu.preview.BgaPreviewPlayer? player nil when the chart has none
 ---@return number time
 function Media:getBackgroundAnimation()

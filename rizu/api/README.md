@@ -1,7 +1,7 @@
 # rizu/api
 
 What a user interface may use from the game. `GameApi` is created once with the game and a UI gets it as `ui.api`.
-The default UI in `ui/` is the example; `./ui-preview` runs it on a fake game, so you can write a UI without the game.
+The default UI in `ui/` is being rebuilt; `./ui-preview` runs it on a fake game, so you can write a UI without the game. The archived frontend, when locally available, is only a reference in the ignored `ui_old/` directory.
 
 ```lua
 local api = ui.api
@@ -50,10 +50,10 @@ file only has the rules.
 ## Not covered yet
 
 A UI that wants these still has `ui.game`, which is the whole `GameController` and changes without notice. In `./ui-preview [module]`,
-`ui.game` holds only the fake `api`. The default UI uses in-memory preferences during preview.
+`ui.game` holds only the fake `api`. The preview uses a fake game API.
 
 - DLC downloads, multiplayer lobbies, the AI chat, the command palette and the needle tools, mapperatorinator.
-- The command registry (`ui.command_registry`, `rizu/commands/`). Commands take `game`.
+- The command registry (`rizu/commands/`). Commands take `game`.
 - The editor.
 
 The weak parts of the area that are covered are in `REVIEW.md` ("Status") and as `TODO: weak spot` in the code.

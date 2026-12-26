@@ -8,6 +8,11 @@ local GenerationTransport = require("rizu.mapperatorinator.GenerationTransport")
 
 ---@alias rizu.mapperatorinator.WorkflowState "idle"|"generating"|"caching"|"error"
 
+---@class rizu.mapperatorinator.WorkflowUI
+---@field modal_manager {detachMapperatorinator: fun(self: table)}
+---@field editor gui.Screen
+---@field setScreen fun(self: rizu.mapperatorinator.WorkflowUI, screen: gui.Screen)
+
 ---@class rizu.mapperatorinator.Workflow
 ---@operator call: rizu.mapperatorinator.Workflow
 ---@field state rizu.mapperatorinator.WorkflowState
@@ -65,7 +70,7 @@ local function copyFile(source_fs, destination_fs, source, destination)
 end
 
 ---@param game rizu.game.GameController
----@param ui ui.UserInterface
+---@param ui rizu.mapperatorinator.WorkflowUI
 ---@param transport rizu.mapperatorinator.GenerationTransport?
 ---@param host_fs fs.IFilesystem?
 function Workflow:new(game, ui, transport, host_fs)

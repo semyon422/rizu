@@ -20,7 +20,7 @@ A custom UI is a `ui` plugin. For the package layout, `pkg.json` and the `rizu.a
 Choose before writing screens, because everything else follows:
 
 1. **Panels/buttons look:** sprites (nine-slices, images), plain LÖVE rectangles, or SDF shaders (rounded corners, glow, borders without textures).
-2. **Sprites: batch or not.** Use `love.graphics.newSpriteBatch` / atlases when many sprites share a texture (long lists, carousels). Skip batching when there are few elements; it only adds complexity.
+2. **Sprites: batch or not.** Draw from the shared atlas directly and let LÖVE automatically batch adjacent draws. Keep text batches; only use a native retained sprite batch for exceptionally dense static geometry with a measured benefit.
 
 State the choice (and the UI library) at the top of the UI's README, then stay consistent. Plain rectangles/SDF need no assets; sprites need assets loaded via `self.mount_path`.
 

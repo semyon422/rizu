@@ -31,7 +31,7 @@ Nothing here changes by itself: read it when the result screen is entered and af
 ---@field rate number
 ---@field inputmode string e.g. "7key", after modifiers
 
----The system that judged the play. `ui.formatters.ScoreSystemFormatter` names and colors it.
+---The system that judged the play; presentation of its name and color belongs to the UI.
 ---@class rizu.api.Result.Judging
 ---@field timings {name: string, data: number}? The same systems as `rizu.api.Play.TimingSystem`, with the value in `data`.
 ---@field subtimings {name: string, data: number}? osu!mania's score version: name "scorev", the version in `data`.

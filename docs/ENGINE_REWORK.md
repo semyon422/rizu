@@ -32,7 +32,7 @@ Most important first.
 
 ### 1. The game does not know when a play ends
 
-The UI checks `getProgress() >= 1` every frame (`ui/screens/gameplay/Gameplay.lua`, `observeCompletion`). For the
+The UI checks `getProgress() >= 1` every frame (in the archived UI, `ui_old/screens/gameplay/Gameplay.lua`, `observeCompletion`). For the
 rules modes it then sets `gameplayInteractor.complete = true` and pauses from outside.
 
 - Workaround: `Gameplay:finish()`, and no `"finished"` event in the API.
@@ -127,7 +127,7 @@ own preview tables, not the engine. Note states are mania logic strings (`"start
 - `drawBackgroundAnimation` (6).
 - Lua skins receiving `api` instead of `game`: switching `SkinRegistry:createRenderer` breaks the three skins in
   `userdata/dlc/skins_rizu` until they are ported.
-- `api.play:start(f)`: `ui/screens/chart_loading/ChartLoading.lua` still calls `gameInteractor` directly.
+- `api.play:start(f)`: the archived `ui_old/screens/chart_loading/ChartLoading.lua` called `gameInteractor` directly.
 
 ## Order of work
 

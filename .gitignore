@@ -100,3 +100,6 @@ tmp/
 security/
 
 .pi/lsp-bridge.sock
+
+/ui_old/
+/scripts/__pycache__/
