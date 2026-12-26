@@ -8,6 +8,7 @@ local Switch = require("ui.views.Switch")
 local RockerSwitch = require("ui.views.RockerSwitch")
 local DropdownHost = require("ui.views.DropdownHost")
 local Dropdown = require("ui.views.Dropdown")
+local VerticalMenu = require("ui.views.VerticalMenu")
 local Colors = require("ui.Colors")
 local ScrollView = require("gui.ScrollView")
 
@@ -26,6 +27,7 @@ local ScrollView = require("gui.ScrollView")
 ---@field switches ui.views.Switch[]
 ---@field rockers ui.views.RockerSwitch[]
 ---@field dropdown_host ui.views.DropdownHost
+---@field menus ui.views.VerticalMenu[]
 ---@field scroll gui.ScrollView
 ---@field last_action string
 local TestScreen = Stub + {}
@@ -33,8 +35,8 @@ local TestScreen = Stub + {}
 TestScreen.title = "Test screen"
 
 local LEFT = 300
-local CONTENT_HEIGHT = 2135
-local FONT_SAMPLES_Y = 1365
+local CONTENT_HEIGHT = 2485
+local FONT_SAMPLES_Y = 1715
 local SLIDER_Y = 458
 local SLIDER_STEP = 92
 local SLIDER_WIDTH = 620
@@ -171,6 +173,22 @@ function TestScreen:new(ui)
 	}
 	for _, dropdown in ipairs(dropdowns) do content:add(dropdown) end
 
+	self.menus = {
+		VerticalMenu({
+			{label = "General"}, {label = "Graphics"}, {label = "Audio"}, {label = "Input"},
+			{label = "Gameplay"}, {label = "Skin"},
+		}, 2, "primary"):place(LEFT, 1345, 270),
+		VerticalMenu({
+			{label = "Display"}, {label = "Rendering"}, {label = "Performance"},
+			{label = "Animations"}, {label = "Advanced settings"},
+		}, 3, "info"):place(LEFT + 310, 1345, 270),
+		VerticalMenu({
+			{label = "Music"}, {label = "Hitsounds"}, {label = "Audio device"},
+			{label = "Latency"}, {label = "Experimental", disabled = true},
+		}, 1, "amber"):place(LEFT + 620, 1345, 270),
+	}
+	for _, menu in ipairs(self.menus) do content:add(menu) end
+
 	content:setDraw(function()
 		Painter.setColorTable(Colors.ink_strong)
 		Text.print("Bold", 42, "UI Test screen", LEFT, 40)
@@ -201,7 +219,8 @@ function TestScreen:new(ui)
 		Text.print("Medium", 16, "Audio backend", LEFT + 320, 1132)
 		Text.print("Medium", 16, "Timing system", LEFT + 670, 1132)
 		Painter.setColorTable(Colors.ink_strong)
-		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 1287)
+		Text.print("Bold", 32, "Vertical navigation", LEFT, 1287)
+		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 1637)
 		Painter.setColorTable(Colors.ink_muted)
 		labels:draw()
 		Painter.setColorTable(Colors.ink_strong)

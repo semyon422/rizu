@@ -113,3 +113,11 @@
 .rocker-slit { width: 2px; height: 10px; border-radius: 1px; background: white; }
 .rocker-notch { width: 3px; height: 11px; border-radius: 2px; background: white; }
 .rocker-notch-bloom { background: transparent; box-shadow: 0 0 6px white; }
+
+.ac-vmenu { width: 200px; padding: 0; height: 38px; }
+.ac-vmenu-thumb, .ac-vmenu-hover-rail { left: 0; right: 0; transform: none; }
+.ac-vmenu-thumb::before, .ac-vmenu-thumb::after { display: none; }
+.ac-vmenu:not(.bloom) .ac-vmenu-thumb { box-shadow: var(--face-shadow); }
+.ac-vmenu.bloom .ac-vmenu-thumb { background: transparent; box-shadow: var(--bloom-shadow); }
+.vmenu-bake-notch { width: 3.5px; height: 15px; border-radius: 2px; background: white; }
+.vmenu-bake-notch.bloom { background: transparent; box-shadow: 0 0 8px white; }

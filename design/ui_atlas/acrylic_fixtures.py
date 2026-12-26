@@ -17,6 +17,7 @@ def fixtures():
         sheet(buttons, 6, (180, 100), (28, 28)),
         sheet(dropdowns, 4, (216, 236), (40, 40)),
         sheet(rockers, 5, (120, 78), (18, 18)),
+        sheet(vmenus, 4, (252, 100), (24, 24)),
     ]
 
 
@@ -169,6 +170,23 @@ def rockers(add):
     add("rocker_slit", '<div class="rocker-slit"></div>', (0, 0, 2, 10), mask=True)
     add("rocker_notch", '<div class="rocker-notch"></div>', (0, 0, 3, 11), mask=True)
     add("rocker_notch_bloom", '<div class="rocker-notch rocker-notch-bloom"></div>', (-12, -12, 27, 35), mask=True, trim=True)
+
+
+
+def vmenus(add):
+    def thumb(variant, classes=""):
+        return f'<div class="ac-vmenu v-{variant} {classes}"><span class="ac-vmenu-thumb"></span></div>'
+
+    for variant in VARIANTS:
+        for state, cls in (("idle", ""), ("pressed", "is-pressing")):
+            add(f"vmenu_thumb_{variant}_{state}", thumb(variant, cls), (-1, -1, 202, 40), caps=14)
+    add("vmenu_bloom", thumb("primary", "bloom"), (-18, -18, 236, 74),
+        caps=36, compact=True, mask=True)
+    add("vmenu_hover", '<div class="ac-vmenu"><span class="ac-vmenu-hover-rail is-visible"></span></div>',
+        (0, 0, 200, 38), caps=10, compact=True)
+    add("vmenu_notch", '<div class="vmenu-bake-notch"></div>', (0, 0, 4, 15), mask=True)
+    add("vmenu_notch_bloom", '<div class="vmenu-bake-notch bloom"></div>', (-12, -12, 28, 39),
+        mask=True, trim=True)
 
 
 def add_icons(parts, sprites, y):

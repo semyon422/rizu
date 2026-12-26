@@ -172,6 +172,53 @@
       </section>
     </div>
 
+    <div class="section-label">02E · Compact Open-Surface Vertical Sliding Menu</div>
+    <div class="card-grid">
+      <section class="ac-vmenu-card v-primary">
+        <div class="ac-vmenu-head"><h2 class="ac-vmenu-title">Configuration</h2><button class="ac-vmenu-action" type="button">Reset <span class="ac-vmenu-action-arrow">→</span></button></div>
+        <div class="ac-vmenu-body">
+          <div class="ac-vmenu">
+            <span class="ac-vmenu-hover-rail" aria-hidden="true"></span>
+            <span class="ac-vmenu-thumb" aria-hidden="true"></span>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">General</span></button>
+              <button type="button" class="ac-vmenu-item is-on" aria-pressed="true"><span class="ac-vmenu-item-label">Graphics</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Audio</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Input</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Gameplay</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Skin</span></button>
+          </div>
+        </div>
+      </section>
+      <section class="ac-vmenu-card v-info">
+        <div class="ac-vmenu-head"><h2 class="ac-vmenu-title">Graphics</h2><button class="ac-vmenu-action" type="button">Reset <span class="ac-vmenu-action-arrow">→</span></button></div>
+        <div class="ac-vmenu-body">
+          <div class="ac-vmenu">
+            <span class="ac-vmenu-hover-rail" aria-hidden="true"></span>
+            <span class="ac-vmenu-thumb" aria-hidden="true"></span>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Display</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Rendering</span></button>
+              <button type="button" class="ac-vmenu-item is-on" aria-pressed="true"><span class="ac-vmenu-item-label">Performance</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Animations</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Advanced settings</span></button>
+          </div>
+        </div>
+      </section>
+      <section class="ac-vmenu-card v-amber">
+        <div class="ac-vmenu-head"><h2 class="ac-vmenu-title">Audio</h2><button class="ac-vmenu-action" type="button">Reset <span class="ac-vmenu-action-arrow">→</span></button></div>
+        <div class="ac-vmenu-body">
+          <div class="ac-vmenu">
+            <span class="ac-vmenu-hover-rail" aria-hidden="true"></span>
+            <span class="ac-vmenu-thumb" aria-hidden="true"></span>
+              <button type="button" class="ac-vmenu-item is-on" aria-pressed="true"><span class="ac-vmenu-item-label">Music</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Hitsounds</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Audio device</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false"><span class="ac-vmenu-item-label">Latency</span></button>
+              <button type="button" class="ac-vmenu-item" aria-pressed="false" disabled><span class="ac-vmenu-item-label">Experimental</span></button>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <!-- 03 Sliders / Faders -->
     <div class="section-label">03 · Sliders &amp; Faders (Drag Live!)</div>
     <div class="card-grid">
@@ -450,6 +497,49 @@
         document.fonts.ready.then(moveThumb);
       }
       window.addEventListener('resize', moveThumb);
+    });
+
+    document.querySelectorAll('.ac-vmenu').forEach(menu => {
+      const thumb = menu.querySelector('.ac-vmenu-thumb');
+      const rail = menu.querySelector('.ac-vmenu-hover-rail');
+      const rows = [...menu.querySelectorAll('.ac-vmenu-item')];
+      const position = (element, row) => {
+        element.style.transform = `translateY(${row.offsetTop}px)`;
+        element.style.height = `${row.offsetHeight}px`;
+      };
+      const select = row => {
+        rows.forEach(item => {
+          item.classList.toggle('is-on', item === row);
+          item.setAttribute('aria-pressed', item === row);
+        });
+        position(thumb, row);
+        rail.classList.remove('is-visible');
+      };
+      rows.filter(row => !row.disabled).forEach(row => {
+        row.addEventListener('pointerenter', () => {
+          if (!rail.classList.contains('is-visible')) {
+            rail.style.transitionProperty = 'opacity';
+            position(rail, row);
+            rail.getBoundingClientRect();
+            rail.style.transitionProperty = '';
+          } else position(rail, row);
+          rail.classList.toggle('is-visible', !row.classList.contains('is-on'));
+        });
+        row.addEventListener('pointerdown', () => menu.classList.add('is-pressing'));
+        row.addEventListener('click', () => select(row));
+      });
+      menu.addEventListener('pointerleave', () => {
+        rail.classList.remove('is-visible');
+        menu.classList.remove('is-pressing');
+      });
+      window.addEventListener('pointerup', () => menu.classList.remove('is-pressing'));
+      window.addEventListener('pointercancel', () => menu.classList.remove('is-pressing'));
+      menu.closest('.ac-vmenu-card').querySelector('.ac-vmenu-action').addEventListener('click', () => select(rows[0]));
+      const layout = () => position(thumb, menu.querySelector('.ac-vmenu-item.is-on'));
+      layout();
+      requestAnimationFrame(() => menu.classList.add('is-ready'));
+      document.fonts.ready.then(layout);
+      window.addEventListener('resize', layout);
     });
 
     // Format readout with Rizu's dimmed leading zeros
