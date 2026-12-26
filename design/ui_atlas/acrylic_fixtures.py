@@ -51,8 +51,9 @@ def fader_fixture():
     hot_grip = rule(css, ".sl-fader:focus-within .sl-fader-grip")
     idle_grip_shadows = face_shadows(idle_grip)
     hot_grip_shadows = face_shadows(hot_grip)
-    grip_bloom = next(p for p in shadow_list(hot_grip)
-                      if not p.startswith("inset") and "var(--c-glow)" in p)
+    grip_bloom = ", ".join(p for p in shadow_list(hot_grip)
+                           if not p.startswith("inset") and "var(--c-glow" in p)
+    well_bloom = outer_shadow(rule(css, ".sl-fader:focus-within .sl-fader-well"))
     assert idle_shadow and hot_shadow
 
     fixtures, regions, strips = [], {}, {}
@@ -61,10 +62,14 @@ def fader_fixture():
         x, y = 16 + (i % COLUMNS) * CELL_W, 24 + (i // COLUMNS) * CELL_H
         w = WIDTH + 10 if kind in ("fill", "glow") else WIDTH
         cls = f"sl-fader bake-{kind}" + (" bake-hot" if hot else "")
-        if kind == "well":
+        if kind in ("well", "well-bloom"):
             content = '<div class="sl-fader-well"></div>'
-            region = (x, y + 5, w, 28)
-            strips[name] = 12
+            if kind == "well":
+                region = (x, y + 5, w, 28)
+                strips[name] = 12
+            else:
+                region = (x - 8, y - 3, w + 16, 44)
+                strips[name] = 24
         elif kind in ("grip", "grip-bloom"):
             content = '<div class="sl-fader-grip"></div>'
             if kind == "grip":
@@ -86,8 +91,8 @@ def fader_fixture():
         regions[name] = region
 
     piece("fader_well_idle", "primary", False, "well")
+    piece("fader_well_bloom", "primary", True, "well-bloom")
     for variant in VARIANTS:
-        piece(f"fader_well_{variant}_hot", variant, True, "well")
         for state in ("idle", "hot"):
             hot = state == "hot"
             for kind in ("fill", "grip"):
@@ -105,8 +110,11 @@ def fader_fixture():
       .bake-fill .sl-fader-fill { clip-path:inset(0 round 4px); }
       .bake-glow .sl-fader-fill { background:transparent!important; box-shadow: IDLE_SHADOW !important; }
       .bake-glow.bake-hot .sl-fader-fill { box-shadow: HOT_SHADOW !important; }
-      .bake-glow,.bake-grip-bloom {
+      .bake-glow,.bake-grip-bloom,.bake-well-bloom {
         --c-glow:rgba(255,255,255,0.44); --c-glow-soft:rgba(255,255,255,0.22);
+      }
+      .bake-well-bloom .sl-fader-well {
+        background:transparent!important; border-color:transparent!important; box-shadow: WELL_BLOOM !important;
       }
       .bake-grip .sl-fader-grip { box-shadow: IDLE_GRIP !important; }
       .bake-grip.bake-hot .sl-fader-grip { box-shadow: HOT_GRIP !important; }
@@ -116,12 +124,12 @@ def fader_fixture():
       .bake-grip-bloom .sl-fader-grip::after { display:none!important; }
     """.replace("IDLE_SHADOW", idle_shadow).replace("HOT_SHADOW", hot_shadow) \
        .replace("IDLE_GRIP", idle_grip_shadows).replace("HOT_GRIP", hot_grip_shadows) \
-       .replace("GRIP_BLOOM", grip_bloom)
+       .replace("GRIP_BLOOM", grip_bloom).replace("WELL_BLOOM", well_bloom)
 
     sprites = {name: {"crop": region} for name, region in regions.items()}
     for name, cap in strips.items():
         sprites[name].update(caps=cap, compact=True)
-    for name in ("fader_glow_idle", "fader_glow_hot", "fader_grip_bloom"):
+    for name in ("fader_glow_idle", "fader_glow_hot", "fader_grip_bloom", "fader_well_bloom"):
         sprites[name]["mask"] = True
     sprites["fader_grip_bloom"]["trim"] = True
     return page(hot_rules + fixture_css, fixtures, (width, height), sprites)
@@ -179,16 +187,80 @@ def switch_fixture():
     return page(fixture_css, fixtures, (720, 200), sprites)
 
 
+
+def button_fixture():
+    css = CSS.read_text(encoding="utf-8")
+    hot = rule(css, ".ac-btn:hover")
+    pressed = rule(css, ".ac-btn:active")
+    glow = ", ".join(p for p in shadow_list(hot) if not p.startswith("inset") and "var(--c-glow" in p)
+    edge = next(p for p in shadow_list(pressed) if not p.startswith("inset") and "var(--c-glow-soft)" in p)
+    fixtures, sprites = [], {}
+
+    def piece(name, variant, kind, height, state="idle"):
+        i = len(fixtures)
+        x, y = 28 + i % 6 * 180, 28 + i // 6 * 100
+        small = height == 34
+        cls = f"ac-btn v-{variant} bake-{kind} bake-{state}" + (" btn-sm" if small else "")
+        cap = 30 if small else 38
+        content = '<span class="cap"></span><span class="txt"></span>' if kind == "cap" else ""
+        if kind == "face":
+            region = (x - 2, y - 2, 132, height + 4)
+            spec = {"crop": region, "caps": 12, "compact": True}
+        elif kind == "bloom":
+            region = (x - 24, y - 24, 176, height + 48)
+            spec = {"crop": region, "caps": 44, "compact": True, "mask": True}
+        elif kind == "edge":
+            region = (x - 8, y - 8, 144, height + 16)
+            spec = {"crop": region, "caps": 24, "compact": True, "mask": True}
+        else:
+            region = (x + 3, y + 3, cap + 1, height - 6)
+            spec = {"crop": region}
+        fixtures.append(f'<button class="{cls}" style="position:absolute;left:{x}px;top:{y}px;width:128px;height:{height}px">{content}</button>')
+        sprites[name] = spec
+
+    for size, height in (("normal", 44), ("small", 34)):
+        for variant in ("primary", "secondary", "info", "amber", "danger"):
+            for state in ("idle", "hot", "pressed"):
+                piece(f"button_{size}_{variant}_{state}", variant, "face", height, state)
+        for variant in ("secondary", "danger"):
+            piece(f"button_{size}_cap_{variant}", variant, "cap", height)
+        piece(f"button_{size}_bloom", "primary", "bloom", height)
+        piece(f"button_{size}_edge", "primary", "edge", height)
+
+    icons = re.search(r'<svg width="0".*?</svg>', CSS.with_suffix(".html").read_text(), re.S).group()
+    fixtures.append(icons)
+    icon_y = 28 + ((len(fixtures) + 5) // 6) * 100
+    for i, icon in enumerate(("play", "refresh", "download", "star", "trash", "save", "check")):
+        x = 28 + i * 36
+        fixtures.append(f'<svg style="position:absolute;left:{x}px;top:{icon_y}px;width:16px;height:16px;color:white;stroke-width:2.3"><use href="#i-{icon}"/></svg>')
+        sprites[f"button_icon_{icon}"] = {"crop": (x, icon_y, 16, 16), "mask": True}
+    fixture_css = """
+      .ac-btn::before { display:none!important; }
+      .bake-face.bake-hot { HOT_RULE }
+      .bake-face.bake-pressed { PRESSED_RULE transform:none!important; }
+      .bake-cap,.bake-bloom,.bake-edge { background:transparent!important; border-color:transparent!important; box-shadow:none!important; }
+      .bake-cap { justify-content:flex-start; }
+      .bake-cap .txt { padding:0!important; width:1px; }
+      .bake-bloom,.bake-edge { --c-glow:rgba(255,255,255,0.44); --c-glow-soft:rgba(255,255,255,0.22); }
+      .bake-bloom { box-shadow:BLOOM!important; }
+      .bake-edge { box-shadow:EDGE!important; }
+    """.replace("HOT_RULE", hot) \
+       .replace("PRESSED_RULE", pressed).replace("BLOOM", glow).replace("EDGE", edge)
+    fixture_css += ".bake-face.bake-hot { box-shadow:" + face_shadows(hot) + "!important; }"
+    fixture_css += ".bake-face.bake-pressed { box-shadow:" + face_shadows(pressed) + "!important; }"
+    return page(fixture_css, fixtures, (1080, icon_y + 60), sprites)
+
+
 def hairlines():
     images = {}
-    for name in ("fader_hairline", "switch_hairline"):
+    for name in ("fader_hairline", "switch_hairline", "button_hairline"):
         hairline = Image.new("RGBA", (256, SCALE), (255, 255, 255, 0))
         for x in range(hairline.width):
             t = (x + 0.5) / hairline.width
             if name == "fader_hairline":
                 alpha = (0.26 + 0.08*t*2) if t <= 0.5 else 0.34*(2 - 2*t)
             else:
-                alpha = 0.48 * (1 - abs(2*t - 1))
+                alpha = (0.34 if name == "button_hairline" else 0.48) * (1 - abs(2*t - 1))
             for y in range(SCALE):
                 hairline.putpixel((x, y), (255, 255, 255, round(alpha*255)))
         images[name] = hairline
@@ -196,4 +268,4 @@ def hairlines():
 
 
 def fixtures():
-    return [fader_fixture(), switch_fixture()]
+    return [fader_fixture(), switch_fixture(), button_fixture()]

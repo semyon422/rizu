@@ -69,16 +69,31 @@ function TestScreen:new(ui)
 
 	self.buttons, self.sliders = {}, {}
 	self.last_action = "—"
-	local button_labels = {"Primary", "Secondary", "Danger", "Small"}
-	---@type ui.Button.Variant[]
-	local variants = {"primary", "secondary", "danger", "secondary"}
-	for i, label in ipairs(button_labels) do
-		local button = Button(label, variants[i], i == 4 and "small" or "normal", function()
-			self.last_action = label
-		end):place(LEFT + (i - 1) * 188, 254, 172, i == 2 and 54 or nil)
-		self.buttons[i] = button
+	local x = LEFT
+	---@param label string
+	---@param variant ui.Button.Variant
+	---@param width number
+	---@param icon ui.Button.Icon?
+	---@param small boolean?
+	---@param action string?
+	local function addButton(label, variant, width, icon, small, action)
+		local button = Button(label, variant, small and "small" or "normal", function()
+			self.last_action = action or label
+		end, icon):place(x, small and 316 or 254, width)
+		self.buttons[#self.buttons + 1] = button
 		content:add(button)
+		x = x + width + 14
 	end
+	addButton("Play Map", "primary", 138, "play")
+	addButton("Rescan", "secondary", 128, "refresh")
+	addButton("Download", "info", 147, "download")
+	addButton("Favorite", "amber", 134, "star")
+	addButton("Delete", "danger", 122, "trash")
+	addButton("", "secondary", 44, "star", false, "Favorite")
+	x = LEFT
+	addButton("Reset Defaults", "danger", 144, "trash", true)
+	addButton("Cancel", "secondary", 84, nil, true)
+	addButton("Apply Changes", "primary", 147, "save", true)
 
 	---@type ui.screens.TestScreen.SliderRow[]
 	local rows = {}
@@ -128,7 +143,7 @@ function TestScreen:new(ui)
 		Painter.setColorTable(Colors.ink_strong)
 		Text.print("Bold", 32, "Buttons", LEFT, 206)
 		Painter.setColorTable(Colors.cyan)
-		Text.print("Medium", 20, "Last action: " .. self.last_action, LEFT, 340)
+		Text.print("Medium", 20, "Last action: " .. self.last_action, LEFT, 364)
 		Painter.setColorTable(Colors.ink_strong)
 		Text.print("Bold", 32, "Sliders", LEFT, 405)
 		for i, row in ipairs(rows) do

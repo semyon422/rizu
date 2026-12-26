@@ -8,7 +8,6 @@ local lg = love.graphics
 ---@alias ui.Slider.Variant "primary"|"info"|"amber"
 
 ---@class ui.Slider.Style
----@field well_hot string
 ---@field fill_idle string
 ---@field fill_hot string
 ---@field color gui.Color
@@ -22,7 +21,6 @@ local colors = {primary = Colors.accent, info = Colors.cyan, amber = Colors.ambe
 for _, variant in ipairs({"primary", "info", "amber"}) do
 	---@cast variant ui.Slider.Variant
 	styles[variant] = {
-		well_hot = "fader_well_" .. variant .. "_hot",
 		fill_idle = "fader_fill_" .. variant .. "_idle",
 		fill_hot = "fader_fill_" .. variant .. "_hot",
 		color = colors[variant],
@@ -317,7 +315,14 @@ function Slider:draw()
 	local opacity = self.effective_enabled and 1 or 0.4
 	Painter.setColorRgb(1, 1, 1)
 
-	blendStrip(strips.fader_well_idle, strips[style.well_hot], 0, top, self.width, track, hover, opacity)
+	if hover > 0 then
+		Painter.setColorTable(style.color)
+		Painter.setOpacity(opacity * hover)
+		drawStrip(strips.fader_well_bloom, -8 * scale, top - 8 * scale, self.width + 16 * scale, track + 16 * scale)
+		Painter.setColorRgb(1, 1, 1)
+	end
+	Painter.setOpacity(opacity)
+	drawStrip(strips.fader_well_idle, 0, top, self.width, track)
 	if fill_width > 0 then
 		-- The halo includes its baked 4-unit padding on each side.
 		drawFillGlow(style.color, scale, top + scale, fill_width + 8 * scale, 26 * scale, hover, opacity)
