@@ -106,4 +106,57 @@ function test.local_profile_by_played_inputmode(t)
 	})
 end
 
+---@param t testing.T
+function test.local_profile_scores_top_and_recent(t)
+	local worker = Worker({} --[[@as any]], LinuxFilesystem(), ".", {} --[[@as time.ITimer]])
+	worker.db:load(":memory:")
+	local factory = TestChartFactory()
+	local models = worker.db.models
+	for _, hash in ipairs({"a", "b", "c"}) do
+		models.chartmetas:create(factory:createChartmeta({hash = hash, title = "Chart " .. hash}))
+		models.chartdiffs:create(factory:createChartdiff({hash = hash, inputmode = hash == "c" and "7key" or "4key", rate = 1}))
+	end
+
+	---@param id integer
+	---@param hash string
+	---@param created_at integer
+	---@param rating number
+	---@param user_id integer?
+	---@param pass boolean?
+	local function play(id, hash, created_at, rating, user_id, pass)
+		local cp = factory:createChartplay({
+			id = id, hash = hash, user_id = user_id or 1, rate = 1,
+			created_at = created_at, rating_rizu = rating,
+		})
+		cp.pass = pass ~= false
+		models.chartplays:create(cp)
+	end
+	play(1, "a", 100, 30)
+	play(2, "a", 200, 20)
+	play(3, "b", 200, 40)
+	play(4, "b", 300, 90, 1, false)
+	play(5, "a", 400, 99, 2)
+	play(6, "c", 500, 99)
+
+	local top = worker:getLocalProfileScores("4key", "overall", 1, 2)
+	t:eq(top.total, 2)
+	t:eq(top.max_page, 1)
+	t:eq(top.items[1].id, 3)
+	t:eq(top.items[2].id, 1)
+	t:eq(top.items[1].title, "Chart b")
+	t:tdeq(worker:getLocalProfileScores("4key", "overall", 1, 2, "top"), top)
+
+	local recent = worker:getLocalProfileScores("4key", "speed", 1, 2, "recent")
+	t:eq(recent.total, 3)
+	t:eq(recent.max_page, 2)
+	t:eq(recent.items[1].id, 3, "same timestamp: highest id first")
+	t:eq(recent.items[2].id, 2)
+	local last = worker:getLocalProfileScores("4key", "overall", 99, 2, "recent")
+	t:eq(last.page, 2)
+	t:eq(#last.items, 1)
+	t:eq(last.items[1].id, 1)
+	t:eq(last.items[1].hash, recent.items[2].hash)
+	worker.db:unload()
+end
+
 return test

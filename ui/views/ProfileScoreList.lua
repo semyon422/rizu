@@ -22,8 +22,13 @@ local SORT_COLUMNS = {
 	technical = "rating_technical",
 }
 
+---@class ui.views.ProfileScoreList.Button : gui.View
+---@operator call: ui.views.ProfileScoreList.Button
 local Button = View + {}
 
+---@param text string
+---@param on_click fun(value: string?)
+---@param value string?
 function Button:new(text, on_click, value)
 	View.new(self)
 	self.draw_enabled = true
@@ -46,6 +51,7 @@ function Button:new(text, on_click, value)
 	end)
 end
 
+---@param selected boolean
 function Button:setSelected(selected)
 	self.selected = selected
 end
@@ -67,6 +73,7 @@ function ProfileScoreList:new(scores, localization)
 	self.max_page = 1
 	self.total = 0
 	self.sort_key = "overall"
+	self.mode = "top"
 	self.shown = true
 	self.inputmode = nil
 	self.font_title = Resources.getFont("bold", 20)
@@ -85,6 +92,15 @@ function ProfileScoreList:new(scores, localization)
 		local button = sort_row:add(Button(label, function() self:setSort(key) end, key))
 		self.sort_buttons[#self.sort_buttons + 1] = button
 	end
+	sort_row:add(View():setSize(24, 1))
+	self.mode_buttons = {} ---@type ui.views.ProfileScoreList.Button[]
+	local modes = {"top", "recent"} ---@type rizu.api.Scores.ProfileMode[]
+	for _, key in ipairs(modes) do
+		local label = key == "top" and "TOP" or "RECENT"
+		local button = Button(label, function() self:setMode(key) end, key)
+		sort_row:add(button)
+		self.mode_buttons[#self.mode_buttons + 1] = button
+	end
 	sort_row:fitContent()
 
 	local page_row = self:add(FlowContainer({direction = "row", gap = 12, align = 0.5}))
@@ -100,12 +116,28 @@ function ProfileScoreList:new(scores, localization)
 	self.rows_view:setDraw(function(view) self:drawRows(view) end)
 	self:fitContent()
 	self:updateSortButtons()
+	self:updateModeButtons()
 end
 
 function ProfileScoreList:updateSortButtons()
 	for _, button in ipairs(self.sort_buttons) do
 		button:setSelected(button.value == self.sort_key)
 	end
+end
+
+function ProfileScoreList:updateModeButtons()
+	for _, button in ipairs(self.mode_buttons) do
+		button:setSelected(button.value == self.mode)
+	end
+end
+
+---@param mode rizu.api.Scores.ProfileMode
+function ProfileScoreList:setMode(mode)
+	if self.mode == mode then return end
+	self.mode = mode
+	self.page = 1
+	self:updateModeButtons()
+	self:refresh()
 end
 
 function ProfileScoreList:setInputmode(inputmode)
@@ -145,7 +177,7 @@ function ProfileScoreList:refresh()
 		self.page = result.page or 1
 		self.max_page = result.max_page or 1
 		self:updatePageLabel()
-	end)
+	end, self.mode)
 end
 
 local function printRight(text, font, x_right, y, color)
@@ -164,14 +196,18 @@ function ProfileScoreList:setVisible(visible)
 		button.draw_enabled = visible
 		button.handles_mouse_input = visible
 	end
+	for _, button in ipairs(self.mode_buttons) do
+		button.draw_enabled = visible
+		button.handles_mouse_input = visible
+	end
 	self.first_button.draw_enabled = visible
-		self.first_button.handles_mouse_input = visible
-		self.prev_button.draw_enabled = visible
+	self.first_button.handles_mouse_input = visible
+	self.prev_button.draw_enabled = visible
 	self.prev_button.handles_mouse_input = visible
 	self.next_button.draw_enabled = visible
 	self.next_button.handles_mouse_input = visible
-		self.last_button.draw_enabled = visible
-		self.last_button.handles_mouse_input = visible
+	self.last_button.draw_enabled = visible
+	self.last_button.handles_mouse_input = visible
 	if visible then
 		self:updatePageLabel()
 	else
