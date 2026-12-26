@@ -5,6 +5,7 @@ local Policy = require("ui.Policy")
 local Button = require("ui.views.Button")
 local Slider = require("ui.views.Slider")
 local Switch = require("ui.views.Switch")
+local RockerSwitch = require("ui.views.RockerSwitch")
 local DropdownHost = require("ui.views.DropdownHost")
 local Dropdown = require("ui.views.Dropdown")
 local Colors = require("ui.Colors")
@@ -23,6 +24,7 @@ local ScrollView = require("gui.ScrollView")
 ---@field buttons ui.Button[]
 ---@field sliders ui.Slider[]
 ---@field switches ui.views.Switch[]
+---@field rockers ui.views.RockerSwitch[]
 ---@field dropdown_host ui.views.DropdownHost
 ---@field scroll gui.ScrollView
 ---@field last_action string
@@ -31,8 +33,8 @@ local TestScreen = Stub + {}
 TestScreen.title = "Test screen"
 
 local LEFT = 300
-local CONTENT_HEIGHT = 2005
-local FONT_SAMPLES_Y = 1235
+local CONTENT_HEIGHT = 2135
+local FONT_SAMPLES_Y = 1365
 local SLIDER_Y = 458
 local SLIDER_STEP = 92
 local SLIDER_WIDTH = 620
@@ -138,6 +140,14 @@ function TestScreen:new(ui)
 		content:add(switch)
 	end
 
+	self.rockers = {
+		RockerSwitch("VSync", true, "primary"):place(LEFT, 1002, 146),
+		RockerSwitch("Raw Input", true, "info"):place(LEFT + 164, 1002, 178),
+		RockerSwitch("Dim Video", false, "amber"):place(LEFT + 360, 1002, 178),
+		RockerSwitch("Strict Judge", false, "danger"):place(LEFT + 556, 1002, 190),
+	}
+	for _, rocker in ipairs(self.rockers) do content:add(rocker) end
+
 	local host = DropdownHost()
 	host:setRect(0, 0, Policy.width, Policy.height)
 	self.root:add(host)
@@ -146,18 +156,18 @@ function TestScreen:new(ui)
 		Dropdown(host, {
 			{label = "Desktop", description = "Match the desktop resolution"},
 			{label = "Exclusive", description = "Dedicated fullscreen mode"},
-		}, 2, "primary", nil, "display"):place(LEFT, 1030, 300),
+		}, 2, "primary", nil, "display"):place(LEFT, 1160, 300),
 		Dropdown(host, {
 			{label = "BASS (default)", description = "Default audio output"},
 			{label = "SDL3 (default)", description = "SDL audio backend"},
 			{label = "PipeWire (low latency)", description = "Direct Linux audio"},
 			{label = "SDL3 PipeWire", description = "SDL audio over PipeWire"},
-		}, 3, "info", nil, "audio"):place(LEFT + 320, 1030, 330),
+		}, 3, "info", nil, "audio"):place(LEFT + 320, 1160, 330),
 		Dropdown(host, {
 			{label = "osu! OD"}, {label = "StepMania"}, {label = "Etterna"},
 			{label = "Quaver"}, {label = "O2Jam"}, {label = "LR2"},
 			{label = "BMS"}, {label = "Custom"},
-		}, 1, "amber", nil, "clock"):place(LEFT + 670, 1030, 280),
+		}, 1, "amber", nil, "clock"):place(LEFT + 670, 1160, 280),
 	}
 	for _, dropdown in ipairs(dropdowns) do content:add(dropdown) end
 
@@ -184,13 +194,14 @@ function TestScreen:new(ui)
 		Text.print("Regular", 16, "Click the track or drag the grip", LEFT, 746)
 		Painter.setColorTable(Colors.ink_strong)
 		Text.print("Bold", 32, "Sliding glassy switches", LEFT, 824)
-		Text.print("Bold", 32, "Dropdowns", LEFT, 954)
+		Text.print("Bold", 32, "Acrylic rocker switches", LEFT, 954)
+		Text.print("Bold", 32, "Dropdowns", LEFT, 1084)
 		Painter.setColorTable(Colors.ink_muted)
-		Text.print("Medium", 16, "Fullscreen type", LEFT, 1002)
-		Text.print("Medium", 16, "Audio backend", LEFT + 320, 1002)
-		Text.print("Medium", 16, "Timing system", LEFT + 670, 1002)
+		Text.print("Medium", 16, "Fullscreen type", LEFT, 1132)
+		Text.print("Medium", 16, "Audio backend", LEFT + 320, 1132)
+		Text.print("Medium", 16, "Timing system", LEFT + 670, 1132)
 		Painter.setColorTable(Colors.ink_strong)
-		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 1157)
+		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 1287)
 		Painter.setColorTable(Colors.ink_muted)
 		labels:draw()
 		Painter.setColorTable(Colors.ink_strong)

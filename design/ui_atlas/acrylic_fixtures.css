@@ -92,3 +92,24 @@
 }
 .ac-dd-opt-pip { display: block; background: white; }
 .ac-dd-opt-pip.bake-pip-glow { background: transparent; box-shadow: 0 0 8px white; }
+
+.ac-switch { display: flex; }
+.ac-switch-well::before, .ac-switch-well::after, .ac-switch-puck::before, .ac-switch-puck::after { display: none; }
+.rocker-face .ac-switch-well { box-shadow: var(--face-shadow); }
+.rocker-puck .ac-switch-well, .rocker-shadow .ac-switch-well, .rocker-bloom .ac-switch-well {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.rocker-puck .ac-switch-puck, .rocker-shadow .ac-switch-puck { transform: none !important; box-shadow: var(--face-shadow); }
+.rocker-bloom .ac-switch-well { box-shadow: var(--state-bloom), var(--hover-bloom); }
+.rocker-shadow .ac-switch-puck {
+  background: transparent !important;
+  --puck-shadow: 0 2px 4px rgba(255,255,255,.4);
+  box-shadow: var(--puck-shadow);
+}
+.rocker-shadow.is-on .ac-switch-puck { --puck-shadow: 0 2px 6px rgba(255,255,255,.35); }
+.rocker-dot { width: 5px; height: 5px; border-radius: 50%; background: white; }
+.rocker-slit { width: 2px; height: 10px; border-radius: 1px; background: white; }
+.rocker-notch { width: 3px; height: 11px; border-radius: 2px; background: white; }
+.rocker-notch-bloom { background: transparent; box-shadow: 0 0 6px white; }

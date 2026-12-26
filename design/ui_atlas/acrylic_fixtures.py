@@ -16,6 +16,7 @@ def fixtures():
         sheet(switches, 4, (180, 100), (24, 24)),
         sheet(buttons, 6, (180, 100), (28, 28)),
         sheet(dropdowns, 4, (216, 236), (40, 40)),
+        sheet(rockers, 5, (120, 78), (18, 18)),
     ]
 
 
@@ -147,6 +148,29 @@ def dropdowns(add):
             (0, 0, 16, 16), mask=True)
 
 
+def rockers(add):
+    def rocker(variant, classes, puck=False):
+        content = '<span class="ac-switch-puck"></span>' if puck else ""
+        return f'<label class="ac-switch v-{variant} {classes}"><span class="ac-switch-well">{content}</span></label>'
+
+    add("rocker_well_off", rocker("primary", "rocker-face"), (0, 0, 64, 32))
+    add("rocker_puck_off", rocker("primary", "rocker-puck", True), (4, 4, 28, 24), caps=6, compact=True)
+    for variant in ("primary", "info", "amber", "danger"):
+        add(f"rocker_well_{variant}_on", rocker(variant, "is-on rocker-face"), (0, 0, 64, 32))
+        add(f"rocker_puck_{variant}_on", rocker(variant, "is-on rocker-puck", True), (4, 4, 28, 24), caps=6, compact=True)
+
+    for state, cls in (("on", "is-on"), ("hover", "is-hot")):
+        add(f"rocker_well_{state}_bloom", rocker("primary", f"{cls} rocker-bloom bloom"),
+            (-14, -14, 92, 60), mask=True, trim=True)
+    for state, cls in (("off", ""), ("on", "is-on")):
+        add(f"rocker_puck_{state}_shadow", rocker("primary", f"{cls} rocker-shadow", True),
+            (-4, -4, 44, 40), caps=12, compact=True, mask=True)
+    add("rocker_dot", '<div class="rocker-dot"></div>', (0, 0, 5, 5), mask=True)
+    add("rocker_slit", '<div class="rocker-slit"></div>', (0, 0, 2, 10), mask=True)
+    add("rocker_notch", '<div class="rocker-notch"></div>', (0, 0, 3, 11), mask=True)
+    add("rocker_notch_bloom", '<div class="rocker-notch rocker-notch-bloom"></div>', (-12, -12, 27, 35), mask=True, trim=True)
+
+
 def add_icons(parts, sprites, y):
     html = (HERE.parent / "acrylic-controls.html").read_text(encoding="utf-8")
     icons = re.search(r'<svg width="0".*?</svg>', html, re.S)
@@ -162,14 +186,14 @@ def add_icons(parts, sprites, y):
 
 def hairlines():
     images = {}
-    for name in ("fader_hairline", "switch_hairline", "button_hairline"):
+    for name in ("fader_hairline", "switch_hairline", "button_hairline", "rocker_hairline"):
         hairline = Image.new("RGBA", (256, SCALE), (255, 255, 255, 0))
         for x in range(hairline.width):
             t = (x + 0.5) / hairline.width
             if name == "fader_hairline":
                 alpha = (0.26 + 0.08*t*2) if t <= 0.5 else 0.34*(2 - 2*t)
             else:
-                alpha = (0.34 if name == "button_hairline" else 0.48) * (1 - abs(2*t - 1))
+                alpha = {"button_hairline": 0.34, "rocker_hairline": 0.36, "switch_hairline": 0.48}[name] * (1 - abs(2*t - 1))
             for y in range(SCALE):
                 hairline.putpixel((x, y), (255, 255, 255, round(alpha*255)))
         images[name] = hairline

@@ -794,14 +794,17 @@ body.theme-light .ac-chip:has(input:checked) { color: #181622; }
   border-radius: 8px;
   background: var(--well-deep);
   border: 1px solid var(--divider);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+  --face-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), inset 0 0 14px -4px transparent;
+  --state-bloom: 0 0 12px -4px transparent;
+  --hover-bloom: 0 0 5px 1px transparent;
+  box-shadow: var(--face-shadow), var(--state-bloom), var(--hover-bloom);
   transition: border-color 150ms ease, box-shadow 150ms ease;
   display: flex;
   align-items: center;
 }
 
 body.theme-light .ac-switch-well {
-  box-shadow: inset 0 2px 4px rgba(24, 22, 34, 0.16);
+  --face-shadow: inset 0 2px 4px rgba(24, 22, 34, 0.16), inset 0 0 14px -4px transparent;
 }
 
 /* Faint inner OFF / ON indicator slits etched into the well */
@@ -836,16 +839,19 @@ body.theme-light .ac-switch-well {
   height: 100%;
   border-radius: 5px;
   background: linear-gradient(180deg, var(--off-top) 0%, var(--off-mid) 60%, var(--off-bot) 100%);
-  box-shadow:
+  --face-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     inset 0 -2.5px 0 var(--off-led),
-    0 2px 4px rgba(0, 0, 0, 0.4);
+    inset 0 -14px 12px -6px transparent;
+  --puck-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--face-shadow), var(--puck-shadow);
   display: flex;
   align-items: center;
   justify-content: center;
   transform: translateX(0);
   transition:
     transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 90ms ease,
     background 150ms ease,
     box-shadow 150ms ease;
 }
@@ -869,42 +875,41 @@ body.theme-light .ac-switch-well {
   transition: background 140ms ease, box-shadow 140ms ease;
 }
 
-.ac-switch:hover .ac-switch-well {
-  border-color: var(--c-rim);
+.ac-switch:hover .ac-switch-well, .ac-switch.is-hot .ac-switch-well {
+  --hover-bloom: 0 0 5px 1px var(--c-glow-soft);
 }
-.ac-switch:hover { color: var(--ink-strong); }
+.ac-switch:hover, .ac-switch.is-hot { color: var(--ink-strong); }
 
-.ac-switch input:checked + .ac-switch-well {
-  border-color: var(--c-main);
-  box-shadow:
+.ac-switch input:checked + .ac-switch-well, .ac-switch.is-on .ac-switch-well {
+  --face-shadow:
     inset 0 2px 6px rgba(0, 0, 0, 0.45),
-    inset 0 0 14px -4px var(--c-glow),
-    0 0 12px -4px var(--c-glow);
+    inset 0 0 14px -4px var(--c-glow);
+  --state-bloom: 0 0 12px -4px var(--c-glow);
 }
 
-.ac-switch input:checked + .ac-switch-well .ac-switch-puck {
+.ac-switch input:checked + .ac-switch-well .ac-switch-puck, .ac-switch.is-on .ac-switch-puck {
   transform: translateX(28px);
   background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 58%, var(--c-ac-bot) 100%);
-  box-shadow:
+  --face-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
     inset 0 -3px 0 var(--c-bright),
-    inset 0 -14px 12px -6px var(--c-glow),
-    0 2px 6px rgba(0, 0, 0, 0.35);
+    inset 0 -14px 12px -6px var(--c-glow);
+  --puck-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
-.ac-switch input:checked + .ac-switch-well .ac-switch-puck::after {
+.ac-switch input:checked + .ac-switch-well .ac-switch-puck::after, .ac-switch.is-on .ac-switch-puck::after {
   background: var(--c-bright);
   box-shadow: 0 0 6px var(--c-main);
 }
 
-.ac-switch:active .ac-switch-puck {
+.ac-switch:active .ac-switch-puck, .ac-switch.is-pressed .ac-switch-puck {
   width: 32px;
 }
-.ac-switch input:checked:active + .ac-switch-well .ac-switch-puck {
+.ac-switch:active input:checked + .ac-switch-well .ac-switch-puck, .ac-switch.is-on.is-pressed .ac-switch-puck {
   transform: translateX(24px);
 }
 
-.ac-switch input:checked ~ .ac-switch-lbl { color: var(--ink-strong); }
+.ac-switch input:checked ~ .ac-switch-lbl, .ac-switch.is-on .ac-switch-lbl { color: var(--ink-strong); }
 .ac-switch input:focus-visible + .ac-switch-well { outline: 2px solid var(--accent); outline-offset: 3px; }
 .ac-switch:has(input:disabled) { opacity: 0.42; filter: saturate(0.2); pointer-events: none; }
 
