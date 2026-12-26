@@ -4,7 +4,7 @@ local string_util = require("string_util")
 
 ---@class rizu.library.Collections.TreeNode
 ---@field count integer
----@field selected 1|2
+---@field selected integer
 ---@field depth integer
 ---@field path string?
 ---@field location_id integer?

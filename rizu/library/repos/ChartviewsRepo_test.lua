@@ -134,6 +134,31 @@ function test.primary_modes(t)
 end
 
 ---@param t testing.T
+function test.playlist_uses_the_exact_difficulty(t)
+	local db, repo, factory = setup()
+	db.db:exec([[
+		INSERT INTO playlists (name) VALUES ('Practice');
+		INSERT INTO playlist_chartdiffs (playlist_id, chartdiff_id) VALUES (1, 2);
+	]])
+	db.models.chartplays:create(factory:createChartplay({id = 4, hash = "h3", rate = 1.2, mode = "taiko"}))
+
+	repo.params.playlist_id = 1
+	repo.params.primary_mode = "chartfile_sets"
+	for _, mode in ipairs({"chartmetas", "chartdiffs", "chartplays"}) do
+		repo.params.secondary_mode = mode
+		local sets, count = repo:unpackResult(repo:query())
+		t:eq(count, 1, mode)
+		local charts, n = repo:unpackResult(repo:getViews(repo:structToTable(sets[0])))
+		t:eq(n, 1, mode)
+		local chart = assert(repo:getChartview(repo:structToTable(charts[0])))
+		t:eq(chart.chartdiff_id, 2, mode)
+		t:eq(chart.rate, 1.2, mode)
+		t:eq(chart.chartplay_id, 3, mode)
+	end
+	db:unload()
+end
+
+---@param t testing.T
 function test.partial_cache_primary_modes(t)
 	local db, repo = setup_partial_cache()
 

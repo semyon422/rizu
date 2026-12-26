@@ -56,12 +56,7 @@ end
 ---@param location_id integer?
 function CollectionStore:setPath(path, location_id)
 	self.tree = self.root_tree
-	if not path and not location_id then
-		self.tree.selected = 1
-		self:emitChanged({type = "collection_tree_changed", tree = self.tree})
-		return
-	end
-
+	self.tree.selected = 1
 	if self.locations_in_collections then
 		self:setPathLic(path, location_id)
 	else

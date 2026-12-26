@@ -61,15 +61,18 @@ The list follows the selected chart by itself.
 ---@operator call: rizu.api.Scores
 ---@field on fun(self: rizu.api.Scores, event: rizu.api.Scores.Event, f: function): fun()
 ---@field private selector rizu.select.ScoreSelector
+---@field private chart_selector rizu.select.ChartSelector
 ---@field private result_controller sphere.ResultController
 ---@field private session_start integer
 local Scores = Events + {}
 
 ---@param selector rizu.select.ScoreSelector
 ---@param result_controller sphere.ResultController
-function Scores:new(selector, result_controller)
+---@param chart_selector rizu.select.ChartSelector
+function Scores:new(selector, result_controller, chart_selector)
 	Events.new(self)
 	self.selector = selector
+	self.chart_selector = chart_selector
 	self.result_controller = result_controller
 	self.session_start = os.time()
 	selector:onChanged(function(event)
@@ -114,16 +117,22 @@ function Scores:getSelected() return self.selector.chartplay --[[@as rizu.api.Sc
 ---@return string? err
 function Scores:delete(score)
 	local store = self.selector.store
-	if self:getSource() ~= "local" or store.itemsSource ~= "local" or not score.id
-		or self:get(store:getItemIndex(score.id)) ~= score then
+	local index = store:getItemIndex(score.id)
+	if self:getSource() ~= "local" or store.itemsSource ~= "local" or not score.id or self:get(index) ~= score then
 		return false, "Expected a current local score"
 	end
 	local library = self.selector.library
-	local ok, err = pcall(library.deleteChartplay, library, score.id)
+	local ok, deleted = pcall(library.deleteChartplay, library, score)
 	if not ok then
-		return false, tostring(err)
+		return false, tostring(deleted)
 	end
-	self:refresh()
+	if not deleted then
+		self:refresh()
+		return false, "Score no longer exists"
+	end
+	store:remove(index)
+	-- Play rows, lamps and played filters also depend on this score.
+	self.chart_selector:noDebounceRefresh()
 	return true
 end
 

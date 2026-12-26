@@ -44,16 +44,18 @@ CREATE TABLE IF NOT EXISTS `remote_assets` (
 	PRIMARY KEY (`hash`, `index`)
 );
 
-CREATE TABLE IF NOT EXISTS `collections` (
-	`id` INTEGER PRIMARY KEY,
-	`name` TEXT
+CREATE TABLE IF NOT EXISTS playlists (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	name TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE IF NOT EXISTS `chart_collections` (
-	`id` INTEGER PRIMARY KEY,
-	`collection_id` INTEGER,
-	`chartdiff_id` INTEGER
-);
+CREATE TABLE IF NOT EXISTS playlist_chartdiffs (
+	playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+	chartdiff_id INTEGER NOT NULL REFERENCES chartdiffs(id) ON DELETE CASCADE,
+	PRIMARY KEY (playlist_id, chartdiff_id)
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS playlist_chartdiffs_diff_idx ON playlist_chartdiffs(chartdiff_id);
 
 CREATE TABLE IF NOT EXISTS `chartmeta_user_datas` (
 	`id` INTEGER PRIMARY KEY,

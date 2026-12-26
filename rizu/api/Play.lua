@@ -4,6 +4,7 @@ local Settings = require("rizu.config.Settings")
 local TimingSystems = require("rizu.engine.scoring.TimingSystems")
 local ModifierModel = require("sphere.models.ModifierModel")
 local ModifierRegistry = require("sphere.models.ModifierModel.ModifierRegistry")
+local ModifierCoordinator = require("rizu.select.ModifierCoordinator")
 local chart_types = require("sea.chart.types")
 local ColumnsOrder = require("sea.chart.ColumnsOrder")
 
@@ -178,7 +179,7 @@ end
 ---@return boolean copied False if the current key count differs.
 function Play:copyColumnOrder(score)
 	local order = score.columns_order
-	if order and (#order ~= self.game.modifierCoordinator.state.inputMode:getColumns() or not chart_types.columns_order(order)) then
+	if not chart_types.columns_order(order) or order and #order ~= self.game.modifierCoordinator.state.inputMode:getColumns() then
 		return false
 	end
 	clearColumnToggles(self.game.settings)
@@ -196,20 +197,39 @@ function Play:copyReplayBase(score)
 	local timing, gauge = base.timings, base.healths
 	local h = keys.healths
 	local gauges = {simple = h.osu_hp, etterna = h.etterna_life, lr2 = h.lr2_gauge, iidx = h.iidx_gauge}
-	if timing and not TimingSystems.isSelectable(timing.name) or gauge and not gauges[gauge.name] then
-		return false, "Unsupported score timings or gauge"
+	if gauge and (not gauges[gauge.name] or not gauge.data or not chart_types.healths(gauge)) then
+		return false, "Unsupported score gauge"
 	end
-	local range = timing and TimingSystems.get(timing.name).range
-	if timing and range and (timing.data < range.min or timing.data > range.max) then
-		return false, "Score timing value is out of range"
-	end
-	if not chart_types.columns_order(base.columns_order) then
-		return false, "Invalid column order"
+	if timing then
+		if not TimingSystems.isSelectable(timing.name) or not timing.data or not chart_types.timings(timing) then
+			return false, "Unsupported score timings"
+		end
+		local system = TimingSystems.get(timing.name)
+		if not system:acceptsSubtimings(base.subtimings) then
+			return false, "Unsupported score subtimings"
+		end
+		local range = system.range
+		if range and (timing.data < range.min or timing.data > range.max) then
+			return false, "Score timing value is out of range"
+		end
 	end
 	for _, mod in ipairs(base.modifiers) do
-		if not ModifierModel:getModifier(mod.id) then
+		if type(mod.id) ~= "number" or not ModifierModel:getModifier(mod.id) then
 			return false, "Unsupported score modifier"
 		end
+	end
+	local order = base.columns_order
+	if not chart_types.columns_order(order) then return false, "Invalid column order" end
+	local chart = self.game.chartSelector.chartview
+	if chart and chart.inputmode then
+		local ok, state = pcall(ModifierCoordinator.getModifierMeta, chart.inputmode, base.modifiers)
+		if not ok then return false, "Invalid score modifiers" end
+		if order and #order ~= state.inputMode:getColumns() then
+			return false, "Column order does not match the modified chart"
+		end
+		self.game.modifierCoordinator.state = state
+	elseif order then
+		return false, "No chart selected"
 	end
 	self.game.replayBaseConfigurator:importReplayBase(base)
 	self.game.modifierSelectModel:updateAdded()

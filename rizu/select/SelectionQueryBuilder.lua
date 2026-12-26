@@ -38,18 +38,12 @@ end
 ---@return rizu.select.SelectionQueryParams params
 function SelectionQueryBuilder:build(config, collectionItem, remote_location_ids)
 	local keys = Settings.keys.select
-	---@type rizu.select.SelectionQueryParams
-	local params = {}
-
-	local primary_mode = self:getPrimaryMode()
 	---@type rizu.library.ChartviewsRepo.Mode
 	local secondary_mode = self.settings:getChoice(keys.secondary_mode)
 
 	-- Sorting
-	local order = self.sortModel:getOrder(self.settings:getString(keys.sort_function))
-
-	params.order = table_util.copy(order)
-	table.insert(params.order, "chartmeta_id")
+	local order = table_util.copy(self.sortModel:getOrder(self.settings:getString(keys.sort_function)))
+	table.insert(order, "chartmeta_id")
 
 	-- Conditions (Search & Filters)
 	local where, lamp = self.searchModel:getConditions()
@@ -71,13 +65,15 @@ function SelectionQueryBuilder:build(config, collectionItem, remote_location_ids
 		where.location_id__notin = remote_location_ids
 	end
 
-	params.where = where
-	params.lamp = lamp
-	params.difficulty = self.settings:getChoice(keys.diff_column)
-	params.primary_mode = primary_mode
-	params.secondary_mode = secondary_mode
-
-	return params
+	return {
+		order = order,
+		where = where,
+		lamp = lamp,
+		playlist_id = config.playlist_id,
+		difficulty = self.settings:getChoice(keys.diff_column),
+		primary_mode = self:getPrimaryMode(),
+		secondary_mode = secondary_mode,
+	}
 end
 
 return SelectionQueryBuilder

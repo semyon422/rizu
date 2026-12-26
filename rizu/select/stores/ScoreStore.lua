@@ -76,7 +76,15 @@ function ScoreStore:get(i)
 	return self.items[i]
 end
 
+---@param index integer
+function ScoreStore:remove(index)
+	table.remove(self.items, index)
+	self:emitChanged({type = "score_items_changed", items = self.items})
+end
+
 function ScoreStore:clear()
+	self.requestId = self.requestId + 1
+	self.itemsSource = nil
 	self.items = {}
 	self:emitChanged({type = "score_items_changed", items = self.items})
 end
@@ -135,6 +143,8 @@ end
 ---@return nil?
 function ScoreStore:updateItemsAsync(chartview, score_scope, request_id)
 	self.requestId = request_id
+	-- The previous rows may still be visible while the local reader yields.
+	self.itemsSource = nil
 
 	if not score_scope or not chartview.hash or not chartview.index then
 		self:clear()

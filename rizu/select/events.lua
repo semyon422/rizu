@@ -13,6 +13,9 @@
 ---@field type "chartview_changed"
 ---@field chartview rizu.library.LocatedChartview?
 
+---@class rizu.select.PlaylistsChangedEvent
+---@field type "playlists_changed"
+
 ---@class rizu.select.PrimaryItemsLoadingEvent
 ---@field type "primary_items_loading"
 
@@ -80,6 +83,7 @@
 ---@alias rizu.select.ChartSelectorEvent
 ---| rizu.select.ChartAvailabilityChangedEvent
 ---| rizu.select.ChartviewChangedEvent
+---| rizu.select.PlaylistsChangedEvent
 ---| rizu.select.PrimaryItemsLoadingEvent
 ---| rizu.select.PrimaryItemsUpdatedEvent
 ---| rizu.select.ChartmetaFoundEvent

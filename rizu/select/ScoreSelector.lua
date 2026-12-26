@@ -92,14 +92,10 @@ function ScoreSelector:setChart(chartview)
 	self.chartview = chartview
 	self.chartplay = nil
 
-	if not chartview then
+	if not chartview or not chartview.hash or not chartview.index then
 		self.generation = self.generation + 1
 		self:clear()
 		self.state:setChartplay(1, nil)
-		return
-	end
-
-	if not chartview.hash then
 		return
 	end
 
@@ -111,7 +107,6 @@ function ScoreSelector:clear()
 	self.store:clear()
 end
 
----@return string[]
 ---@return integer
 function ScoreSelector:getScoreCount() return self.store:count() end
 

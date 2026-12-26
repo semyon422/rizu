@@ -2,6 +2,9 @@ local FakeFilesystem = require("fs.FakeFilesystem")
 local Scores = require("rizu.api.Scores")
 local Settings = require("rizu.config.Settings")
 local Timings = require("sea.chart.Timings")
+local ScoreSelector = require("rizu.select.ScoreSelector")
+local SelectionState = require("rizu.select.SelectionState")
+local TestLibraryFactory = require("rizu.select.TestLibraryFactory")
 
 local test = {}
 
@@ -24,32 +27,73 @@ local function createScores()
 		chartview = {chartmeta_mode = "mania", format = "osu", chartmeta_timings = Timings("sphere")},
 		settings = Settings.createConfig(FakeFilesystem()),
 	}
-	return Scores(selector --[[@as any]], {} --[[@as any]]), selector, listener
+	return Scores(selector --[[@as any]], {}, {}), selector, listener
 end
 
 ---@param t testing.T
 function test.delete_only_current_local_score(t)
-	local scores, selector = createScores()
-	local db = require("rizu.library.Database")(require("fs.LinuxFilesystem")())
-	db:load(":memory:")
-	local factory = require("sea.chart.TestChartFactory")()
-	for id = 1, 2 do
-		db.models.chartplays:create(factory:createChartplay({id = id}))
-	end
-	selector.library = {database = db, deleteChartplay = require("rizu.library.Library").deleteChartplay}
-	selector.store = {itemsSource = "online", getItemIndex = function(_, id) return id end}
+	local factory = TestLibraryFactory()
+	local library = factory:create()
+	factory:createScore(library, {id = 41, hash = "a", rate = 1, rating = 5})
+	factory:createScore(library, {id = 17, hash = "a", rate = 1, rating = 2})
+	local settings = Settings.createConfig(FakeFilesystem())
+	local config = {configs = {select = {}, filters = {score = {{name = "No filter"}}}}}
+	local selector = ScoreSelector(config, settings, library, {}, {}, SelectionState())
 	local refreshed = false
-	selector.pullScore = function() refreshed = true end
-	local score = assert(scores:get(2))
+	local scores = Scores(selector, {}, {noDebounceRefresh = function() refreshed = true end})
+	local chart = {hash = "a", index = 1}
+	selector:setChart(chart)
+	local score = assert(scores:get(1))
+	t:eq(score.id, 41)
+	local uncached = {chartfile_id = 2}
+	selector:setChart(uncached)
+	t:eq(scores:getCount(), 0)
 	t:eq(scores:delete(score), false)
-	selector.store.itemsSource = "local"
-	t:eq(scores:delete({id = 2} --[[@as any]]), false)
-	t:eq(db.models.chartplays:count(), 2)
-	t:assert(scores:delete(score))
+	selector:setChart(chart)
+	t:eq(scores:delete(score), false, "old row with the same id")
+	local current = assert(scores:get(1))
+	settings:setChoice(Settings.keys.select.score_source, "online")
+	t:eq(scores:delete(current), false)
+	settings:setChoice(Settings.keys.select.score_source, "local")
+	t:eq(library.database.models.chartplays:count(), 2)
+	t:assert(scores:delete(current))
 	t:eq(refreshed, true)
-	t:eq(db.models.chartplays:count(), 1)
-	t:assert(db.models.chartplays:find({id = 1}))
-	db:unload()
+	t:eq(scores:getCount(), 1)
+	t:eq(assert(scores:getSelected()).id, 17)
+	t:eq(library.database.models.chartplays:count(), 1)
+	local stale = assert(scores:get(1))
+	library.database.models.chartplays:update({replay_hash = "replacement"}, {id = 17})
+	t:eq(scores:delete(stale), false)
+	t:eq(assert(library.database.models.chartplays:find({id = 17})).replay_hash, "replacement")
+	library:unload()
+end
+
+---@param t testing.T
+function test.pending_local_scores_cannot_be_deleted_or_restore_a_cleared_list(t)
+	local settings = Settings.createConfig(FakeFilesystem())
+	local config = {configs = {select = {}, filters = {score = {{name = "No filter"}}}}}
+	local pending ---@type thread?
+	local library = {
+		getChartplaysForChartmetaAsync = function(_, chart)
+			if chart.hash == "b" then
+				pending = coroutine.running()
+				coroutine.yield()
+			end
+			return {{id = 1, accuracy = 0.02}}
+		end,
+		deleteChartplay = function() return true end,
+	}
+	local selector = ScoreSelector(config, settings, library, {}, {}, SelectionState())
+	local scores = Scores(selector, {}, {})
+	local a, b = {hash = "a", index = 1}, {hash = "b", index = 1}
+	selector:setChart(a)
+	local old = assert(scores:get(1))
+	selector:setChart(b)
+	t:eq(scores:delete(old), false)
+	selector:setChart(nil)
+	t:assert(coroutine.resume(assert(pending)))
+	t:eq(scores:getCount(), 0)
+	t:eq(scores:getSelected(), nil)
 end
 
 ---@param t testing.T
@@ -81,7 +125,7 @@ function test.load_selected_result_reports_why_it_failed(t)
 	selector.chartplay = {id = 1}
 	local scores_with_controller = Scores(selector --[[@as any]], {
 		replayNoteChartAsync = function() error("replay is gone") end,
-	} --[[@as any]])
+	} --[[@as any]], {})
 	scores_with_controller:loadSelectedResult(function(ok, err) result = {ok, err} end)
 	t:eq(result[1], false)
 	t:assert(tostring(result[2]):find("replay is gone", 1, true))

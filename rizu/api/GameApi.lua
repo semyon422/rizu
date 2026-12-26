@@ -41,7 +41,7 @@ GameApi.version = 1
 ---@param game rizu.game.GameController
 function GameApi:new(game)
 	self.charts = Charts(game.chartSelector, game.selectionCoordinator)
-	self.scores = Scores(game.scoreSelector, game.resultController)
+	self.scores = Scores(game.scoreSelector, game.resultController, game.chartSelector)
 	self.media = Media(game.backgroundModel, game.previewModel, game.selectionCoordinator)
 	self.online = Online(game)
 	self.play = Play(game)

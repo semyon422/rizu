@@ -1,4 +1,7 @@
 ---@class sphere.SelectConfig
+---@field collection string?
+---@field location_id integer?
+---@field playlist_id integer?
 ---@field filterName string
 ---@field filterString string
 ---@field lampString string
@@ -19,6 +22,7 @@
 
 local _select = {
 	collection = nil,
+	playlist_id = nil,
 	online = false,
 	location_id = nil,
 	chartdiff_id = 1,

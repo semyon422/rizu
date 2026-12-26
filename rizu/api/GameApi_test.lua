@@ -224,6 +224,7 @@ end
 ---@param t testing.T
 function test.copy_score_settings(t)
 	local play, game = createPlay()
+	game.chartSelector.chartview = {inputmode = "4key"}
 	game.modifierCoordinator = {state = {inputMode = require("chart.core.InputMode")("4key")}}
 	local score = require("sea.chart.Chartplay")()
 	score.rate, score.rate_type = 2, "exp"
@@ -259,6 +260,32 @@ function test.copy_score_settings(t)
 	score.columns_order = nil
 	t:assert(play:copyColumnOrder(row))
 	t:tdeq(play:getColumnOrder(), {1, 2, 3, 4})
+end
+
+---@param t testing.T
+function test.copy_replay_base_validates_before_changing_settings(t)
+	local play, game = createPlay()
+	game.modifierCoordinator = {}
+	game.chartSelector.chartview = {inputmode = "4key"}
+	local score = require("sea.chart.Chartplay")()
+	score.rate = 1.5
+	score.timings = require("sea.chart.Timings")("osuod", 7)
+	score.subtimings = require("sea.chart.Subtimings").decode(1103)
+	local row = score --[[@as rizu.api.Score]]
+	play:setToggle("mirror_all", true)
+	t:eq(play:copyReplayBase(row), false)
+	score.subtimings = nil
+	score.columns_order = {2, 1}
+	t:eq(play:copyReplayBase(row), false)
+	t:eq(play:getRate(), 1)
+	t:eq(play:getToggle("mirror_all"), true)
+	t:eq(play:getToggle("auto_timings"), true)
+
+	-- Automap changes the number of columns before the recorded order applies.
+	score.modifiers = {{id = 11, version = 1, value = 2}}
+	t:assert(play:copyReplayBase(row))
+	t:eq(play:getRate(), 1.5)
+	t:tdeq(play:getColumnOrder(), {2, 1})
 end
 
 ---@param t testing.T

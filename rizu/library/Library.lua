@@ -7,6 +7,7 @@ local LocationsRepo = require("rizu.library.repos.LocationsRepo")
 local Database = require("rizu.library.Database")
 local Status = require("rizu.library.Status")
 local Collections = require("rizu.library.Collections")
+local Playlists = require("rizu.library.Playlists")
 local Locations = require("rizu.library.Locations")
 local ChartfilesRepo = require("rizu.library.repos.ChartfilesRepo")
 local ChartplayHitsRepo = require("rizu.library.repos.ChartplayHitsRepo")
@@ -105,6 +106,7 @@ function Library:new(fs, workingDirectory, timer)
 
 	self.statusUpdate = Status(self.chartfilesRepo, self.chartsRepo)
 	self.collections = Collections(self.chartfilesRepo, self.locationsRepo)
+	self.playlists = Playlists(self.database.db)
 	self.locations = Locations(
 		self.locationsRepo,
 		self.chartfilesRepo,
@@ -522,9 +524,13 @@ function Library:getChartPatterns(chartdiff_id)
 	return {skillset = chartdiff.skillset, patterns = patterns}
 end
 
----@param id integer
-function Library:deleteChartplay(id)
-	self.database.models.chartplays:delete({id = assert(id)})
+---@param chartplay sea.Chartplay
+---@return boolean deleted
+function Library:deleteChartplay(chartplay)
+	-- SQLite may reuse a deleted play's id before the leaderboard refreshes.
+	return self.database.models.chartplays:delete({
+		id = assert(chartplay.id), replay_hash = assert(chartplay.replay_hash),
+	})[1] ~= nil
 end
 
 ---@param chartdiff_key sea.ChartdiffKey

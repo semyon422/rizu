@@ -18,6 +18,8 @@ end
 ---@param version integer
 local function downgrade(db, version)
 	for _, sql in ipairs({
+		"DROP TABLE playlist_chartdiffs",
+		"DROP TABLE playlists",
 		"DROP INDEX IF EXISTS chartdiffs_rizu_idx",
 		"ALTER TABLE chartdiffs DROP COLUMN rizu_diff",
 		"ALTER TABLE chartdiffs DROP COLUMN skillset",
@@ -70,7 +72,7 @@ end
 ---@param t testing.T
 function test.enum_storage_and_derived_model_filters(t)
 	local db = create_db()
-	t:eq(db.db:user_version(), 14)
+	t:eq(db.db:user_version(), 15)
 	for id, state in ipairs(ComputeState:list()) do
 		create_play(db, id, state)
 		check_play(t, db, id, state)
@@ -97,7 +99,7 @@ function test.version_9_mixed_states_migrate_without_losing_plays(t)
 	end
 	downgrade(db, 9)
 	db:migrate()
-	t:eq(db.db:user_version(), 14)
+	t:eq(db.db:user_version(), 15)
 	for _, name in ipairs({"chartdiffs_enps_idx", "chartdiffs_osu_idx", "chartdiffs_rizu_idx", "chartplay_ratings_sort_idx"}) do
 		t:eq(#db.db:query("SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?", {name}), 1, name)
 	end
@@ -121,7 +123,7 @@ function test.version_12_drops_minacalc_and_adds_rizu_difficulty(t)
 	local db = create_db()
 	downgrade(db, 12)
 	db:migrate()
-	t:eq(db.db:user_version(), 14)
+	t:eq(db.db:user_version(), 15)
 	for _, name in ipairs({"enps_diff", "osu_diff", "rizu_diff"}) do
 		t:eq(#db.db:query("SELECT 1 FROM pragma_table_info('chartdiffs') WHERE name = ?", {name}), 1, name)
 	end
@@ -154,6 +156,36 @@ function test.unknown_state_aborts_migration_without_advancing_version(t)
 		check_play(t, db, 2, "new")
 		db:unload()
 	end
+end
+
+---@param t testing.T
+function test.version_14_replaces_unused_collections_with_playlists(t)
+	local db = create_db()
+	db.models.chartdiffs:create(TestChartFactory():createChartdiff({id = 3, rate = 1}))
+	db.db:exec([[
+		DROP TABLE playlist_chartdiffs;
+		DROP TABLE playlists;
+		CREATE TABLE collections (id INTEGER PRIMARY KEY, name TEXT);
+		CREATE TABLE chart_collections (id INTEGER PRIMARY KEY, collection_id INTEGER, chartdiff_id INTEGER);
+		INSERT INTO collections VALUES (2, 'Favorites');
+		INSERT INTO chart_collections VALUES (1, 2, 3);
+	]])
+	db.db:user_version(14)
+	db:migrate()
+	t:eq(db.db:user_version(), 15)
+	t:eq(#db.db:query("SELECT name FROM sqlite_master WHERE name IN ('collections', 'chart_collections')"), 0)
+	t:eq(#db.db:query("SELECT * FROM playlists"), 0)
+	t:eq(#db.db:query("SELECT * FROM playlist_chartdiffs"), 0)
+	db.db:exec([[
+		INSERT INTO playlists (id, name) VALUES (7, 'Practice');
+		INSERT OR IGNORE INTO playlists (name) VALUES ('Practice');
+		INSERT OR IGNORE INTO playlist_chartdiffs (playlist_id, chartdiff_id) VALUES (7, 3), (7, 3);
+	]])
+	t:eq(#db.db:query("SELECT * FROM playlists"), 1)
+	t:eq(#db.db:query("SELECT * FROM playlist_chartdiffs"), 1)
+	db.db:query("DELETE FROM chartdiffs WHERE id = 3")
+	t:eq(#db.db:query("SELECT * FROM playlist_chartdiffs"), 0)
+	db:unload()
 end
 
 return test

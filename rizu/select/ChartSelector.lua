@@ -22,6 +22,7 @@ local Settings = require("rizu.config.Settings")
 ---@field pending_chartview rizu.library.LocatedChartview? The selected row, until its page loads.
 ---@field chartMediaService rizu.select.services.ChartMediaService
 ---@field chartLoader rizu.select.services.ChartLoader
+---@field playlists rizu.library.Playlist[]
 ---@field random_history {last: integer, count: integer, [integer]: integer} Ring buffer of primary indexes jumped away from by scrollRandom.
 local ChartSelector = class()
 
@@ -58,6 +59,7 @@ function ChartSelector:new(configModel, settings, library, fs, collectionSelecto
 	self.fs = fs
 	self.check_chart_exists = chartExistsAsync
 	self.collectionSelector = collectionSelector
+	self.playlists = {}
 	self.state = state or SelectionState()
 	self.random_history = {last = 0, count = 0}
 	self.chart_exists_last = false
@@ -177,6 +179,7 @@ end
 function ChartSelector:load()
 	local config = self.configModel.configs.select
 	self.config = config
+	self:loadPlaylists()
 
 	self.searchMode = config.searchMode
 	self.filterModel:apply()
@@ -184,9 +187,31 @@ function ChartSelector:load()
 	self:noDebounceRefresh()
 end
 
+---@param id integer?
+---@return rizu.library.Playlist?
+function ChartSelector:getPlaylist(id)
+	if not id then return end
+	return table_util.find(self.playlists, function(item) return item.id == id end)
+end
+
+function ChartSelector:loadPlaylists()
+	self.playlists = self.library.playlists:list()
+	local config = self.config
+	if config and config.playlist_id and not self:getPlaylist(config.playlist_id) then
+		config.playlist_id = nil
+	end
+	self:emitChanged({type = "playlists_changed"})
+end
+
+---@private
+---@return rizu.select.SelectionQueryParams
+function ChartSelector:getQueryParams()
+	local item = self.collectionSelector:getSelectedItem()
+	return self.queryBuilder:build(self.config, item, self.library.locations:getRemoteLocationIds())
+end
+
 function ChartSelector:updatePrimaryItems()
-	local collectionItem = self.collectionSelector:getSelectedItem()
-	local params = self.queryBuilder:build(self.config, collectionItem, self.library.locations:getRemoteLocationIds())
+	local params = self:getQueryParams()
 
 	-- The indexes mean something else in the new list.
 	self.random_history = {last = 0, count = 0}
@@ -206,8 +231,7 @@ function ChartSelector:updateLamps()
 	local stores = self.stores
 	local generations = {stores[1].generation, stores[2].generation}
 	thread.coro(function()
-		local collectionItem = self.collectionSelector:getSelectedItem()
-		local params = self.queryBuilder:build(self.config, collectionItem, self.library.locations:getRemoteLocationIds())
+		local params = self:getQueryParams()
 		local set_params = table_util.copy(params)
 		set_params.where = table_util.copy(params.where)
 		set_params.where.chartfile_set_id = chartview.chartfile_set_id
@@ -493,7 +517,7 @@ function ChartSelector:pullLevel(level)
 
 	local parentItem = self.stores[1]:get(self.state:getSelection(1).index)
 	if parentItem and parentItem.chartfile_set_id and parentItem.chartfile_set_id ~= 0 then
-		local params = self.queryBuilder:build(self.config, nil, self.library.locations:getRemoteLocationIds())
+		local params = self:getQueryParams()
 		local result = self.library:getViewsAsync(params, parentItem)
 		self.stores[2]:setResult(result, self:getSecondaryResultMode())
 	else

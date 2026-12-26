@@ -267,7 +267,8 @@ function test.primary_items_loading_event(t)
 
 	chartSelector:load()
 
-	t:teq(events, {"primary_items_loading", "primary_items_updated", "chartview_changed"})
+	t:teq(events, {"playlists_changed", "primary_items_loading", "primary_items_updated", "chartview_changed"})
+	library:unload()
 end
 
 function test.chartview_event(t)
@@ -310,6 +311,7 @@ function test.unloaded_row_is_selected_once_its_page_loads(t)
 	local fs = {read = function() end, getInfo = function() end}
 	local chartSelector = ChartSelector(createMockConfigModel(), createSettings(), library, fs,
 		{getSelectedItem = function() end}, timer)
+	chartSelector:load()
 	local loaded = {chartfile_id = 1, loaded = true}
 	chartSelector:setChartview(loaded)
 	chartSelector:isChanged()

@@ -79,17 +79,20 @@ function ModifierCoordinator:applyModifierMetaToCurrentReplayBase()
 	self:applyModifierMetaToReplayBase(self.configurator, chartview)
 end
 
+---@param inputmode string
+---@param modifiers sea.Modifier[]
+---@return sea.ModifiersMetaState
+function ModifierCoordinator.getModifierMeta(inputmode, modifiers)
+	local state = ModifiersMetaState(InputMode(inputmode))
+	ModifierModel:applyMeta(modifiers, state)
+	return state
+end
+
 ---@param replayBase sea.ReplayBase|rizu.gameplay.ReplayBaseConfigurator
 ---@param chartview rizu.library.LocatedChartview
 function ModifierCoordinator:applyModifierMetaToReplayBase(replayBase, chartview)
-	self.state.inputMode = InputMode()
-	self.state.custom = false
-
 	self.previewModel:setRate(replayBase.rate)
-	self.state.inputMode:set(chartview.inputmode)
-	self.state:resetOrder()
-
-	ModifierModel:applyMeta(replayBase.modifiers, self.state)
+	self.state = ModifierCoordinator.getModifierMeta(chartview.inputmode, replayBase.modifiers)
 
 	if replayBase.columns_order and #replayBase.columns_order ~= self.state.inputMode:getColumns() then
 		replayBase.columns_order = nil

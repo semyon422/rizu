@@ -15,6 +15,7 @@ local chartview_base = require("rizu.library.models.chartview_base")
 ---@alias rizu.library.ChartviewsRepo.IndexMaps {[string]: {[integer|string]: integer}}
 
 ---@class rizu.library.ChartviewsRepo.QueryParams
+---@field playlist_id integer?
 ---@field order string[]?
 ---@field where rdb.Conditions
 ---@field lamp rdb.Conditions?
@@ -226,15 +227,18 @@ function ChartviewsRepo:_buildViewSubquery(params, mode, use_preview)
 	table.insert(columns, QueryFragments.FIELDS_CHARTPLAY_STAT)
 	table.insert(columns, QueryFragments.FIELDS_CHARTPLAY)
 
-	if level <= LEVELS.chartmetas then
+	if level <= LEVELS.chartmetas and not params.playlist_id then
 		table.insert(joins, "LEFT JOIN chartdiffs ON " .. QueryFragments.COND_CHARTDIFF_DEFAULT)
 		table.insert(joins, "LEFT JOIN chartplays ON " .. QueryFragments.COND_CHARTPLAY)
-	elseif level == LEVELS.chartdiffs then
+	else
 		table.insert(joins, "LEFT JOIN chartdiffs ON " .. QueryFragments.COND_CHARTDIFF)
-		table.insert(joins, "LEFT JOIN chartplays ON " .. QueryFragments.COND_CHARTPLAY_BY_MODE)
-	elseif level == LEVELS.chartplays then
-		table.insert(joins, "LEFT JOIN chartdiffs ON " .. QueryFragments.COND_CHARTDIFF)
-		table.insert(joins, "INNER JOIN chartplays ON " .. QueryFragments.COND_CHARTPLAY_BY_MODS)
+		local join = level == LEVELS.chartplays and "INNER JOIN" or "LEFT JOIN"
+		table.insert(joins, join .. " chartplays ON " .. QueryFragments.COND_CHARTPLAY_BY_MODE)
+	end
+
+	if params.playlist_id then
+		table.insert(joins, ("JOIN playlist_chartdiffs m ON m.chartdiff_id = chartdiffs.id AND m.playlist_id = %d")
+			:format(params.playlist_id))
 	end
 
 	if params.lamp then

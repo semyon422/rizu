@@ -1,10 +1,11 @@
 local thread = require("thread")
 local Settings = require("rizu.config.Settings")
 local Events = require("rizu.api.Events")
+local Playlists = require("rizu.library.Playlists")
 
 --[[
 The chart library as the song select screen sees it: a list of sets, and the charts of the selected set.
-Search, sort, filters and the selected collection decide which sets are in the list.
+Search, sort, filters, collection and playlist decide which sets are in the list.
 
 	local charts = ui.api.charts
 	for i = first_visible, last_visible do
@@ -63,7 +64,7 @@ Rows near the ones you ask for are loaded ahead, so in practice only a jump far 
 ---@field lamp boolean? True for charts with a score.
 
 ---@alias rizu.api.Charts.Event
----| "sets_loading" # A new search, sort, filter or collection is being queried. No arguments.
+---| "sets_loading" # A new search, sort, filter, collection or playlist is being queried. No arguments.
 ---| "sets_changed" # The list of sets was replaced. No arguments.
 ---| "sets_loaded" # Rows of the set list got their data. Arguments: first, last.
 ---| "charts_changed" # The charts of the selected set were replaced. No arguments.
@@ -73,6 +74,7 @@ Rows near the ones you ask for are loaded ahead, so in practice only a jump far 
 ---| "library_changed" # Chart files were added or removed on disk; call refresh() to see them. No arguments.
 ---| "filters_changed" # A filter was set or all were cleared. No arguments.
 ---| "collections_changed" # The collections were listed again, or another one is selected. No arguments.
+---| "playlists_changed" # The playlists, their counts or the selected playlist changed. No arguments.
 ---| "source_changed" # getSource() or getOnlineError() has a new answer. The lists follow with their own events. No arguments.
 
 ---Filters with three states: "any" shows everything, "yes" only matching charts, "no" only the others.
@@ -104,6 +106,9 @@ Rows near the ones you ask for are loaded ahead, so in practice only a jump far 
 ---@field count integer Sets inside, including nested folders.
 ---@field path string? For the game.
 ---@field location_id integer? For the game.
+
+---A named group of chart difficulties, independent of folders and locations.
+---@alias rizu.api.Playlist rizu.library.Playlist
 
 ---@class rizu.api.Charts : rizu.api.Events
 ---@operator call: rizu.api.Charts
@@ -152,6 +157,8 @@ function Charts:new(selector, coordinator)
 		elseif event.type == "primary_items_updated" then
 			self.loading = false
 			self:emit("sets_changed")
+		elseif event.type == "playlists_changed" then
+			self:emit("playlists_changed")
 		elseif event.type == "chartview_changed" then
 			self:emit("selection_changed", event.chartview)
 		elseif event.type == "chart_availability_changed" then
@@ -322,7 +329,7 @@ end
 ---@return integer
 function Charts:getActiveFilterCount()
 	local model = self.selector.filterModel
-	local count = 0
+	local count = 0 ---@type integer
 	for _, names in pairs(yes_no_filters) do
 		if model:hasActiveFilters(names[1]) then count = count + 1 end
 	end
@@ -409,6 +416,84 @@ end
 ---@param enabled boolean
 function Charts:setLocationsInCollections(enabled)
 	self.selector.collectionSelector:setLocationsInCollections(enabled)
+end
+
+-- Playlists
+
+---In name order. A playlist counts all of its chart difficulties, including those outside the selected folder.
+---@return rizu.api.Playlist[]
+function Charts:getPlaylists() return self.selector.playlists end
+
+---@return rizu.api.Playlist? playlist Nil when no playlist filter is active.
+function Charts:getSelectedPlaylist()
+	local config = self.selector.config
+	return self.selector:getPlaylist(config and config.playlist_id)
+end
+
+---Filters the current collection by playlist membership. Pass nil to clear just this filter.
+---@param playlist_id integer?
+function Charts:selectPlaylist(playlist_id)
+	local selector = self.selector
+	local item = selector:getPlaylist(playlist_id)
+	local id = item and item.id
+	if not selector.config or selector.config.playlist_id == id then return end
+	selector.config.playlist_id = id
+	self:emit("playlists_changed")
+	selector:noDebounceRefresh()
+end
+
+---@generic T: integer|boolean|nil
+---@param selector rizu.select.ChartSelector
+---@param action fun(playlists: rizu.library.Playlists, ...: any): T, string?
+---@param id_or_name integer|string
+---@param ... any
+---@return T|false result
+---@return string? err
+local function editPlaylist(selector, action, id_or_name, ...)
+	local ok, result, err = pcall(function(...)
+		---@type integer|boolean|nil, string?
+		local value, message = action(selector.library.playlists, id_or_name, ...)
+		if value then
+			local selected = selector.config and selector.config.playlist_id
+			selector:loadPlaylists()
+			if selected == id_or_name then selector:noDebounceRefresh() end
+		end
+		return value, message
+	end, ...)
+	if not ok then return false, tostring(result) end
+	return result, err
+end
+
+---Creates an empty playlist. Use its id to edit it.
+---@param name string
+---@return integer? playlist_id
+---@return string? err
+function Charts:createPlaylist(name)
+	local id, err = editPlaylist(self.selector, Playlists.create, name)
+	return id or nil, err
+end
+
+---@param playlist_id integer
+---@return boolean ok
+---@return string? err
+function Charts:removePlaylist(playlist_id)
+	return editPlaylist(self.selector, Playlists.remove, playlist_id)
+end
+
+---@param playlist_id integer
+---@param chartdiff_id integer
+---@return boolean ok
+---@return string? err
+function Charts:addChartdiffToPlaylist(playlist_id, chartdiff_id)
+	return editPlaylist(self.selector, Playlists.addChartdiff, playlist_id, chartdiff_id)
+end
+
+---@param playlist_id integer
+---@param chartdiff_id integer
+---@return boolean ok
+---@return string? err
+function Charts:removeChartdiffFromPlaylist(playlist_id, chartdiff_id)
+	return editPlaylist(self.selector, Playlists.removeChartdiff, playlist_id, chartdiff_id)
 end
 
 -- Source

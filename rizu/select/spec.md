@@ -108,6 +108,9 @@ All select events must include a `type` field. Event type names should describe 
 
 A chart of a remote location (`chartview.location_url`) always exists for this check: `RemoteChartFiles:ensure(chartview)` downloads the chart file (verified against its hash), its audio and its background into the chart's own directory when gameplay or a result is loaded, under the names the chart uses. Nothing else about such a chart is special: it is a chartview of the library, so modifiers, scores, results and replays work as for any chart, and after the download its files are local.
 
+### Collections and playlists
+Collections filter by folder path and optionally by location. A playlist is a named group of chart difficulties. Its `playlist_id` filters both list levels by exact chartdiff membership before grouping. The filters intersect, and clearing either leaves the other active. Playlist counts include all members across locations.
+
 ### Online Source
 The select config has `online`. `SelectionQueryBuilder` lists only the charts of the remote locations while it is set, and leaves them out otherwise, so a chart the player has both locally and in the catalog is never listed twice in one list. Everything else in the query (search, sort, filters, collections, lamps) is unchanged. `rizu.api.Charts:setSource("online")` sets it and runs `SelectionCoordinator:syncOnline()`, which brings the catalog into the library (`RemoteCatalogLoader:sync`) and queries the lists again; `SelectionCoordinator:load()` does the same at startup for a player who stayed online. A catalog that cannot be downloaded is reported by `getOnlineError()` and the charts already imported stay listed. The collection tree still counts the sets of remote locations in both sources.
 
@@ -134,7 +137,6 @@ Playable-only effects must be guarded by `ChartSelector:isPlayableChartview(char
 ### User Experience
 - **Single-list layouts**: The selection model is technically two lists, but some `primary_mode` / `secondary_mode` combinations always produce a secondary list with one logical item. Those modes should probably render as a single-list UI.
 - **Incremental cache refreshes**: The lists should update while charts are still being cached, so the player can immediately play anything that has already been processed. This needs design work because rebuilding large lists can take seconds for very large libraries.
-- **Collections**: Current collections are folder-like path prefixes used for filtering. Keep that behavior, but consider renaming it to make room for real user-defined collections. Collections may also need separate scopes for sets, metas, diffs, and plays.
 
 ### Search and Navigation
 - **Debounced command-palette search**: Search commands should eventually update results while the command is still being edited, instead of waiting until the command is confirmed. This needs debouncing so each text change does not force an immediate full refresh.

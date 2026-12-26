@@ -1,9 +1,12 @@
 local Timings = require("sea.chart.Timings")
 local Events = require("rizu.api.Events")
+local table_util = require("table_util")
 
 ---`rizu.api.Charts` over a made-up library, see that file for what each function does.
 ---@class rizu.api.fake.FakeCharts : rizu.api.Events
 ---@operator call: rizu.api.fake.FakeCharts
+---@field playlists rizu.api.Playlist[]
+---@field playlist rizu.api.Playlist?
 ---@field sets rizu.api.Chart[][] The sets in the list, each an array of its charts.
 local FakeCharts = Events + {}
 
@@ -64,6 +67,12 @@ function FakeCharts:new(sets_count)
 	end
 	self.collection = self.collections[1]
 
+	---@type integer
+	self.next_playlist_id = 1
+	self.playlists = {}
+	self.last_chartdiff_id = id
+	---@type {[integer]: {[integer]: boolean}}
+	self.members = {}
 	self.search = ""
 	self.lamp_search = ""
 	self.sort = "title"
@@ -118,9 +127,18 @@ function FakeCharts:refresh()
 	self.random_history = nil
 	self:emit("sets_loading")
 	local selected = self:getSelectedChart()
+	---@type rizu.api.Chart[][]
 	local sets = {}
+	---@type {[integer]: boolean}?
+	local members = self.playlist and self.members[self.playlist.id]
 	for _, set in ipairs(self.all_sets) do
-		if self:matches(set[1]) then sets[#sets + 1] = set end
+		local filtered = {}
+		for _, chart in ipairs(set) do
+			if (not members or members[chart.chartdiff_id]) and self:matches(chart) then
+				table.insert(filtered, chart)
+			end
+		end
+		if filtered[1] then table.insert(sets, filtered) end
 	end
 	local sort = self.sort
 	table.sort(sets, function(a, b)
@@ -133,8 +151,7 @@ function FakeCharts:refresh()
 		if selected and set[1].chartfile_set_id == selected.chartfile_set_id then self.set_index = i end
 	end
 	self:emit("sets_changed")
-	self:setChartIndex(selected and selected.chartfile_set_id == (self:getSet(self.set_index) or {}).chartfile_set_id
-		and self.chart_index or 1)
+	self:setChartIndex(table_util.indexof(sets[self.set_index] or {}, selected) or 1)
 end
 
 ---@private
@@ -265,6 +282,78 @@ function FakeCharts:selectCollection(collection)
 	self.collection = collection or self.collections[1]
 	self:emit("collections_changed")
 	self:refresh()
+end
+
+function FakeCharts:getPlaylists() return self.playlists end
+function FakeCharts:getSelectedPlaylist() return self.playlist end
+
+---@param id integer?
+function FakeCharts:selectPlaylist(id)
+	local playlist = table_util.find(self.playlists, function(item) return item.id == id end)
+	if self.playlist == playlist then return end
+	self.playlist = playlist
+	self:emit("playlists_changed")
+	self:refresh()
+end
+
+---@param name string
+---@return integer? id
+---@return string? err
+function FakeCharts:createPlaylist(name)
+	if not name:find("%S") then return nil, "Playlist name is empty" end
+	for _, item in ipairs(self.playlists) do
+		if item.name == name then return nil, "Playlist already exists" end
+	end
+	local id = self.next_playlist_id
+	self.next_playlist_id = id + 1
+	self.members[id] = {}
+	table.insert(self.playlists, {id = id, name = name, count = 0})
+	table.sort(self.playlists, function(a, b) return a.name < b.name end)
+	self:emit("playlists_changed")
+	return id
+end
+
+---@param id integer
+function FakeCharts:removePlaylist(id)
+	for i, item in ipairs(self.playlists) do
+		if item.id == id then
+			self.members[id] = nil
+			table.remove(self.playlists, i)
+			if self.playlist == item then
+				self:selectPlaylist(nil)
+			else
+				self:emit("playlists_changed")
+			end
+			return true
+		end
+	end
+	return false, "Playlist not found"
+end
+
+---@param self rizu.api.fake.FakeCharts
+---@param id integer
+---@param diff integer
+---@param add boolean
+local function setMember(self, id, diff, add)
+	local members = self.members[id]
+	if not members or diff < 1 or diff > self.last_chartdiff_id or (members[diff] == true) == add then
+		return false, "Invalid playlist membership change"
+	end
+	members[diff] = add or nil
+	for _, item in ipairs(self.playlists) do
+		if item.id == id then item.count = item.count + (add and 1 or -1) end
+	end
+	self:emit("playlists_changed")
+	if self.playlist and self.playlist.id == id then self:refresh() end
+	return true
+end
+
+function FakeCharts:addChartdiffToPlaylist(id, diff)
+	return setMember(self, id, diff, true)
+end
+
+function FakeCharts:removeChartdiffFromPlaylist(id, diff)
+	return setMember(self, id, diff, false)
 end
 
 function FakeCharts:getLocationsInCollections() return self.locations_in_collections or false end

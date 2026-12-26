@@ -10,10 +10,6 @@ local mode_names = {
 	chartplays = "plays",
 }
 
----@class rizu.commands.CollectionChoiceValue
----@field path string?
----@field location_id integer?
-
 ---@return rizu.command.Fuzzy.Candidate[] choices
 local function getModeChoices()
 	---@type rizu.command.Fuzzy.Candidate[]
@@ -27,42 +23,15 @@ local function getModeChoices()
 	return choices
 end
 
----@param node rizu.library.Collections.TreeNode
----@param choices rizu.command.Fuzzy.Candidate[]
----@param prefix string
-local function addCollectionChoices(node, choices, prefix)
-	for _, item in ipairs(node.items) do
-		if item.depth > node.depth then
-			local title = prefix .. item.name
-			table.insert(choices, {
-				title = ("%s (%s)"):format(title, item.count),
-				value = {
-					path = item.path,
-					location_id = item.location_id,
-				},
-			})
-
-			addCollectionChoices(item, choices, title .. "/")
-		end
-	end
-end
-
----@param collectionSelector rizu.select.CollectionSelector
+---@param charts rizu.api.Charts
 ---@return rizu.command.Fuzzy.Candidate[] choices
-local function getCollectionChoices(collectionSelector)
-	local tree = collectionSelector.store.root_tree
-
+local function getCollectionChoices(charts)
 	---@type rizu.command.Fuzzy.Candidate[]
-	local choices = {
-		{
-			title = ("All collections (%s)"):format(tree.count),
-			value = {
-				path = nil,
-				location_id = nil,
-			},
-		},
-	}
-	addCollectionChoices(tree, choices, "")
+	local choices = {}
+	for _, item in ipairs(charts:getCollections()) do
+		local title = item.kind == "library" and "All collections" or item.label
+		table.insert(choices, {title = ("%s (%s)"):format(title, item.count), value = item})
+	end
 	return choices
 end
 
@@ -262,15 +231,35 @@ return function(game)
 					type = "string",
 					prompt = "Select collection:",
 					choices = function()
-						return getCollectionChoices(game.collectionSelector)
+						return getCollectionChoices(game.api.charts)
 					end,
 				}
 			},
 			callback = function(args)
-				---@type rizu.commands.CollectionChoiceValue
-				local collection = args.collection
-				game.collectionSelector:selectCollection(collection.path, collection.location_id)
+				game.api.charts:selectCollection(args.collection)
 			end
+		},
+		{
+			id = "select.set_playlist",
+			title = "Select: Set Playlist",
+			description = "Filters the current collection by playlist",
+			arguments = {
+				{
+					name = "playlist_id",
+					type = "string",
+					prompt = "Select playlist:",
+					choices = function()
+						local choices = {{title = "No playlist filter"}}
+						for _, item in ipairs(game.api.charts:getPlaylists()) do
+							table.insert(choices, {title = ("%s (%s)"):format(item.name, item.count), value = item.id})
+						end
+						return choices
+					end,
+				},
+			},
+			callback = function(args)
+				game.api.charts:selectPlaylist(args.playlist_id)
+			end,
 		},
 		{
 			id = "select.set_locations_in_collections",

@@ -12,9 +12,9 @@ local CollectionSelector = class()
 ---@param item rizu.library.Collections.TreeNode?
 ---@return boolean
 local function queryScopeChanged(old_item, item)
-	return not old_item
-		or old_item.path ~= (item and item.path)
-		or old_item.location_id ~= (item and item.location_id)
+	return not old_item or not item
+		or old_item.path ~= item.path
+		or old_item.location_id ~= item.location_id
 end
 
 ---@param configModel sphere.ConfigModel
@@ -57,7 +57,12 @@ end
 function CollectionSelector:selectCollection(path, location_id)
 	local old_item = self:getSelectedItem()
 	self.store:setPath(path, location_id)
+	self:selectionChanged(old_item)
+end
 
+---@private
+---@param old_item rizu.library.Collections.TreeNode?
+function CollectionSelector:selectionChanged(old_item)
 	local item = self:getSelectedItem()
 	local config = self.configModel.configs.select
 	config.collection = item and item.path
@@ -72,22 +77,10 @@ end
 
 ---@param enabled boolean
 function CollectionSelector:setLocationsInCollections(enabled)
-	local config = self.configModel.configs.select
 	local old_item = self:getSelectedItem()
-
 	self.settings:setBoolean(Settings.keys.select.locations_in_collections, enabled)
-	self.store:load(enabled)
-	self.store:setPath(config.collection, config.location_id)
-
-	local item = self:getSelectedItem()
-	config.collection = item and item.path
-	config.location_id = item and item.location_id
-
-	self:emitChanged({
-		type = "collection_selection_changed",
-		item = item,
-		query_scope_changed = queryScopeChanged(old_item, item),
-	})
+	self:load()
+	self:selectionChanged(old_item)
 end
 
 ---@param direction integer?
@@ -105,21 +98,13 @@ function CollectionSelector:scrollCollection(direction, destination, force)
 	local old_item = items[selected]
 	self.store.tree.selected = destination
 
-	local item = items[destination]
-	local config = self.configModel.configs.select
-	config.collection = item.path
-	config.location_id = item.location_id
-
-	self:emitChanged({
-		type = "collection_selection_changed",
-		item = item,
-		query_scope_changed = queryScopeChanged(old_item, item),
-	})
+	self:selectionChanged(old_item)
 end
 
 ---@return rizu.library.Collections.TreeNode?
 function CollectionSelector:getSelectedItem()
-	return self.store.tree.items[self.store.tree.selected]
+	local tree = self.store.tree
+	return tree and tree.items[tree.selected]
 end
 
 return CollectionSelector

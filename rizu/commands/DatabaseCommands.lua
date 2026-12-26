@@ -23,7 +23,8 @@ local function getConfirmArgument()
 end
 
 ---@param game rizu.game.GameController
-local function refreshSelect(game)
+local function refreshAfterDeletingChartdiffs(game)
+	game.chartSelector:loadPlaylists()
 	game.chartSelector:noDebounceRefresh()
 end
 
@@ -125,65 +126,66 @@ return function(game)
 			},
 			callback = function(args)
 				library.chartsRepo:resetDiffcalcField(args.field)
-				refreshSelect(game)
+				game.chartSelector:noDebounceRefresh()
 			end,
 		},
 		{
 			id = "database.delete_chart_cache",
 			title = "Database: Delete Chart Cache",
-			description = "Deletes all chart files, sets, metas, and diffs from cache",
+			description = "Deletes all cached chart files, sets, metas and diffs, and empties every playlist",
 			arguments = {getConfirmArgument()},
 			callback = function()
 				library.chartfilesRepo:deleteChartfiles()
 				library.chartfilesRepo:deleteChartfileSets()
+				game.collectionSelector:load()
 				library.chartsRepo:deleteChartmetas()
 				library.chartsRepo:deleteChartdiffs()
-				refreshSelect(game)
+				refreshAfterDeletingChartdiffs(game)
 			end,
 		},
 		{
 			id = "database.delete_chartdiffs",
 			title = "Database: Delete Chartdiffs",
-			description = "Deletes all chartdiffs",
+			description = "Deletes all chartdiffs and empties every playlist",
 			arguments = {getConfirmArgument()},
 			callback = function()
 				library.chartsRepo:deleteChartdiffs()
-				refreshSelect(game)
+				refreshAfterDeletingChartdiffs(game)
 			end,
 		},
 		{
 			id = "database.delete_modified_chartdiffs",
 			title = "Database: Delete Modified Chartdiffs",
-			description = "Deletes modified chartdiffs",
+			description = "Deletes modified chartdiffs and removes them from playlists",
 			arguments = {getConfirmArgument()},
 			callback = function()
 				library.chartsRepo:deleteModifiedChartdiffs()
-				refreshSelect(game)
+				refreshAfterDeletingChartdiffs(game)
 			end,
 		},
 		{
 			id = "database.delete_selected_chartdiff",
 			title = "Database: Delete Selected Chartdiff",
-			description = "Deletes the selected chartdiff",
+			description = "Deletes the selected chartdiff and removes it from playlists",
 			arguments = {getConfirmArgument()},
 			callback = function()
 				local chartview = game.chartSelector.chartview
 				if chartview and chartview.chartdiff_id then
 					library.chartsRepo:deleteChartdiff(chartview.chartdiff_id)
-					refreshSelect(game)
+					refreshAfterDeletingChartdiffs(game)
 				end
 			end,
 		},
 		{
 			id = "database.delete_selected_chartdiffs",
 			title = "Database: Delete Selected Chart Chartdiffs",
-			description = "Deletes all chartdiffs for the selected chart",
+			description = "Deletes all chartdiffs for the selected chart and removes them from playlists",
 			arguments = {getConfirmArgument()},
 			callback = function()
 				local chartview = game.chartSelector.chartview
 				if chartview and chartview.hash and chartview.index then
 					library.chartsRepo:deleteChartdiffsByHashIndex(chartview.hash, chartview.index)
-					refreshSelect(game)
+					refreshAfterDeletingChartdiffs(game)
 				end
 			end,
 		},
@@ -194,7 +196,7 @@ return function(game)
 			arguments = {getConfirmArgument()},
 			callback = function()
 				library.chartfilesRepo:resetChartfileHash()
-				refreshSelect(game)
+				game.chartSelector:noDebounceRefresh()
 			end,
 		},
 		{
@@ -204,7 +206,7 @@ return function(game)
 			arguments = {getConfirmArgument()},
 			callback = function()
 				library.chartsRepo:deleteChartmetas()
-				refreshSelect(game)
+				game.chartSelector:noDebounceRefresh()
 			end,
 		},
 		{
@@ -222,7 +224,7 @@ return function(game)
 			},
 			callback = function(args)
 				library.chartsRepo:deleteChartmetasByFormat(args.format)
-				refreshSelect(game)
+				game.chartSelector:noDebounceRefresh()
 			end,
 		},
 		{
