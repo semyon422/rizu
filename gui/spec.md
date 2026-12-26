@@ -109,7 +109,7 @@ Class-level `update`/`draw` overrides are found automatically. Per-instance call
 - `update(dt)`: step animations (§9), then `update(dt)` on effectively visible `update_views`. View code always sees this frame's animation state.
 - `draw()`: run the renderer.
 
-`gui.UserInterface` owns the shared `Inputs` and the event queue and delegates screen policy to a `gui.IScreenManager`. Events are queued when they arrive and dispatched at the start of the next update, after the manager has flushed and collected targets, so dispatch always sees current geometry.
+`gui.UserInterface` owns the shared `Inputs` and the event queue and delegates screen policy to a `gui.IScreenManager`. Events are queued when they arrive and dispatched at the start of the next update, after the manager has flushed and collected targets. The queue reuses raw event and modifier tables after dispatch. Handlers that need values later must copy them during `receive`.
 
 ### 6.3 Lifecycle
 

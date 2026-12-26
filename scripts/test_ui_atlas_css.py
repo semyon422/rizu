@@ -118,7 +118,7 @@ class CssSpriteTests(unittest.TestCase):
             css = here / "css"
             css.mkdir(parents=True)
             for path in (here / "bake_css.py", here / "acrylic_fixtures.py", here / "acrylic_fixtures.css",
-                         root / "design/acrylic-controls.css", root / "design/acrylic-controls.html", css / "fixture.html"):
+                         root / "design/acrylic-controls.css", root / "design/acrylic-controls.html", root / "design/acrylic-dropdown.css", css / "fixture.html"):
                 path.write_text("source")
             extra = root / "design/extra.css"
             extra.write_text("red")

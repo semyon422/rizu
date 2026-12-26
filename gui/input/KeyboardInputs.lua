@@ -152,6 +152,8 @@ end
 ---@param event {name: string, time: number, [integer]: any}
 ---@param modifiers gui.ModifierKeys
 function KeyboardInputs:dispatch(event, modifiers)
+	local inputs = self.inputs
+	if not inputs.keyboard_focus and #inputs.focus_requesters == 0 then return end
 	local e = nil ---@type gui.KeyboardEvent?
 	if event.name == "keypressed" then
 		e = KeyDownEvent(modifiers)
@@ -174,7 +176,6 @@ function KeyboardInputs:dispatch(event, modifiers)
 		e.device_id = 1
 	end
 
-	local inputs = self.inputs
 	if inputs.keyboard_focus then
 		e.target = inputs.keyboard_focus
 		local handled = inputs:dispatchEvent(e)

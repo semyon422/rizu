@@ -15,6 +15,7 @@ def fixtures():
         sheet(faders, 5, (180, 90), (16, 24)),
         sheet(switches, 4, (180, 100), (24, 24)),
         sheet(buttons, 6, (180, 100), (28, 28)),
+        sheet(dropdowns, 4, (216, 236), (40, 40)),
     ]
 
 
@@ -23,18 +24,26 @@ def sheet(controls, columns, cell, origin):
              '<link rel="stylesheet" href="../acrylic-controls.css">',
              '<link rel="stylesheet" href="acrylic_fixtures.css">']
     sprites = {}
+    fixtures = 0
+    if controls is dropdowns:
+        parts.insert(2, '<link rel="stylesheet" href="../acrylic-dropdown.css">')
 
     def add(name, markup, crop, **options):
-        row, col = divmod(len(sprites), columns)
+        nonlocal fixtures
+        row, col = divmod(fixtures, columns)
+        fixtures += 1
         x, y = origin[0] + col * cell[0], origin[1] + row * cell[1]
-        dx, dy, w, h = crop
-        if name in sprites:
-            raise ValueError(f"duplicate acrylic sprite: {name}")
         parts.append(f'<div style="position:absolute;left:{x}px;top:{y}px">{markup}</div>')
-        sprites[name] = dict(crop=(x + dx, y + dy, w, h), **options)
+        regions = {name + suffix: rect for suffix, rect in crop.items()} if isinstance(crop, dict) else {name: crop}
+        for sprite, (dx, dy, w, h) in regions.items():
+            if sprite in sprites:
+                raise ValueError(f"duplicate acrylic sprite: {sprite}")
+            sprites[sprite] = dict(crop=(x + dx, y + dy, w, h), **options)
 
     controls(add)
-    height = ((len(sprites) + columns - 1) // columns) * cell[1]
+    height = ((fixtures + columns - 1) // columns) * cell[1]
+    if controls is dropdowns:
+        height += origin[1]
     if controls is buttons:
         height = add_icons(parts, sprites, height + cell[1] + origin[1])
     return {"html": "\n".join(parts), "base": HERE, "viewport": (columns * cell[0], height),
@@ -89,6 +98,53 @@ def buttons(add):
             (-24, -24, 176, height + 48), caps=44, compact=True, mask=True)
         add(f"button_{size}_edge", button("primary", "is-pressed bloom"),
             (-8, -8, 144, height + 16), caps=24, compact=True, mask=True)
+
+
+def nine_crops(x, y, width, height, side, top, bottom):
+    xs = ((x, side), (x + width // 2, 1), (x + width - side, side))
+    ys = ((y, top), (y + top, height - top - bottom), (y + height - bottom, bottom))
+    return {f"_{i * 3 + j + 1}": (xx, yy, w, h)
+            for i, (yy, h) in enumerate(ys) for j, (xx, w) in enumerate(xs)}
+
+
+def dropdowns(add):
+    def trigger(variant, classes="", content=""):
+        return f'<div class="ac-dd v-{variant} {classes}"><button class="ac-dd-trigger">{content}</button></div>'
+
+    add("dropdown_idle", trigger("primary"), (-2, -2, 132, 50), caps=12, compact=True)
+    for variant in VARIANTS:
+        for state in ("hot", "open"):
+            add(f"dropdown_{variant}_{state}", trigger(variant, f"is-{state} bake-face"),
+                (-2, -2, 132, 50), caps=12, compact=True)
+    for state, padding in (("hot", 24), ("open", 28)):
+        add(f"dropdown_{state}_bloom", trigger("primary", f"is-{state} bloom"),
+            (-padding, -padding, 128 + padding * 2, 46 + padding * 2), caps=padding+20, compact=True, mask=True)
+    content = '<span class="ac-dd-cap"></span><span class="ac-dd-val"></span><span class="ac-dd-chev-bay"></span>'
+    add("dropdown_left_bay", trigger("primary", "bake-bays", content), (3, 3, 41, 40))
+    add("dropdown_right_bay", trigger("primary", "bake-bays", content), (87, 3, 38, 40))
+
+    for variant in VARIANTS:
+        tray = f'<div class="ac-dd v-{variant}"><div class="ac-dd-menu is-entered bake-tray"></div></div>'
+        add(f"dropdown_tray_{variant}", tray, nine_crops(-2, -2, 132, 144, 14, 14, 32))
+        glider = f'<div class="ac-dd v-{variant}"><div class="ac-dd-glider is-visible bake-glider"></div></div>'
+        add(f"dropdown_glider_{variant}", glider, (-2, -2, 132, 44), caps=10)
+    add("dropdown_glider_bloom",
+        '<div class="ac-dd v-primary"><div class="ac-dd-glider is-visible bake-glider bloom"></div></div>',
+        (-10, -10, 148, 60), caps=22, compact=True, mask=True)
+    add("dropdown_bottom_led", '<div class="dd-bake-led"></div>', (0, 0, 100, 3), caps=4, compact=True, mask=True)
+    add("dropdown_bottom_bloom", '<div class="dd-bake-led bake-led-glow"></div>', (-16, -24, 132, 42), caps=24, compact=True, mask=True)
+    add("dropdown_top_light", '<div class="dd-bake-top-light"></div>', (0, 0, 100, 12), mask=True)
+    add("dropdown_pip", '<span class="ac-dd-opt-pip"></span>', (0, 0, 4, 16), mask=True)
+    add("dropdown_pip_bloom", '<span class="ac-dd-opt-pip bake-pip-glow"></span>', (-12, -12, 28, 40), mask=True, trim=True)
+    for name, icon in (
+        ("chevron", '<path d="m6 9 6 6 6-6"/>'),
+        ("display", '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>'),
+        ("audio", '<path d="M3 14v-3a9 9 0 0 1 18 0v3M3 14v4a2 2 0 0 0 2 2h2v-8H5a2 2 0 0 0-2 2Zm18 0v4a2 2 0 0 1-2 2h-2v-8h2a2 2 0 0 1 2 2Z"/>'),
+        ("clock", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    ):
+        add("dropdown_icon_" + name,
+            f'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">{icon}</svg>',
+            (0, 0, 16, 16), mask=True)
 
 
 def add_icons(parts, sprites, y):

@@ -8,7 +8,7 @@ local modifiers = {control = true, shift = false, alt = false, super = false}
 ---@return gui.UserInterface
 ---@return string[]
 local function createInterface()
-	local order = {}
+	local order = {} ---@type string[]
 	local target = View()
 	target.onMouseDown = function(_, e)
 		order[#order + 1] = ("down:%d:%d:%s"):format(e.x, e.y, tostring(e.control_pressed))
@@ -19,6 +19,7 @@ local function createInterface()
 		return true
 	end
 	local screen_manager = {
+		---@param inputs gui.Inputs
 		acceptInputs = function(_, inputs)
 			inputs.mouse_hits[1] = target
 			inputs.mouse_target = target
@@ -51,6 +52,26 @@ function test.queued_pointer_events_keep_order_and_event_coordinates(t)
 	ui:update(0)
 
 	t:tdeq(order, {"down:10:20:true", "up:30:40", "actions", "update"})
+end
+
+---@param t testing.T
+function test.reused_queue_preserves_snapshots_and_defers_nested_events(t)
+	local ui = createInterface()
+	local seen = {} ---@type table[]
+	local keys = {control = true, shift = false, alt = false, super = false}
+	function ui.screen_manager:receive(event, mods)
+		seen[#seen + 1] = {event.name, event[1], mods and mods.control}
+		if event.name == "first" then
+			ui:receive({name = "nested", time = 2}, keys)
+		end
+	end
+	ui:receive({name = "first", time = 1, "payload"}, keys)
+	keys.control = false
+	ui:update(0)
+	t:tdeq(seen, {{"first", "payload", true}})
+	ui:receive({name = "last", time = 3}, keys)
+	ui:update(0)
+	t:tdeq(seen, {{"first", "payload", true}, {"nested", nil, false}, {"last", nil, false}})
 end
 
 return test

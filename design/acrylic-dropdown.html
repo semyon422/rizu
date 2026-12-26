@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rizu — Split-Cap Lamp Select</title>
+  <link rel="stylesheet" href="acrylic-controls.css">
+  <link rel="stylesheet" href="acrylic-dropdown.css">
+  <style>
+    main { max-width: 1240px; margin: auto; padding: 44px 30px 160px; }
+    h1 { font-size: 34px; margin: 4px 0 32px; letter-spacing: -.04em; }
+    .samples { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; }
+    .sample { padding: 22px; background: var(--header); border: 1px solid var(--divider); border-radius: 12px; min-height: 380px; }
+    .sample h2 { margin: 0 0 20px; font-size: 16px; }
+    .sample p { margin: 0 0 8px; color: var(--ink-muted); font-weight: 500; font-size: 13px; }
+    .settings { margin-top: 30px; padding: 24px; border: 1px solid var(--divider); background: var(--header); border-radius: 12px; }
+    .settings h2 { margin: 0 0 20px; font-size: 20px; }
+    .settings .samples { gap: 18px; }
+    @media (max-width: 850px) { .samples { grid-template-columns: minmax(0,1fr); } .sample { min-height: 110px; } .sample:last-child { min-height: 380px; } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="dd-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="dd-display" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+      <symbol id="dd-audio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 14v4a2 2 0 0 0 2 2h2v-8H5a2 2 0 0 0-2 2Zm18 0v4a2 2 0 0 1-2 2h-2v-8h2a2 2 0 0 1 2 2Z"/></symbol>
+      <symbol id="dd-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    </defs>
+  </svg>
+  <main>
+    <div class="eyebrow">Rizu · Smoked acrylic</div>
+    <h1>Split-Cap Lamp Select</h1>
+    <div class="samples">
+      <section class="sample"><h2>Closed</h2><p>Audio backend</p><div class="ac-dd v-info" data-config="audio"></div></section>
+      <section class="sample"><h2>Hover</h2><p>Audio backend</p><div class="ac-dd v-info is-hot" data-config="audio"></div></section>
+      <section class="sample"><h2>Open</h2><p>Audio backend</p><div class="ac-dd v-info" data-config="audio" data-initial-open></div></section>
+    </div>
+    <section class="settings">
+      <h2>Settings</h2>
+      <div class="samples">
+        <div><p class="sl-lbl">Fullscreen type</p><div class="ac-dd v-primary" data-config="display"></div></div>
+        <div><p class="sl-lbl">Audio backend</p><div class="ac-dd v-info" data-config="audio"></div></div>
+        <div><p class="sl-lbl">Timing system</p><div class="ac-dd v-amber" data-config="clock"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <template id="trigger">
+    <button class="ac-dd-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+      <span class="ac-dd-cap"><svg><use/></svg></span>
+      <span class="ac-dd-val"><span class="ac-dd-val-text"></span></span>
+      <span class="ac-dd-chev-bay"><svg class="ac-dd-chev"><use href="#dd-chevron"/></svg></span>
+    </button>
+    <div class="ac-dd-menu" aria-hidden="true" inert role="listbox"><div class="ac-dd-list"><div class="ac-dd-glider"></div></div></div>
+  </template>
+  <template id="option">
+    <button class="ac-dd-opt" type="button" role="option"><span class="ac-dd-opt-pip"></span><span class="ac-dd-opt-main"><span class="ac-dd-opt-label"></span></span><span class="ac-dd-opt-check"><svg><use href="#dd-check"/></svg></span></button>
+  </template>
+  <script>
+    const configs = {
+      display: {selected: 1, items: [['Desktop', 'Match the desktop resolution'], ['Exclusive', 'Dedicated fullscreen mode']]},
+      audio: {selected: 2, items: [['BASS (default)', 'Default audio output'], ['SDL3 (default)', 'SDL audio backend'], ['PipeWire (low latency)', 'Direct Linux audio'], ['SDL3 PipeWire', 'SDL audio over PipeWire']]},
+      clock: {selected: 0, items: ['osu! OD','StepMania','Etterna','Quaver','O2Jam','LR2','BMS','Custom'].map(v => [v])}
+    };
+    let opened = null;
+    document.querySelectorAll('.ac-dd[data-config]').forEach((root, n) => {
+      const config = configs[root.dataset.config];
+      root.append(document.getElementById('trigger').content.cloneNode(true));
+      const trigger = root.querySelector('.ac-dd-trigger');
+      const menu = root.querySelector('.ac-dd-menu');
+      const list = root.querySelector('.ac-dd-list');
+      const glider = list.querySelector('.ac-dd-glider');
+      const value = root.querySelector('.ac-dd-val-text');
+      root.querySelector('.ac-dd-cap use').setAttribute('href', '#dd-' + root.dataset.config);
+      menu.id = 'dd-menu-' + n;
+      trigger.setAttribute('aria-controls', menu.id);
+      let selected = config.selected, options = [];
+      function updateSelected() {
+        value.textContent = config.items[selected][0];
+        options.forEach((option,i) => {
+          option.classList.toggle('is-selected', i === selected);
+          option.setAttribute('aria-selected', String(i === selected));
+        });
+      }
+      function glide(index) {
+        const target = options[index];
+        options.forEach((option,i) => option.classList.toggle('is-active', i === index));
+        glider.style.transform = 'translateY(' + target.offsetTop + 'px)';
+        glider.style.height = target.offsetHeight + 'px';
+        glider.classList.add('is-visible');
+      }
+      config.items.forEach(([label, description], i) => {
+        const option = document.getElementById('option').content.firstElementChild.cloneNode(true);
+        option.querySelector('.ac-dd-opt-label').textContent = label;
+        if (description) {
+          const desc = document.createElement('span');
+          desc.className = 'ac-dd-opt-desc';
+          desc.textContent = description;
+          option.querySelector('.ac-dd-opt-main').append(desc);
+        }
+        option.style.setProperty('--stagger', Math.min(5,i) * 18 + 'ms');
+        option.addEventListener('pointerenter', () => glide(i));
+        option.addEventListener('click', () => { selected = i; updateSelected(); close(); });
+        list.append(option); options.push(option);
+      });
+      list.addEventListener('pointerleave', () => glide(selected));
+      function close() {
+        root.classList.remove('is-open', 'is-hot');
+        menu.classList.remove('is-entered');
+        menu.classList.add('is-leaving');
+        trigger.setAttribute('aria-expanded', 'false');
+        menu.setAttribute('aria-hidden', 'true');
+        menu.inert = true;
+        if (opened === api) opened = null;
+      }
+      function open() {
+        if (opened && opened !== api) opened.close();
+        root.classList.remove('is-hot');
+        root.classList.add('is-open');
+        menu.classList.remove('is-leaving');
+        menu.setAttribute('aria-hidden', 'false');
+        menu.inert = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        const b = trigger.getBoundingClientRect();
+        root.classList.toggle('opt-up', b.bottom + menu.offsetHeight + 8 > innerHeight && b.top > menu.offsetHeight + 8);
+        glide(selected);
+        requestAnimationFrame(() => { if (opened === api) menu.classList.add('is-entered'); });
+        opened = api;
+      }
+      const api = {root, close};
+      trigger.addEventListener('click', () => opened === api ? close() : open());
+      updateSelected();
+      if (root.hasAttribute('data-initial-open')) open();
+    });
+    document.addEventListener('pointerdown', e => { if (opened && !opened.root.contains(e.target)) opened.close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && opened) opened.close(); });
+  </script>
+</body>
+</html>

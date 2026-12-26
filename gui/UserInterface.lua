@@ -1,4 +1,5 @@
 local class = require("class")
+local table_util = require("table_util")
 local Inputs = require("gui.input.Inputs")
 
 ---@class gui.QueuedInput
@@ -12,6 +13,7 @@ local Inputs = require("gui.input.Inputs")
 ---@field screen_manager gui.IScreenManager
 ---@field inputs gui.Inputs
 ---@field private input_queue gui.QueuedInput[]
+---@field private input_count integer
 local UserInterface = class()
 
 local pointer_events = {
@@ -21,31 +23,12 @@ local pointer_events = {
 	wheelmoved = true,
 }
 
----@return gui.ModifierKeys
-local function getModifiers()
-	return {
-		control = love.keyboard.isDown("lctrl", "rctrl"),
-		shift = love.keyboard.isDown("lshift", "rshift"),
-		alt = love.keyboard.isDown("lalt", "ralt"),
-		super = love.keyboard.isDown("lgui", "rgui"), ---@diagnostic disable-line
-	}
-end
-
----@param event {name: string, time: number, [integer]: any}
----@return {name: string, time: number, [integer]: any} copy
-local function copyEvent(event)
-	local copy = {} ---@type {name: string, time: number, [integer]: any}
-	for key, value in pairs(event) do
-		copy[key] = value
-	end
-	return copy
-end
-
 ---@param screen_manager gui.IScreenManager
 function UserInterface:new(screen_manager)
 	self.screen_manager = screen_manager
 	self.inputs = Inputs()
 	self.input_queue = {}
+	self.input_count = 0
 end
 
 ---keep_previous_visible keeps the outgoing screen active for a transition.
@@ -65,7 +48,8 @@ end
 ---@private
 function UserInterface:drainInputQueue()
 	local queue = self.input_queue
-	for i = 1, #queue do
+	local count = self.input_count
+	for i = 1, count do
 		local queued = queue[i]
 		if pointer_events[queued.event.name] then
 			self.inputs.mouse_x = queued.x
@@ -75,7 +59,12 @@ function UserInterface:drainInputQueue()
 		if not self.screen_manager:receive(queued.event, queued.modifiers) then
 			self.inputs:dispatch(queued.event, queued.modifiers)
 		end
-		queue[i] = nil
+		table_util.clear(queued.event)
+	end
+	-- Events queued by a handler belong to the next frame.
+	self.input_count = self.input_count - count
+	for i = 1, self.input_count do
+		queue[i], queue[count + i] = queue[count + i], queue[i]
 	end
 end
 
@@ -83,6 +72,7 @@ end
 function UserInterface:update(dt)
 	local mouse_x, mouse_y = love.mouse.getPosition()
 	self.inputs:beginFrame(mouse_x, mouse_y)
+	-- TODO: Hit-test queued presses and releases at their own coordinates when the cursor has moved.
 	self.screen_manager:acceptInputs(self.inputs)
 	self:drainInputQueue()
 	self.screen_manager:handleInputs(self.inputs)
@@ -96,18 +86,33 @@ end
 ---@param event {name: string, time: number, [integer]: any}
 ---@param modifiers gui.ModifierKeys?
 function UserInterface:receive(event, modifiers)
-	local x, y = 0, 0
-	if event.name == "mousepressed" or event.name == "mousereleased" or event.name == "mousemoved" then
-		x, y = event[1], event[2]
-	else
-		x, y = love.mouse.getPosition()
+	local index = self.input_count + 1
+	local queued = self.input_queue[index]
+	if not queued then
+		queued = {
+			event = {name = "", time = 0},
+			modifiers = {control = false, shift = false, alt = false, super = false},
+			x = 0, y = 0,
+		}
+		self.input_queue[index] = queued
 	end
-	self.input_queue[#self.input_queue + 1] = {
-		event = copyEvent(event),
-		modifiers = modifiers or getModifiers(),
-		x = x,
-		y = y,
-	}
+	self.input_count = index
+	table_util.copy(event, queued.event)
+	local keys = queued.modifiers
+	if modifiers then
+		keys.control, keys.shift = modifiers.control, modifiers.shift
+		keys.alt, keys.super = modifiers.alt, modifiers.super
+	else
+		keys.control = love.keyboard.isDown("lctrl", "rctrl")
+		keys.shift = love.keyboard.isDown("lshift", "rshift")
+		keys.alt = love.keyboard.isDown("lalt", "ralt")
+		keys.super = love.keyboard.isDown("lgui", "rgui") ---@diagnostic disable-line
+	end
+	if event.name == "wheelmoved" then
+		queued.x, queued.y = love.mouse.getPosition()
+	elseif pointer_events[event.name] then
+		queued.x, queued.y = event[1], event[2]
+	end
 end
 
 return UserInterface

@@ -5,6 +5,8 @@ local Policy = require("ui.Policy")
 local Button = require("ui.views.Button")
 local Slider = require("ui.views.Slider")
 local Switch = require("ui.views.Switch")
+local DropdownHost = require("ui.views.DropdownHost")
+local Dropdown = require("ui.views.Dropdown")
 local Colors = require("ui.Colors")
 local ScrollView = require("gui.ScrollView")
 
@@ -21,6 +23,7 @@ local ScrollView = require("gui.ScrollView")
 ---@field buttons ui.Button[]
 ---@field sliders ui.Slider[]
 ---@field switches ui.views.Switch[]
+---@field dropdown_host ui.views.DropdownHost
 ---@field scroll gui.ScrollView
 ---@field last_action string
 local TestScreen = Stub + {}
@@ -28,8 +31,8 @@ local TestScreen = Stub + {}
 TestScreen.title = "Test screen"
 
 local LEFT = 300
-local CONTENT_HEIGHT = 1870
-local FONT_SAMPLES_Y = 1100
+local CONTENT_HEIGHT = 2005
+local FONT_SAMPLES_Y = 1235
 local SLIDER_Y = 458
 local SLIDER_STEP = 92
 local SLIDER_WIDTH = 620
@@ -135,6 +138,29 @@ function TestScreen:new(ui)
 		content:add(switch)
 	end
 
+	local host = DropdownHost()
+	host:setRect(0, 0, Policy.width, Policy.height)
+	self.root:add(host)
+	self.dropdown_host = host
+	local dropdowns = {
+		Dropdown(host, {
+			{label = "Desktop", description = "Match the desktop resolution"},
+			{label = "Exclusive", description = "Dedicated fullscreen mode"},
+		}, 2, "primary", nil, "display"):place(LEFT, 1030, 300),
+		Dropdown(host, {
+			{label = "BASS (default)", description = "Default audio output"},
+			{label = "SDL3 (default)", description = "SDL audio backend"},
+			{label = "PipeWire (low latency)", description = "Direct Linux audio"},
+			{label = "SDL3 PipeWire", description = "SDL audio over PipeWire"},
+		}, 3, "info", nil, "audio"):place(LEFT + 320, 1030, 330),
+		Dropdown(host, {
+			{label = "osu! OD"}, {label = "StepMania"}, {label = "Etterna"},
+			{label = "Quaver"}, {label = "O2Jam"}, {label = "LR2"},
+			{label = "BMS"}, {label = "Custom"},
+		}, 1, "amber", nil, "clock"):place(LEFT + 670, 1030, 280),
+	}
+	for _, dropdown in ipairs(dropdowns) do content:add(dropdown) end
+
 	content:setDraw(function()
 		Painter.setColorTable(Colors.ink_strong)
 		Text.print("Bold", 42, "UI Test screen", LEFT, 40)
@@ -158,12 +184,33 @@ function TestScreen:new(ui)
 		Text.print("Regular", 16, "Click the track or drag the grip", LEFT, 746)
 		Painter.setColorTable(Colors.ink_strong)
 		Text.print("Bold", 32, "Sliding glassy switches", LEFT, 824)
-		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 1022)
+		Text.print("Bold", 32, "Dropdowns", LEFT, 954)
+		Painter.setColorTable(Colors.ink_muted)
+		Text.print("Medium", 16, "Fullscreen type", LEFT, 1002)
+		Text.print("Medium", 16, "Audio backend", LEFT + 320, 1002)
+		Text.print("Medium", 16, "Timing system", LEFT + 670, 1002)
+		Painter.setColorTable(Colors.ink_strong)
+		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 1157)
 		Painter.setColorTable(Colors.ink_muted)
 		labels:draw()
 		Painter.setColorTable(Colors.ink_strong)
 		for _, batch in ipairs(self.samples) do batch:draw() end
 	end)
+end
+
+function TestScreen:exit()
+	if self.dropdown_host.popup then self.dropdown_host.popup:close(true) end
+	return Stub.exit(self)
+end
+
+---@param event {name: string, time: number, [integer]: any}
+---@return boolean?
+function TestScreen:receive(event)
+	if event.name == "keypressed" and event[1] == "escape" and self.dropdown_host.popup then
+		self.dropdown_host.popup:close(true)
+		return true
+	end
+	return Stub.receive(self, event)
 end
 
 return TestScreen

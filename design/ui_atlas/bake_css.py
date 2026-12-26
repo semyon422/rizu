@@ -145,7 +145,7 @@ def load_fixture(manifest):
 
 def source_fingerprint():
     files = {HERE / "bake_css.py", HERE / "acrylic_fixtures.py", HERE / "acrylic_fixtures.css",
-             ROOT / "design/acrylic-controls.css", ROOT / "design/acrylic-controls.html"}
+             ROOT / "design/acrylic-controls.css", ROOT / "design/acrylic-controls.html", ROOT / "design/acrylic-dropdown.css"}
     for directory in (HERE / "css", ROOT / "resources/fonts"):
         files.update(p for p in directory.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     for manifest in (HERE / "css").glob("*.json"):

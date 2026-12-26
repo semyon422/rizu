@@ -44,3 +44,51 @@
 }
 .ac-btn.bloom { filter: none; }
 .bloom .sl-fader-grip { --grip-drop: 0 0 transparent; }
+
+.ac-dd { display: flex; width: 128px; }
+.ac-dd-trigger::before, .ac-dd-trigger::after, .ac-dd-menu::before { display: none; }
+.ac-dd.is-hot:not(.bloom) .ac-dd-trigger,
+.ac-dd.is-open:not(.bloom) .ac-dd-trigger { box-shadow: var(--face-shadow); }
+.ac-dd.bloom .ac-dd-trigger {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: var(--bloom-shadow);
+  filter: none;
+}
+.ac-dd.bake-bays .ac-dd-trigger {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ac-dd-menu.bake-tray {
+  position: absolute;
+  top: 0;
+  width: 128px;
+  height: 140px;
+  transform: none;
+  clip-path: none;
+  opacity: 1;
+  box-shadow: var(--face-shadow);
+}
+.ac-dd-glider.bake-glider {
+  left: 0;
+  right: 0;
+  width: 128px;
+  height: 40px;
+  box-shadow: var(--face-shadow);
+}
+.ac-dd-glider.bake-glider.bloom {
+  background: transparent;
+  box-shadow: var(--bloom-shadow);
+}
+.dd-bake-led { width: 100px; height: 3px; border-radius: 3px 3px 0 0; background: white; }
+.dd-bake-led.bake-led-glow { background: transparent; box-shadow: 0 -4px 16px 2px rgba(255,255,255,.44); }
+.dd-bake-top-light {
+  width: 100px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, transparent, white, transparent);
+  box-shadow: 0 2px 12px rgba(255,255,255,.44);
+}
+.ac-dd-opt-pip { display: block; background: white; }
+.ac-dd-opt-pip.bake-pip-glow { background: transparent; box-shadow: 0 0 8px white; }
