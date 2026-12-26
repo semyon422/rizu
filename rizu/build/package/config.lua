@@ -36,6 +36,7 @@ return {
 			"gui",
 			"native",
 			"ui",
+			"ui2",
 		},
 		runtime_assets = {
 			"rizu/ai/SystemPrompt.md",

@@ -1,12 +1,6 @@
-local FlowContainer = require("gui.layout.FlowContainer")
+local Layout = require("gui.layout.Layout")
 local Screen = require("gui.Screen")
-local TrackContainer = require("gui.layout.TrackContainer")
 local View = require("gui.View")
-
--- 28.07.2026 7fa9f45065326abc17f34be0486a8d9e30d7d1bf
--- GUI BENCH dense layout                  994 views    0.487 ms/pass     2.04 M views/s
--- GUI BENCH mutation+flush                994 views    0.510 ms/pass     1.95 M views/s
--- GUI BENCH layout+flatten+renderer       994 views    0.510 ms/pass     1.95 M views/s
 
 local test = {}
 
@@ -40,84 +34,52 @@ end
 local function addFlowItems(parent, count)
 	for i = 1, count do
 		local item = View()
-		item:setSize(16 + i % 5, 20)
+		item:setRect(0, 0, 16 + i % 5, 20)
 		item:setDraw(noopDraw)
 		parent:add(item)
 	end
 end
 
----@param parent gui.View
----@param count integer
-local function addAnchoredItems(parent, count)
-	for i = 1, count do
-		local item = View()
-		local left = (i - 1) / count
-		item.anchor_min = {left, 0}
-		item.anchor_max = {i / count, 1}
-		item:setDraw(noopDraw)
-		parent:add(item)
-	end
-end
-
----Builds a dense screen shaped like song select: fixed sidebar, header/body/footer,
----and many short rows. Alternating flow and manually anchored rows exercise both
----container arrangement and ordinary anchor resolution. It has 994 views and a
----maximum parent depth of five.
 ---@return gui.Screen
----@return gui.layout.FlowContainer body
+---@return fun(gap: number)
 local function makeDenseScreen()
 	local screen = Screen()
-	local shell = screen.root:add(TrackContainer({direction = "row"}))
-	shell:anchorFill(0, 0, 0, 0)
-
-	local sidebar = shell:add(FlowContainer({
-		direction = "column",
-		gap = 8,
-		padding = {8, 8, 8, 8},
-	}), 64)
+	screen:resize(1920, 1080)
+	local shell = screen.root:add(View())
+	local sidebar = shell:add(View())
+	local content = shell:add(View())
+	local header = content:add(View())
+	local body = content:add(View())
+	local footer = content:add(View())
 	addFlowItems(sidebar, 12)
-
-	local content = shell:add(TrackContainer({direction = "column"}), "*")
-	local header = content:add(FlowContainer({
-		direction = "row",
-		gap = 12,
-		align = 0.5,
-		padding = {16, 8, 16, 8},
-	}), 64)
 	addFlowItems(header, 20)
-
-	local body = content:add(FlowContainer({
-		direction = "column",
-		gap = 2,
-		padding = {12, 8, 12, 8},
-	}), "*")
-	for row_index = 1, 85 do
-		local row
-		if row_index % 2 == 0 then
-			row = FlowContainer({direction = "row", gap = 3, align = 0.5})
-			row:setSize(1800, 24)
-			addFlowItems(row, 10)
-		else
-			row = View()
-			row:setSize(1800, 24)
-			addAnchoredItems(row, 10)
-		end
-		body:add(row)
+	addFlowItems(footer, 20)
+	for i = 1, 85 do
+		local row = body:add(View():setRect(0, 0, 1800, 24))
+		addFlowItems(row, 10)
 	end
 
-	local footer = content:add(FlowContainer({
-		direction = "row",
-		gap = 10,
-		align = 0.5,
-		padding = {16, 8, 16, 8},
-	}), 64)
-	addFlowItems(footer, 20)
-
-	screen.width = 1920
-	screen.height = 1080
-	screen.root.width = 1920
-	screen.root.height = 1080
-	return screen, body
+	local function layout(gap)
+		shell:setRect(screen.root)
+		local columns = Layout.split("row", shell, {64, "*"})
+		sidebar:setRect(columns[1])
+		content:setRect(columns[2])
+		Layout.column(Layout.inset(sidebar, 8), sidebar.children, 8)
+		local bands = Layout.split("column", {x = 0, y = 0, width = content.width, height = content.height}, {64, "*", 64})
+		header:setRect(bands[1])
+		body:setRect(bands[2])
+		footer:setRect(bands[3])
+		local bar = {x = 16, y = 8, width = header.width - 32, height = 48}
+		Layout.row(bar, header.children, 12, 0.5)
+		Layout.row(bar, footer.children, 10, 0.5)
+		Layout.column({x = 12, y = 8, width = body.width - 24, height = body.height - 16}, body.children, gap)
+		local line = {x = 0, y = 0, width = 1800, height = 24}
+		for _, row in ipairs(body.children) do
+			Layout.row(line, row.children, 3, 0.5)
+		end
+	end
+	layout(2)
+	return screen, layout
 end
 
 ---@param view gui.View
@@ -137,10 +99,10 @@ end
 
 ---Pure worst-case layout without Screen cache or renderer work.
 function test.dense_1000_view_layout()
-	local screen = makeDenseScreen()
+	local screen, layout = makeDenseScreen()
 	local count, max_depth = measureTree(screen.root, 0)
 	benchmark("dense layout", count, ITERATIONS, function()
-		screen.root:relayout()
+		layout(2)
 	end)
 	assert(count == VIEW_COUNT)
 	assert(max_depth == MAX_DEPTH)
@@ -149,10 +111,11 @@ end
 ---Full CPU-side rebuild: layout, flatten/update caches, and renderer command
 ---generation. Renderer:draw is deliberately never called.
 function test.dense_1000_view_screen_rebuild()
-	local screen = makeDenseScreen()
+	local screen, layout = makeDenseScreen()
 	screen:relayout()
 	local count = #screen.views
 	benchmark("layout+flatten+renderer", count, ITERATIONS, function()
+		layout(2)
 		screen:relayout()
 	end)
 	assert(count == VIEW_COUNT)
@@ -162,12 +125,12 @@ end
 ---Simulates a layout-affecting style change every frame, including invalidation
 ---and Screen:flush coalescing rather than calling the internal rebuild directly.
 function test.dense_1000_view_mutating_layout()
-	local screen, body = makeDenseScreen()
+	local screen, layout = makeDenseScreen()
 	screen:flush()
 	local gap = 1
 	benchmark("mutation+flush", #screen.views, ITERATIONS, function()
 		gap = 3 - gap
-		body:setGap(gap)
+		layout(gap)
 		screen:flush()
 	end)
 	assert(#screen.views == VIEW_COUNT)

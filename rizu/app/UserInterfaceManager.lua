@@ -24,7 +24,7 @@ function UserInterfaceManager:new(game, default_user_interface)
 	self.items = {}
 	self.mount_paths = {}
 	self.reload_requested = false
-	self.default_user_interface = default_user_interface or require("ui.UserInterface")
+	self.default_user_interface = default_user_interface or require("ui2.UserInterface")
 
 	self:register(self.default_user_interface, "")
 end

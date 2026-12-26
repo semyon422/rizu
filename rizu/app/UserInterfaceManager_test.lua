@@ -74,6 +74,14 @@ local function createManager(game, default_ui)
 end
 
 ---@param t testing.T
+function test.legacy_selection_loads_ui2(t)
+	local game = createGame("default_user_interface_2026")
+	UserInterfaceManager(game):load()
+	t:assert(require("ui2.UserInterface") * game.ui)
+	t:eq(game.settings:getString("user_interface"), "ui2")
+end
+
+---@param t testing.T
 function test.activates_selected_class_with_mount_path(t)
 	local game = createGame("plugin")
 	local manager = createManager(game, DefaultUserInterface)

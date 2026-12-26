@@ -1,14 +1,11 @@
 # GUI Library Spec
 
-A retained-mode UI library for LÖVE. One node type, `gui.View`, forms a tree per `gui.Screen`. Per-frame work runs over flat cached arrays; layout runs only when the tree or the window changes.
-
-`ui/` is the only consumer. Nothing in `gui/` may require it.
+A retained-mode UI library for LÖVE. One node type, `gui.View`, forms a tree per `gui.Screen`. Per-frame work runs over flat cached arrays. Application code explicitly places views. Keep the framework independent of its callers.
 
 ## 1. Principles
 
-- **One node type.** Layout containers, scroll views and composites are `View` subclasses. A plain View with children is the manual-layout container.
-- **Two channels.** The *layout channel* (anchors, offsets, container policy → resolved rect) belongs to layout. The *visual channel* (`offset_x/y`, `pivot`, `rotation`, `scale_x/y`, `opacity`) belongs to application code and animations. Layout never writes the visual channel and nothing but layout writes the resolved rect.
-- **Three kinds of layout data.** Authored inputs (anchors, offsets, parent-owned track sizes), the transient `arranged` rect a container writes each pass, and the resolved rect `x/y/width/height`.
+- **One rectangle per view.** The parent-relative fields `x`, `y`, `width` and `height` are immediately available to callers.
+- **Separate visual transforms.** Placement preserves offsets, pivots, rotation, scale and opacity.
 - **Layout is cold, the frame is flat.** A rebuild happens on tree change, resize or explicit invalidation. `update`, `draw` and input iterate flat arrays built by that rebuild.
 - **Animate the visual channel**, never `x/y/width/height`.
 
@@ -18,39 +15,18 @@ A retained-mode UI library for LÖVE. One node type, `gui.View`, forms a tree pe
 
 | Group | Fields | Written by |
 |---|---|---|
-| Resolved rect | `x`, `y`, `width`, `height` (logical units, parent-relative, size ≥ 0) | layout only; the Screen writes its root's rect |
-| Authored layout | `anchor_min`, `anchor_max`, `offset_min`, `offset_max`, `size_mode_x/y` (`"fixed"`/`"fill"`), `align_x/y` | placement setters |
-| Arranged | `arranged = {x, y, w, h}` or nil | the parent's `arrange()`, cleared every pass |
+| Resolved rect | `x`, `y`, `width`, `height` (logical units, parent-relative, size ≥ 0) | `setRect` |
 | Visual | `offset_x`, `offset_y`, `pivot`, `rotation`, `scale_x`, `scale_y`, `opacity` | setters and transforms |
-| Flags | `visible`, `enabled`, `clip`, `layout_ignore` | setters |
+| Flags | `visible`, `enabled`, `clip` | setters |
 | Composed | `world_transform`, `clip_rect`, `effective_visible`, `effective_enabled`, `effective_opacity`, `render_opacity`, `present`, `cull_mask` | compose |
 | Flat cache | `flat_index`, `flat_subtree_end` | the Screen's rebuild |
 | Tree | `parent`, `children` (order is draw order), `screen` | tree mutation |
 
-Anchor and offset tables are value objects: setters assign fresh tables and never share them between views.
-
-The *authored size* is `offset_max - offset_min`; read it with `getAuthoredSize()`, `getAuthoredWidth()` or `getAuthoredHeight()`. It is what self-sizing views set and what `FlowContainer` and `StackContainer` read as a child's desired size.
-
-`layout_ignore` takes a child out of its container's arrangement; it then resolves from its own anchors like a child of a plain View.
-
 ### 2.2 Placement
 
-```lua
-view:anchorFixed(x, y, w, h)      -- absolute rect from the parent's origin
-view:anchorFill(l, t, r, b)       -- fill the parent with margins
-view:anchorPercent(minx, miny, maxx, maxy)
-view:fillWidth(l, r)   view:fillHeight(t, b)
-view:setAlignment(ax, ay)   view:setAlignmentX(ax)   view:setAlignmentY(ay)
-view:setPosition(x, y)            -- fixed axes; position from the parent's origin, drops alignment
-view:addPosition(dx, dy)          -- translate, keeps anchors and alignment, works on fill axes
-view:setSize(w, h)   view:setWidth(w)   view:setHeight(h)
-```
+`view:setRect(x, y, width, height)` or `view:setRect(rect)` copies finite coordinates and non-negative dimensions into the view. A change marks the screen's transform and traversal caches dirty. The screen never calculates child positions. Call the relevant helpers again when content or available space changes.
 
-Alignment is recorded, so a later size change keeps the view aligned. `setPosition` resets the anchors to the origin: `setAlignment(0.5, 0.5):setPosition(10, 10)` lands at (10, 10). `setPosition`/`setSize`/`setWidth`/`setHeight` on a fill axis are errors.
-
-Visual setters: `setOffset`, `setRotation`, `setScale`, `setPivot`, `setOpacity`. Flag setters: `setVisible`, `setEnabled`, `setClip`, `setLayoutIgnore`.
-
-Layout setters invalidate layout; visual setters and `setVisible`/`setEnabled` recompose the subtree. **Every setter returns early when the value is unchanged**, so calling them every frame with the same value is free.
+Visual setters (`setOffset`, `setRotation`, `setScale`, `setPivot`, `setOpacity`) and `setVisible` / `setEnabled` recompose the subtree. Changing `setClip` schedules a rebuild.
 
 ### 2.3 Tree mutation
 
@@ -78,15 +54,6 @@ Because visibility and presence are inherited, the renderer and `Screen:acceptIn
 
 ## 3. Resolution
 
-Given the parent's size `(pw, ph)`, a view's edges are
-
-```
-left   = anchor_min.x * pw + offset_min.x      right  = anchor_max.x * pw + offset_max.x
-top    = anchor_min.y * ph + offset_min.y      bottom = anchor_max.y * ph + offset_max.y
-```
-
-or the four edges of `arranged` when the parent wrote one. Each edge is rounded once and the size is derived from the rounded edges, so adjacent children never show seams or overlaps. Sizes clamp to ≥ 0.
-
 Everything in a tree is in logical units. `Screen.ui_scale` is baked into the root's transform; the root's rect is `window / ui_scale`. Convert a window point into a view's space with `view.world_transform:inverseTransformPoint`.
 
 ## 4. Composition
@@ -102,19 +69,22 @@ A rebuild composes every view. A visual change recomposes only that view's flat 
 
 World-space queries: `getWorldPosition()`, `getWorldBounds()`, `isMouseOver(x, y)` (overridable hit shape) and `isPointerOver(x, y)` (hit shape plus the clip rect).
 
-## 5. Layout containers
+## 5. Layout helpers
 
-A container is a View that defines `arrange()`. After its own rect resolves, the layout pass clears every child's `arranged` and calls `arrange()`, which writes `child.arranged` for each child that is not `layout_ignore`. Containers never touch a child's authored state, so reparenting and repeated passes are idempotent. A custom policy is a View subclass with an `arrange()` method.
+All rectangles passed to a helper use the coordinate system of the views being placed. Children start at their parent's local origin regardless of the parent’s position.
 
-Padding is a number or `{left, top, right, bottom}` everywhere; containers validate and expand it once when it is set. Shared validation lives in `gui.layout.Layout`. Invalid configuration fails fast. All three containers take child Views in the array part of their config.
+```lua
+local Layout = require("gui.layout.Layout")
+local area = {x = 0, y = 0, width = panel.width, height = panel.height}
+local bands = Layout.split("column", Layout.inset(area, 12), {48, "*"}, 8)
+Layout.row(bands[1], {icon, title}, 6, 0.5)
+body:setRect(bands[2])
+```
 
-| Container | Policy |
-|---|---|
-| `StackContainer` | Every child gets the padded inner rect. `align_items_x/y` are `fill`/`start`/`center`/`end`; non-fill uses the child's authored size, and a child's own `setAlignment` overrides the container. |
-| `TrackContainer` | Splits the main axis into tracks; children fill their track. `add(child, size)` with a number, `"NN%"` (of the inner main size) or `"*"` (equal share of the rest, the default). `setTrackSize(child, size)` changes it. |
-| `FlowContainer` | Packs children at their authored sizes along `direction` with `gap`; `align` is a cross-axis factor in [0, 1], or `"baseline"` in a row to line up children that define `getBaseline()`. |
-
-`StackContainer` and `FlowContainer` have `getContentSize()` and `fitContent()`. There is no fit mode: `fitContent()` writes the current content size as the authored size once, and the owning code calls it again when the content changes. Leaves size themselves the same way (`Label:setText` calls `setSize`). `TrackContainer` has no content size because its cross axis and its star and percent tracks depend on the parent.
+- `inset(rect, padding)` returns the inner rectangle. Padding is a number or `{left, top, right, bottom}`.
+- `place(rect, width, height, ax, ay)` returns an aligned rectangle. Alignment ranges from 0 (start) to 1 (end) and defaults to 0.
+- `row(rect, views, gap, align)` and `column(rect, views, gap, align)` position the supplied views at their current sizes and return packed width and height. Gap and cross-axis alignment default to 0. Rows also accept `"baseline"` and return the shared baseline as a third result for nested text groups. Views without a baseline stay at the top.
+- `split(axis, rect, sizes, gap)` returns an array of rectangles. A number reserves a fixed size. Each `"*"` takes an equal share of the remaining pixels, clamped to zero when fixed sizes and gaps overflow.
 
 ## 6. Screen
 
@@ -124,7 +94,7 @@ Padding is a number or `{left, top, right, bottom}` everywhere; containers valid
 
 Layout-affecting calls set `screen.dirty`. `screen:flush()` removes expired views, unloads removed subtrees and, if dirty, rebuilds:
 
-1. **Resolve and compose**, top-down per view: resolve the rect, start a layout transition if one applies (§9.4), compose, call `onLayoutChanged(old_x, old_y, old_w, old_h)` if the rect changed or this is the view's first resolution since it was loaded, then arrange and recurse into the children.
+1. **Compose** transforms top-down using the existing rectangles.
 2. **Flatten** in DFS pre-order: `views` (all), `input_views` (override `onHandleInputs`), `update_views` (override `update`), the render command stream, and each view's `flat_index`/`flat_subtree_end`.
 3. **`afterLayout()`** on every view that defines it. `ScrollView` uses it to re-clamp and re-cull.
 
@@ -145,7 +115,7 @@ Class-level `update`/`draw` overrides are found automatically. Per-instance call
 
 - `load()` and `unload()` run once per attach to a loaded screen; constructors do no resource work.
 - `remove` marks the subtree `detached` at once (every loop skips it) and queues its unload for the next flush. Adding it back to the same screen before that flush cancels the unload. Moving to another screen unloads, then loads.
-- Unloading also resets the view's layout state, so `onLayoutChanged` fires again after a re-attach and nothing glides in. A view may create resources in `onLayoutChanged` and free them in `unload`.
+
 
 ## 7. Rendering
 
@@ -211,7 +181,7 @@ view:moveTo(x, y, d, e)   view:moveToX(x, d, e)   view:moveToY(y, d, e)
 view:scaleTo(sx, sy, d, e)   view:pivotTo(px, py, d, e)   view:rotateTo(r, d, e)
 view:finishTransforms(target?)    -- jump to the end values, run completions
 view:clearTransforms(target?)     -- drop without applying or completing
-view:hasTransforms()   view:isAnimating()
+view:hasTransforms()
 ```
 
 - Starting a transform replaces the running one on that target and drops delayed ones for it. Duration 0 applies at once.
@@ -231,29 +201,19 @@ A delayed transform leaves the running one on its target alone until its start t
 
 ### 9.3 Stepping
 
-A Screen tracks the attached views that have a transform or a layout glide and steps only those, in tree order, at the start of `update`. Each affected subtree is then recomposed once (a view inside an already recomposed subtree is skipped), completions run, and finished views leave the set. Detached views do not step and resume when attached again. `Screen:isTransitionActive()` reads the same set.
+A Screen tracks the attached views that have a transform and steps only those, in tree order, at the start of `update`. Each affected subtree is then recomposed once (a view inside an already recomposed subtree is skipped), completions run, and finished views leave the set. Detached views do not step and resume when attached again. `Screen:isTransitionActive()` reads the same set.
 
 `view:expire()` removes the view through the normal `remove` path at the first flush after its last transform ends: `view:fadeOut(0.2):expire()`.
 
 `gui.anim.SpringValue` and `TweenValue` are standalone value animators for code that drives its own state.
 
-### 9.4 Layout transitions
-
-A container with `layout_transition = {duration, easing?, scale_size?}` makes its children glide when it moves them.
-
-- The resolved rect is final at once. The glide is a private compensation on the child (a position delta and a size scale) that `compose` combines with the visual channel and that decays to nothing. `offset_*`, `scale_*` and the transform registry are not involved, so application state and running transforms survive.
-- Position glides. Size snaps unless `scale_size = true`, which glides it by scaling the child about its pivot and therefore stretches its content. A child of an ancestor that is already scale-compensating does not scale again.
-- A change that arrives mid-glide continues from the current visual rect.
-- No glide starts on a view's first resolution after loading, when its parent changed, or when the parent was resized by the window or an ancestor. A container that resizes itself (`setSize`, `fitContent`) still glides its children.
-- Hit testing follows the visual position during a glide.
-
 ## 10. Invariants
 
-1. Layout never writes authored or visual state; only layout writes resolved rects.
-2. `arranged` never survives a pass.
+1. Placement preserves visual state.
+2. Rebuilding the screen preserves child rectangles.
 3. Setters are idempotent: an unchanged value does no work.
 4. Removal detaches immediately and unloads at the next flush; a detached view is never updated, drawn, stepped or given input.
-5. `onLayoutChanged` fires on the first resolution after every load and on every rect change.
+5. Unchanged frames skip the screen rebuild.
 6. Animations settle before any `update(dt)`.
 7. Hidden subtrees cost one jump in draw and pointer collection; culling is per view.
 8. A composite holds a canvas only while it is visible and translucent or post-processed.

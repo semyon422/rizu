@@ -13,12 +13,13 @@ local View = require("gui.View")
 ---@field dirty boolean
 ---@field width number Window width in drawable pixels
 ---@field height number Window height in drawable pixels
----@field ui_scale number Logical-per-drawable scale; root size = window / ui_scale
+---@field ui_scale number Scale from design units to window coordinates
+---@field draw_over_next_screen? boolean Keep an outgoing screen above its replacement
 ---@field inputs gui.Inputs?
 ---@field loaded boolean
 ---@field pending_unload {[gui.View]: true}
 ---@field private pending_expire {[gui.View]: true}
----@field private animating {[gui.View]: true} Attached views with a running transform or layout glide
+---@field private animating {[gui.View]: true} Attached views with a running transform
 ---@field private animation_views gui.View[] Scratch list for one animation step
 ---@field private animation_kinds integer[]
 local Screen = class()
@@ -212,7 +213,7 @@ local function flatten(view, views, input_views, update_views, after_layout_view
 	view.flat_subtree_end = #views
 end
 
----Rebuild traversal caches after resolving and composing the tree.
+---Rebuild traversal caches after composing the tree.
 function Screen:relayout()
 	-- Clear first so invalidation triggered during the rebuild survives.
 	self.dirty = false
@@ -250,11 +251,7 @@ function Screen:resize(w, h)
 	self.width = w
 	self.height = h
 	local scale = self.ui_scale
-	local root = self.root
-	root.x = 0
-	root.y = 0
-	root.width = w / scale
-	root.height = h / scale
+	self.root:setRect(0, 0, w / scale, h / scale)
 	self:invalidateLayout()
 	-- Preserve resize's synchronous geometry contract. Other invalidations are
 	-- coalesced until flush.
@@ -279,7 +276,7 @@ function Screen:isTransitionActive()
 		return false
 	end
 	for view in pairs(self.animating) do
-		if view:isAnimating() then
+		if view:hasTransforms() then
 			return true
 		end
 	end
@@ -351,7 +348,7 @@ function Screen:stepAnimations(dt)
 		local view = views[i]
 		views[i] = nil
 		view:checkExpired()
-		if not view:isAnimating() then
+		if not view:hasTransforms() then
 			animating[view] = nil
 		end
 	end
@@ -396,7 +393,7 @@ function Screen:update(dt)
 	end
 end
 
----Print resolved and authored layout data for named views.
+---Print resolved layout data for named views.
 function Screen:printDebugLayout()
 	self:flush()
 	print("GUI layout:")
@@ -408,19 +405,9 @@ function Screen:printDebugLayout()
 				depth = depth + 1
 				parent = parent.parent
 			end
-			local arranged = view.arranged
-			local source = arranged and ("arranged={%.1f, %.1f, %.1f, %.1f}"):format(
-				arranged[1], arranged[2], arranged[3], arranged[4]
-			) or "anchors"
-			print(("%s%s: rect={%.1f, %.1f, %.1f, %.1f} source=%s"):format(
+			print(("%s%s: rect={%.1f, %.1f, %.1f, %.1f}"):format(
 				string.rep("  ", depth), view.debug_name,
-				view.x, view.y, view.width, view.height, source
-			))
-			print(("%sanchors={{%.2f, %.2f}, {%.2f, %.2f}} offsets={{%.1f, %.1f}, {%.1f, %.1f}} modes={%s, %s}"):format(
-				string.rep("  ", depth + 1),
-				view.anchor_min[1], view.anchor_min[2], view.anchor_max[1], view.anchor_max[2],
-				view.offset_min[1], view.offset_min[2], view.offset_max[1], view.offset_max[2],
-				view.size_mode_x, view.size_mode_y
+				view.x, view.y, view.width, view.height
 			))
 		end
 	end

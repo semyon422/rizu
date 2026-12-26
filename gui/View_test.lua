@@ -282,7 +282,7 @@ function test.relayout_does_not_error_on_root_only(t)
 end
 
 ---@param t testing.T
-function test.default_anchors_and_offsets_resolve_to_zero_rect(t)
+function test.default_rect_is_empty(t)
 	local root = newSizedRoot(100, 100)
 	local child = View()
 	root:add(child)
@@ -296,11 +296,10 @@ function test.default_anchors_and_offsets_resolve_to_zero_rect(t)
 end
 
 ---@param t testing.T
-function test.point_anchor_with_offsets_gives_fixed_rect(t)
+function test.setRect_preserves_geometry_through_relayout(t)
 	local root = newSizedRoot(100, 100)
 	local child = View()
-	child.offset_min = {10, 20}
-	child.offset_max = {110, 70}
+	child:setRect(10, 20, 100, 50)
 	root:add(child)
 
 	root:relayout()
@@ -312,131 +311,10 @@ function test.point_anchor_with_offsets_gives_fixed_rect(t)
 end
 
 ---@param t testing.T
-function test.centered_via_point_anchor_and_signed_offsets(t)
-	local root = newSizedRoot(100, 100)
-	local child = View()
-	child.anchor_min = {0.5, 0.5}
-	child.anchor_max = {0.5, 0.5}
-	child.offset_min = {-25, -25}
-	child.offset_max = {25, 25}
-	root:add(child)
-
-	root:relayout()
-
-	t:eq(child.x, 25)
-	t:eq(child.y, 25)
-	t:eq(child.width, 50)
-	t:eq(child.height, 50)
-end
-
----@param t testing.T
-function test.fill_anchors_match_parent(t)
-	local root = newSizedRoot(100, 80)
-	local child = View()
-	child.anchor_max = {1, 1}
-	root:add(child)
-
-	root:relayout()
-
-	t:eq(child.x, 0)
-	t:eq(child.y, 0)
-	t:eq(child.width, 100)
-	t:eq(child.height, 80)
-end
-
----@param t testing.T
-function test.fill_with_signed_margin_offsets(t)
-	local root = newSizedRoot(100, 100)
-	local child = View()
-	child.anchor_max = {1, 1}
-	child.offset_min = {10, 10}
-	child.offset_max = {-10, -10}
-	root:add(child)
-
-	root:relayout()
-
-	t:eq(child.x, 10)
-	t:eq(child.y, 10)
-	t:eq(child.width, 80)
-	t:eq(child.height, 80)
-end
-
----@param t testing.T
-function test.percent_width_via_anchor_spread(t)
-	local root = newSizedRoot(100, 100)
-	local child = View()
-	child.anchor_max = {0.5, 1}
-	child.offset_min = {20, 0}
-	root:add(child)
-
-	root:relayout()
-
-	t:eq(child.x, 20)
-	t:eq(child.y, 0)
-	t:eq(child.width, 30)
-	t:eq(child.height, 100)
-end
-
----@param t testing.T
-function test.resolution_rounds_edges_then_derives_size(t)
-	local root = newSizedRoot(101, 99)
-	local child = View()
-	child.anchor_min = {0.25, 0.25}
-	child.anchor_max = {0.75, 0.75}
-	root:add(child)
-
-	root:relayout()
-
-	t:tdeq({child.x, child.y, child.width, child.height}, {25, 25, 51, 49})
-end
-
----@param t testing.T
-function test.adjacent_percentage_children_share_rounded_edge(t)
-	local root = newSizedRoot(101, 10)
-	local left = View():anchorPercent(0, 0, 0.5, 1)
-	local right = View():anchorPercent(0.5, 0, 1, 1)
-	root:add(left)
-	root:add(right)
-
-	root:relayout()
-
-	t:tdeq({left.x, left.width}, {0, 51})
-	t:tdeq({right.x, right.width}, {51, 50})
-	t:eq(left.x + left.width, right.x)
-end
-
----@param t testing.T
-function test.negative_size_clamps_to_zero(t)
-	local root = newSizedRoot(100, 100)
-	local child = View()
-	child.offset_min = {80, 80}
-	child.offset_max = {20, 20}
-	root:add(child)
-
-	root:relayout()
-
-	t:eq(child.width, 0)
-	t:eq(child.height, 0)
-end
-
----@param t testing.T
-function test.resolution_inherits_parent_resolved_size_not_root(t)
-	local root = newSizedRoot(100, 100)
-	local middle = View()
-	middle.anchor_max = {1, 1}
-	root:add(middle)
-
-	local leaf = View()
-	leaf.anchor_max = {1, 1}
-	leaf.offset_min = {0, 0}
-	leaf.offset_max = {-50, -50}
-	middle:add(leaf)
-
-	root:relayout()
-
-	t:eq(middle.width, 100)
-	t:eq(leaf.width, 50)
-	t:eq(leaf.height, 50)
+function test.rejects_invalid_rect(t)
+	local view = View()
+	t:has_error(function() view:setRect(0, 0, -1, 10) end)
+	t:has_error(function() view:setRect(0, math.huge, 10, 10) end)
 end
 
 -- ===========================================================================
@@ -460,8 +338,7 @@ end
 function test.child_world_origin_matches_resolved_xy(t)
 	local root = newSizedRoot(100, 100)
 	local child = View()
-	child.offset_min = {10, 20}
-	child.offset_max = {40, 60}
+	child:setRect(10, 20, 30, 40)
 	root:add(child)
 
 	root:relayout()
@@ -475,8 +352,7 @@ end
 function test.visual_offset_shifts_world_origin_only(t)
 	local root = newSizedRoot(100, 100)
 	local child = View()
-	child.offset_min = {10, 20}
-	child.offset_max = {40, 60}
+	child:setRect(10, 20, 30, 40)
 	child.offset_x = 5
 	child.offset_y = 7
 	root:add(child)
@@ -494,13 +370,11 @@ end
 function test.nested_world_transforms_compose(t)
 	local root = newSizedRoot(100, 100)
 	local a = View()
-	a.offset_min = {10, 10}
-	a.offset_max = {20, 20}
+	a:setRect(10, 10, 10, 10)
 	root:add(a)
 
 	local b = View()
-	b.offset_min = {10, 10}
-	b.offset_max = {20, 20}
+	b:setRect(10, 10, 10, 10)
 	a:add(b)
 
 	root:relayout()
@@ -514,8 +388,7 @@ end
 function test.scale_2x_doubles_world_corner_distance(t)
 	local root = newSizedRoot(100, 100)
 	local child = View()
-	child.offset_min = {10, 10}
-	child.offset_max = {60, 60}
+	child:setRect(10, 10, 50, 50)
 	child.scale_x = 2
 	child.scale_y = 2
 	root:add(child)
@@ -531,8 +404,7 @@ end
 function test.pivot_does_not_shift_origin_without_rotation_or_scale(t)
 	local root = newSizedRoot(100, 100)
 	local child = View()
-	child.offset_min = {10, 20}
-	child.offset_max = {40, 60}
+	child:setRect(10, 20, 30, 40)
 	child.pivot = {0.5, 0.5}
 	root:add(child)
 
@@ -547,8 +419,7 @@ end
 function test.rotation_pi_around_center_swaps_corners(t)
 	local root = newSizedRoot(100, 100)
 	local child = View()
-	child.offset_min = {0, 0}
-	child.offset_max = {50, 50}
+	child:setRect(0, 0, 50, 50)
 	child.pivot = {0.5, 0.5}
 	child.rotation = math.pi
 	root:add(child)
@@ -564,8 +435,7 @@ end
 function test.getWorldPosition_matches_transformPoint_zero_zero(t)
 	local root = newSizedRoot(100, 100)
 	local child = View()
-	child.offset_min = {7, 13}
-	child.offset_max = {30, 40}
+	child:setRect(7, 13, 23, 27)
 	root:add(child)
 
 	root:relayout()
@@ -583,9 +453,9 @@ end
 ---@param t testing.T
 function test.clip_applies_to_view_and_descendants(t)
 	local root = newSizedRoot(200, 200)
-	local clip = root:add(View():anchorFixed(10, 20, 100, 80))
+	local clip = root:add(View():setRect(10, 20, 100, 80))
 	clip:setClip(true)
-	local child = clip:add(View():anchorFill(0, 0, 0, 0))
+	local child = clip:add(View():setRect(0, 0, clip.width, clip.height))
 	root:relayout()
 
 	t:tdeq(clip.clip_rect, {10, 20, 100, 80})
@@ -595,11 +465,11 @@ end
 ---@param t testing.T
 function test.nested_clips_intersect(t)
 	local root = newSizedRoot(200, 200)
-	local outer = root:add(View():anchorFixed(10, 10, 100, 100))
+	local outer = root:add(View():setRect(10, 10, 100, 100))
 	outer:setClip(true)
-	local inner = outer:add(View():anchorFixed(50, 50, 100, 100))
+	local inner = outer:add(View():setRect(50, 50, 100, 100))
 	inner:setClip(true)
-	local child = inner:add(View():anchorFill(0, 0, 0, 0))
+	local child = inner:add(View():setRect(0, 0, inner.width, inner.height))
 	root:relayout()
 
 	t:tdeq(inner.clip_rect, {60, 60, 50, 50})
@@ -609,9 +479,9 @@ end
 ---@param t testing.T
 function test.clip_follows_visual_transform_without_layout(t)
 	local root = newSizedRoot(200, 200)
-	local clip = root:add(View():anchorFixed(10, 20, 100, 80))
+	local clip = root:add(View():setRect(10, 20, 100, 80))
 	clip:setClip(true)
-	local child = clip:add(View():anchorFill(0, 0, 0, 0))
+	local child = clip:add(View():setRect(0, 0, clip.width, clip.height))
 	root:relayout()
 
 	clip:setOffset(5, 7)
@@ -622,10 +492,10 @@ end
 ---@param t testing.T
 function test.rotated_clip_errors(t)
 	local root = newSizedRoot(200, 200)
-	local clip = root:add(View():anchorFixed(10, 20, 100, 80))
+	local clip = root:add(View():setRect(10, 20, 100, 80))
 	clip:setClip(true)
 	clip.rotation = 0.1
-	clip:add(View():anchorFill(0, 0, 0, 0))
+	clip:add(View():setRect(0, 0, clip.width, clip.height))
 
 	t:has_error(function()
 		root:relayout()
@@ -640,10 +510,9 @@ end
 function test.visual_offset_setter_recomposes_descendants_without_layout(t)
 	local root = newSizedRoot(100, 100)
 	local parent = View()
-	parent.offset_max = {20, 20}
+	parent:setRect(0, 0, 20, 20)
 	local child = View()
-	child.offset_min = {5, 7}
-	child.offset_max = {10, 12}
+	child:setRect(5, 7, 5, 5)
 	root:add(parent)
 	parent:add(child)
 	root:relayout()
@@ -858,144 +727,14 @@ end
 -- ===========================================================================
 
 ---@param t testing.T
-function test.anchorFixed_sets_absolute_authored_rect(t)
-	local view = View():anchorFixed(10, 20, 30, 40)
-	t:tdeq(view.anchor_min, {0, 0})
-	t:tdeq(view.anchor_max, {0, 0})
-	t:tdeq(view.offset_min, {10, 20})
-	t:tdeq(view.offset_max, {40, 60})
-	t:eq(view.size_mode_x, "fixed")
-	t:eq(view.size_mode_y, "fixed")
-end
-
----@param t testing.T
-function test.anchorFill_uses_signed_edge_margins(t)
-	local view = View():anchorFill(10, 20, 30, 40)
-	t:tdeq(view.anchor_min, {0, 0})
-	t:tdeq(view.anchor_max, {1, 1})
-	t:tdeq(view.offset_min, {10, 20})
-	t:tdeq(view.offset_max, {-30, -40})
-	t:eq(view.size_mode_x, "fill")
-	t:eq(view.size_mode_y, "fill")
-end
-
----@param t testing.T
-function test.anchorPercent_resolves_percent_rect(t)
-	local root = newSizedRoot(200, 100)
-	local view = View():anchorPercent(0.25, 0.2, 0.75, 0.8)
-	root:add(view)
-	root:relayout()
-	t:eq(view.x, 50)
-	t:eq(view.y, 20)
-	t:eq(view.width, 100)
-	t:aeq(view.height, 60, 1e-9)
-end
-
----@param t testing.T
-function test.axis_specific_sizing_and_alignment_support_mixed_layout(t)
-	local root = newSizedRoot(200, 100)
-	local view = View():fillWidth(10, 20):setHeight(30):setAlignmentY(1)
-	root:add(view)
-	root:relayout()
-	t:tdeq({view.x, view.y, view.width, view.height}, {10, 70, 170, 30})
-	t:eq(view.size_mode_x, "fill")
-	t:eq(view.size_mode_y, "fixed")
-end
-
----@param t testing.T
-function test.fillHeight_preserves_fixed_horizontal_axis(t)
-	local root = newSizedRoot(200, 100)
-	local view = View():setWidth(40):setAlignmentX(0.5):fillHeight(10, 20)
-	root:add(view)
-	root:relayout()
-	t:tdeq({view.x, view.y, view.width, view.height}, {80, 10, 40, 70})
-	t:eq(view.size_mode_x, "fixed")
-	t:eq(view.size_mode_y, "fill")
-end
-
----@param t testing.T
-function test.axis_size_changes_preserve_recorded_alignment(t)
-	local root = newSizedRoot(200, 100)
-	local view = View():setSize(20, 10):setAlignment(0.5, 1):setWidth(40):setHeight(20)
-	root:add(view)
-	root:relayout()
-	t:tdeq({view.x, view.y, view.width, view.height}, {80, 80, 40, 20})
-end
-
----@param t testing.T
-function test.setPosition_preserves_authored_size(t)
-	local view = View():setSize(30, 40):setPosition(10, 20)
-	t:tdeq(view.offset_min, {10, 20})
-	t:tdeq(view.offset_max, {40, 60})
-end
-
----@param t testing.T
-function test.setPosition_after_alignment_is_relative_to_parent_origin(t)
-	local root = newSizedRoot(200, 100)
-	local view = root:add(View():setSize(30, 40):setAlignment(0.5, 0.5):setPosition(10, 20))
-	root:relayout()
-	t:tdeq({view.x, view.y, view.width, view.height}, {10, 20, 30, 40})
-end
-
----@param t testing.T
 function test.isPointerOver_respects_ancestor_clip(t)
 	local root = newSizedRoot(200, 100)
-	local clipper = root:add(View():anchorFixed(0, 0, 50, 50):setClip(true))
-	local view = clipper:add(View():anchorFixed(0, 0, 100, 100))
+	local clipper = root:add(View():setRect(0, 0, 50, 50):setClip(true))
+	local view = clipper:add(View():setRect(0, 0, 100, 100))
 	root:relayout()
 	t:eq(view:isMouseOver(80, 20), true)
 	t:eq(view:isPointerOver(80, 20), false)
 	t:eq(view:isPointerOver(20, 20), true)
-end
-
----@param t testing.T
-function test.addPosition_offsets_alignment_without_clearing_it(t)
-	local root = newSizedRoot(200, 100)
-	local view = View():setSize(30, 40):setAlignment(0, 1):addPosition(0, -20)
-	root:add(view)
-	root:relayout()
-	t:tdeq({view.x, view.y, view.width, view.height}, {0, 40, 30, 40})
-	t:eq(view.align_x, 0)
-	t:eq(view.align_y, 1)
-end
-
----@param t testing.T
-function test.addPosition_survives_later_size_change(t)
-	local root = newSizedRoot(200, 100)
-	local view = View():setSize(20, 10):setAlignment(0.5, 1):addPosition(5, -20):setSize(40, 20)
-	root:add(view)
-	root:relayout()
-	t:tdeq({view.x, view.y, view.width, view.height}, {85, 60, 40, 20})
-end
-
----@param t testing.T
-function test.addPosition_translates_fill_rect(t)
-	local root = newSizedRoot(200, 100)
-	local view = View():anchorFill(10, 20, 30, 40):addPosition(5, -5)
-	root:add(view)
-	root:relayout()
-	t:tdeq({view.x, view.y, view.width, view.height}, {15, 15, 160, 40})
-end
-
----@param t testing.T
-function test.setAlignment_survives_setSize(t)
-	local root = newSizedRoot(200, 100)
-	local view = View():setSize(20, 10):setAlignment(0.5, 0.5):setSize(40, 20)
-	root:add(view)
-	root:relayout()
-	t:eq(view.x, 80)
-	t:eq(view.y, 40)
-	t:eq(view.width, 40)
-	t:eq(view.height, 20)
-end
-
----@param t testing.T
-function test.fixed_operations_reject_fill_axes(t)
-	local view = View():anchorFill(0, 0, 0, 0)
-	t:has_error(function() view:setPosition(1, 2) end)
-	t:has_error(function() view:setSize(1, 2) end)
-	t:has_error(function() view:setWidth(1) end)
-	t:has_error(function() view:setHeight(2) end)
 end
 
 ---@param t testing.T
@@ -1004,7 +743,7 @@ function test.layout_setters_invalidate_attached_screen(t)
 	function screen:invalidateLayout() self.dirty = true end
 	local view = View()
 	view:setScreen(screen)
-	view:setLayoutIgnore(true)
+	view:setRect(1, 2, 3, 4)
 	t:eq(screen.dirty, true)
 	screen.dirty = false
 	view:setClip(true)
@@ -1012,51 +751,25 @@ function test.layout_setters_invalidate_attached_screen(t)
 end
 
 ---@param t testing.T
-function test.authored_size_ignores_position_and_alignment(t)
-	local view = View():setSize(30, 40):setPosition(5, 6):setAlignment(0.5, 1)
-	t:tdeq({view:getAuthoredSize()}, {30, 40})
-	t:eq(view:getAuthoredWidth(), 30)
-	t:eq(view:getAuthoredHeight(), 40)
-end
-
----@param t testing.T
 function test.unchanged_setters_do_not_invalidate_or_recompose(t)
 	local screen = {dirty = false}
 	function screen:invalidateLayout() self.dirty = true end
-	local view = View():setSize(10, 20):setPosition(3, 4)
+	local view = View():setRect(3, 4, 10, 20)
 	view:setScreen(screen)
 	local composes = 0
 	function view:composeSubtree() composes = composes + 1 end
 
-	t:eq(view:setSize(10, 20), view)
-	view:setWidth(10):setHeight(20):setPosition(3, 4):addPosition(0, 0)
-	view:setClip(false):setLayoutIgnore(false)
+	t:eq(view:setRect(3, 4, 10, 20), view)
+	view:setClip(false)
 	view:setVisible(true):setEnabled(true):setOffset(0, 0):setScale(1, 1)
 	view:setRotation(0):setPivot(0, 0):setOpacity(1)
 	t:eq(screen.dirty, false)
 	t:eq(composes, 0)
 
-	view:setWidth(11)
+	view:setRect(3, 4, 11, 20)
 	t:eq(screen.dirty, true)
 	view:setOpacity(0.5)
 	t:eq(composes, 1)
-end
-
----@param t testing.T
-function test.onLayoutChanged_fires_initially_and_after_geometry_change(t)
-	local root = newSizedRoot(100, 100)
-	local view = View():setSize(10, 20)
-	local changes = {}
-	function view:onLayoutChanged(old_x, old_y, old_width, old_height)
-		changes[#changes + 1] = {old_x, old_y, old_width, old_height}
-	end
-	root:add(view)
-	root:relayout()
-	view:setSize(20, 30)
-	root:relayout()
-	t:eq(#changes, 2)
-	t:tdeq(changes[1], {0, 0, 0, 0})
-	t:tdeq(changes[2], {0, 0, 10, 20})
 end
 
 return test

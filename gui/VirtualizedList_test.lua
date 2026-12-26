@@ -10,7 +10,7 @@ function TestList:new()
 	self.item_height = 20
 	self.gap = 5
 	self.item_count = 10
-	self:anchorFixed(0, 0, 100, 50)
+	self:setRect(0, 0, 100, 50)
 end
 
 ---@return integer count

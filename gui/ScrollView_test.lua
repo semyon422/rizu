@@ -1,4 +1,4 @@
-local FlowContainer = require("gui.layout.FlowContainer")
+local Layout = require("gui.layout.Layout")
 local Inputs = require("gui.input.Inputs")
 local Screen = require("gui.Screen")
 local ScrollView = require("gui.ScrollView")
@@ -14,7 +14,7 @@ local HorizontalDragControl = View + {}
 function HorizontalDragControl:new(value, width)
 	View.new(self)
 	self.value = value
-	self:setSize(width, 24)
+	self:setRect(0, 0, width, 24)
 	self.handles_mouse_input = true
 	self.drag_axis = "horizontal"
 end
@@ -39,18 +39,18 @@ local default_modifiers = {control = false, shift = false, alt = false, super = 
 ---@return gui.View[]
 local function createScrollView()
 	local rows = {}
-	local content = FlowContainer({direction = "column"})
+	local content = View()
 	for i = 1, 3 do
 		local row = View()
-		row:setSize(100, 50)
+		row:setRect(0, 0, 100, 50)
 		row.handles_mouse_input = true
 		content:add(row)
 		rows[i] = row
 	end
-	content:fitContent()
+	content:setRect(0, 0, Layout.column(content, rows))
 
 	local scroll_view = ScrollView(content)
-	scroll_view:anchorFixed(0, 0, 100, 50)
+	scroll_view:setRect(0, 0, 100, 50)
 	local screen = Screen()
 	screen.root:add(scroll_view)
 	screen:resize(200, 200)
@@ -183,11 +183,11 @@ end
 ---@param t testing.T
 function test.interactive_child_keeps_horizontal_drag_capture(t)
 	local content = View()
-	content:setSize(100, 150)
+	content:setRect(0, 0, 100, 150)
 	local slider = HorizontalDragControl(0, 100)
 	content:add(slider)
 	local scroll_view = ScrollView(content)
-	scroll_view:anchorFixed(0, 0, 100, 50)
+	scroll_view:setRect(0, 0, 100, 50)
 	local screen = Screen()
 	screen.root:add(scroll_view)
 	screen:resize(200, 200)
@@ -206,11 +206,11 @@ end
 ---@param t testing.T
 function test.scroll_view_captures_vertical_drag_from_slider(t)
 	local content = View()
-	content:setSize(100, 150)
+	content:setRect(0, 0, 100, 150)
 	local slider = HorizontalDragControl(0.5, 100)
 	content:add(slider)
 	local scroll_view = ScrollView(content)
-	scroll_view:anchorFixed(0, 0, 100, 50)
+	scroll_view:setRect(0, 0, 100, 50)
 	local screen = Screen()
 	screen.root:add(scroll_view)
 	screen:resize(200, 200)

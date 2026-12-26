@@ -121,7 +121,7 @@ local function startLoop(game)
 end
 
 if arg[2] == "ui" then
-	local preview = require("rizu.api.fake.Preview")(require(arg[3] or "ui.UserInterface"))
+	local preview = require("rizu.api.fake.Preview")(require(arg[3] or "ui2.UserInterface"))
 	preview:load()
 	startLoop(preview)
 	return

@@ -1,58 +1,23 @@
 local IInputHandler = require("gui.input.IInputHandler")
-local Easing = require("gui.anim.Easing")
 local Animation = require("gui.view.Animation")
 
 ---@alias gui.Color [number, number, number, number]
 
----Compensation at `start`; it decays to none over `duration`.
----@class gui.View.LayoutTween
----@field dx number
----@field dy number
----@field sx number
----@field sy number
----@field start number
----@field duration number
----@field easing gui.anim.Easing
-
----@class gui.View : gui.IInputHandler
+---@class gui.View : gui.IInputHandler, gui.Rect
 ---@operator call: gui.View
 ---@field parent gui.View?
----@field getBaseline? fun(self: gui.View): number? Distance from the top to the text baseline; lets baseline-aligned containers line children up.
+---@field getBaseline? fun(self: gui.View): number? Distance from the top to the text baseline; lets baseline-aligned rows line children up.
 ---@field afterLayout? fun(self: gui.View) Called after each screen rebuild, once every view is resolved and flattened.
 ---@field children gui.View[]
 ---@field screen gui.Screen?
 ---@field pending_unload_screen gui.Screen?
 ---@field debug_name string?
 ---
----Authored layout inputs (§2.1). Layout owns resolution; never writes these.
----@field anchor_min {[1]: number, [2]: number}
----@field anchor_max {[1]: number, [2]: number}
----@field offset_min {[1]: number, [2]: number}
----@field offset_max {[1]: number, [2]: number}
----@field size_mode_x "fixed"|"fill"
----@field size_mode_y "fixed"|"fill"
----
----Transient arranged output. Written by the parent's `arrange`, cleared every
----relayout. When present, resolution uses it directly.
----@field arranged {[1]: number, [2]: number, [3]: number, [4]: number}?
----
----Behavior/state flags (§2.1).
----@field arrange? fun(self: gui.View) Layout containers define this to write each child's `arranged` rect.
----@field layout_transition gui.layout.LayoutTransition? Glide for children whose rect this view's layout changes.
----@field layout_ignore boolean
----@field align_x number?
----@field align_y number?
 ---@field clip boolean
 ---@field visible boolean
 ---@field enabled boolean
 ---@field detached boolean
 ---@field loaded boolean
----
----Resolved rect (§2.1). Written only by layout; read-only everywhere else.
----@field x number
----@field y number
----@field width number
----@field height number
 ---
 ---Visual channel (§2.1). Never read or written by layout.
 ---@field offset_x number
@@ -68,20 +33,6 @@ local Animation = require("gui.view.Animation")
 ---@field pending_transforms gui.Transform[]? Delayed transforms in start order
 ---@field animation_time number View clock; advances only while the view is animating on a screen
 ---@field expired boolean
----@field private layout_initialized boolean
----
----Layout transition compensation: a private visual delta that makes a rect change glide.
----`compose()` combines it with the visual channel; it never writes `offset_*`/`scale_*`.
----@field private layout_dx number
----@field private layout_dy number
----@field private layout_sx number
----@field private layout_sy number
----@field private layout_tween gui.View.LayoutTween?
----@field private layout_parent gui.View? Parent of the last resolution
----@field private layout_width number Size at the last resolution
----@field private layout_height number
----@field private layout_resized boolean This pass resized the view because the window or an ancestor resized
----
 ---Cached transforms and flattened traversal data (§2.1, §6.1).
 ---@field private transform love.Transform
 ---@field world_transform love.Transform
@@ -125,18 +76,6 @@ function View:new()
 	---@type gui.View[]
 	self.children = {}
 
-	self.anchor_min = {0, 0}
-	self.anchor_max = {0, 0}
-	self.offset_min = {0, 0}
-	self.offset_max = {0, 0}
-	self.size_mode_x = "fixed"
-	self.size_mode_y = "fixed"
-
-	self.arranged = nil
-	self.layout_transition = nil
-	self.layout_ignore = false
-	self.align_x = nil
-	self.align_y = nil
 	self.clip = false
 
 	self.x = 0
@@ -157,17 +96,6 @@ function View:new()
 	self.pending_transforms = nil
 	self.expired = false
 	self.animation_time = 0
-	self.layout_initialized = false
-	self.layout_dx = 0
-	self.layout_dy = 0
-	self.layout_sx = 1
-	self.layout_sy = 1
-	self.layout_tween = nil
-	self.layout_parent = nil
-	self.layout_width = 0
-	self.layout_height = 0
-	self.layout_resized = false
-
 	self.transform = love.math.newTransform()
 	self.world_transform = love.math.newTransform()
 
@@ -320,7 +248,7 @@ end
 ---@param screen gui.Screen?
 function View:setScreen(screen)
 	local old_screen = self.screen
-	if old_screen ~= screen and self:isAnimating() then
+	if old_screen ~= screen and self:hasTransforms() then
 		if old_screen then old_screen:untrackAnimation(self) end
 		if screen then screen:trackAnimation(self) end
 	end
@@ -362,33 +290,12 @@ function View:unloadSubtree()
 		self:unload()
 		self.loaded = false
 	end
-	-- The next attach is a first resolution again: onLayoutChanged fires and nothing glides.
-	self.layout_initialized = false
-	self.layout_tween = nil
-	self.layout_dx, self.layout_dy, self.layout_sx, self.layout_sy = 0, 0, 1, 1
 end
-
----Override for size-dependent resource and geometry updates.
----@param old_x number
----@param old_y number
----@param old_width number
----@param old_height number
-function View:onLayoutChanged(old_x, old_y, old_width, old_height) end
 
 function View:invalidate()
 	if self.screen then
 		self.screen:invalidateLayout()
 	end
-end
-
----@param ignored boolean
----@return gui.View
-function View:setLayoutIgnore(ignored)
-	assert(type(ignored) == "boolean", "layout_ignore must be boolean")
-	if self.layout_ignore == ignored then return self end
-	self.layout_ignore = ignored
-	self:invalidate()
-	return self
 end
 
 ---@param clip boolean
@@ -421,271 +328,25 @@ function View:setEnabled(enabled)
 	return self
 end
 
----@param x number
+---@param x number|gui.Rect
 ---@param y number
 ---@param width number
 ---@param height number
 ---@return gui.View
-function View:anchorFixed(x, y, width, height)
+---@overload fun(self: gui.View, rect: gui.Rect): gui.View
+function View:setRect(x, y, width, height)
+	if type(x) == "table" then
+		return self:setRect(x.x, x.y, x.width, x.height)
+	end
 	assertFinite(x, "x")
 	assertFinite(y, "y")
 	assertFinite(width, "width")
 	assertFinite(height, "height")
-	assert(width >= 0 and height >= 0, "size must be non-negative")
-	self.anchor_min = {0, 0}
-	self.anchor_max = {0, 0}
-	self.offset_min = {x, y}
-	self.offset_max = {x + width, y + height}
-	self.size_mode_x = "fixed"
-	self.size_mode_y = "fixed"
-	self.align_x = nil
-	self.align_y = nil
-	self:invalidate()
-	return self
-end
-
----@param left number
----@param top number
----@param right number
----@param bottom number
----@return gui.View
-function View:anchorFill(left, top, right, bottom)
-	assertFinite(left, "left")
-	assertFinite(top, "top")
-	assertFinite(right, "right")
-	assertFinite(bottom, "bottom")
-	self.anchor_min = {0, 0}
-	self.anchor_max = {1, 1}
-	self.offset_min = {left, top}
-	self.offset_max = {-right, -bottom}
-	self.size_mode_x = "fill"
-	self.size_mode_y = "fill"
-	self.align_x = nil
-	self.align_y = nil
-	self:invalidate()
-	return self
-end
-
----@param min_x number
----@param min_y number
----@param max_x number
----@param max_y number
----@return gui.View
-function View:anchorPercent(min_x, min_y, max_x, max_y)
-	assertFinite(min_x, "min_x")
-	assertFinite(min_y, "min_y")
-	assertFinite(max_x, "max_x")
-	assertFinite(max_y, "max_y")
-	assert(min_x >= 0 and min_x <= max_x and max_x <= 1, "x anchors must satisfy 0 <= min <= max <= 1")
-	assert(min_y >= 0 and min_y <= max_y and max_y <= 1, "y anchors must satisfy 0 <= min <= max <= 1")
-	self.anchor_min = {min_x, min_y}
-	self.anchor_max = {max_x, max_y}
-	self.offset_min = {0, 0}
-	self.offset_max = {0, 0}
-	self.size_mode_x = min_x == max_x and "fixed" or "fill"
-	self.size_mode_y = min_y == max_y and "fixed" or "fill"
-	self.align_x = nil
-	self.align_y = nil
-	self:invalidate()
-	return self
-end
-
----@param left number
----@param right number
----@return gui.View
-function View:fillWidth(left, right)
-	assertFinite(left, "left")
-	assertFinite(right, "right")
-	self.anchor_min = {0, self.anchor_min[2]}
-	self.anchor_max = {1, self.anchor_max[2]}
-	self.offset_min = {left, self.offset_min[2]}
-	self.offset_max = {-right, self.offset_max[2]}
-	self.size_mode_x = "fill"
-	self.align_x = nil
-	self:invalidate()
-	return self
-end
-
----@param top number
----@param bottom number
----@return gui.View
-function View:fillHeight(top, bottom)
-	assertFinite(top, "top")
-	assertFinite(bottom, "bottom")
-	self.anchor_min = {self.anchor_min[1], 0}
-	self.anchor_max = {self.anchor_max[1], 1}
-	self.offset_min = {self.offset_min[1], top}
-	self.offset_max = {self.offset_max[1], -bottom}
-	self.size_mode_y = "fill"
-	self.align_y = nil
-	self:invalidate()
-	return self
-end
-
----@param align_x number
----@param align_y number
----@return gui.View
-function View:setAlignment(align_x, align_y)
-	assertFinite(align_x, "align_x")
-	assertFinite(align_y, "align_y")
-	assert(align_x >= 0 and align_x <= 1 and align_y >= 0 and align_y <= 1,
-		"alignment must be between 0 and 1")
-	local width, height = self:getAuthoredSize()
-	self.anchor_min = {align_x, align_y}
-	self.anchor_max = {align_x, align_y}
-	self.offset_min = {-align_x * width, -align_y * height}
-	self.offset_max = {(1 - align_x) * width, (1 - align_y) * height}
-	self.size_mode_x = "fixed"
-	self.size_mode_y = "fixed"
-	self.align_x = align_x
-	self.align_y = align_y
-	self:invalidate()
-	return self
-end
-
----@param align_x number
----@return gui.View
-function View:setAlignmentX(align_x)
-	assertFinite(align_x, "align_x")
-	assert(align_x >= 0 and align_x <= 1, "alignment must be between 0 and 1")
-	local width = self:getAuthoredWidth()
-	self.anchor_min = {align_x, self.anchor_min[2]}
-	self.anchor_max = {align_x, self.anchor_max[2]}
-	self.offset_min = {-align_x * width, self.offset_min[2]}
-	self.offset_max = {(1 - align_x) * width, self.offset_max[2]}
-	self.size_mode_x = "fixed"
-	self.align_x = align_x
-	self:invalidate()
-	return self
-end
-
----@param align_y number
----@return gui.View
-function View:setAlignmentY(align_y)
-	assertFinite(align_y, "align_y")
-	assert(align_y >= 0 and align_y <= 1, "alignment must be between 0 and 1")
-	local height = self:getAuthoredHeight()
-	self.anchor_min = {self.anchor_min[1], align_y}
-	self.anchor_max = {self.anchor_max[1], align_y}
-	self.offset_min = {self.offset_min[1], -align_y * height}
-	self.offset_max = {self.offset_max[1], (1 - align_y) * height}
-	self.size_mode_y = "fixed"
-	self.align_y = align_y
-	self:invalidate()
-	return self
-end
-
----Authored size: the rect's size before anchors and parent arrangement apply.
----@return number width
----@return number height
-function View:getAuthoredSize()
-	return self.offset_max[1] - self.offset_min[1], self.offset_max[2] - self.offset_min[2]
-end
-
----@return number
-function View:getAuthoredWidth()
-	return self.offset_max[1] - self.offset_min[1]
-end
-
----@return number
-function View:getAuthoredHeight()
-	return self.offset_max[2] - self.offset_min[2]
-end
-
----@param x number
----@param y number
----@return gui.View
-function View:setPosition(x, y)
-	assert(self.size_mode_x == "fixed" and self.size_mode_y == "fixed",
-		"setPosition cannot be used on a fill axis")
-	assertFinite(x, "x")
-	assertFinite(y, "y")
-	local anchor = self.anchor_min
-	if self.offset_min[1] == x and self.offset_min[2] == y and anchor[1] == 0 and anchor[2] == 0
-		and not self.align_x and not self.align_y
-	then
+	assert(width >= 0 and height >= 0, "negative view size")
+	if self.x == x and self.y == y and self.width == width and self.height == height then
 		return self
 	end
-	local width, height = self:getAuthoredSize()
-	-- Position is relative to the parent's origin, whatever alignment came before.
-	self.anchor_min = {0, 0}
-	self.anchor_max = {0, 0}
-	self.offset_min = {x, y}
-	self.offset_max = {x + width, y + height}
-	self.align_x = nil
-	self.align_y = nil
-	self:invalidate()
-	return self
-end
-
----Translate the authored rect relative to its current anchored position.
----Unlike setPosition, this preserves anchors and alignment and works on fill axes.
----@param x number
----@param y number
----@return gui.View
-function View:addPosition(x, y)
-	assertFinite(x, "x")
-	assertFinite(y, "y")
-	if x == 0 and y == 0 then return self end
-	self.offset_min = {self.offset_min[1] + x, self.offset_min[2] + y}
-	self.offset_max = {self.offset_max[1] + x, self.offset_max[2] + y}
-	self:invalidate()
-	return self
-end
-
----@param width number
----@return gui.View
-function View:setWidth(width)
-	assert(self.size_mode_x == "fixed", "setWidth cannot be used on a fill axis")
-	assertFinite(width, "width")
-	assert(width >= 0, "size must be non-negative")
-	local old_width = self:getAuthoredWidth()
-	if old_width == width then return self end
-	local min_x = self.align_x
-		and self.offset_min[1] + self.align_x * old_width - self.align_x * width
-		or self.offset_min[1]
-	self.offset_min = {min_x, self.offset_min[2]}
-	self.offset_max = {min_x + width, self.offset_max[2]}
-	self:invalidate()
-	return self
-end
-
----@param height number
----@return gui.View
-function View:setHeight(height)
-	assert(self.size_mode_y == "fixed", "setHeight cannot be used on a fill axis")
-	assertFinite(height, "height")
-	assert(height >= 0, "size must be non-negative")
-	local old_height = self:getAuthoredHeight()
-	if old_height == height then return self end
-	local min_y = self.align_y
-		and self.offset_min[2] + self.align_y * old_height - self.align_y * height
-		or self.offset_min[2]
-	self.offset_min = {self.offset_min[1], min_y}
-	self.offset_max = {self.offset_max[1], min_y + height}
-	self:invalidate()
-	return self
-end
-
----@param width number
----@param height number
----@return gui.View
-function View:setSize(width, height)
-	assert(self.size_mode_x == "fixed" and self.size_mode_y == "fixed",
-		"setSize cannot be used on a fill axis")
-	assertFinite(width, "width")
-	assertFinite(height, "height")
-	assert(width >= 0 and height >= 0, "size must be non-negative")
-	local old_width, old_height = self:getAuthoredSize()
-	if old_width == width and old_height == height then return self end
-	local min_x = self.align_x
-		and self.offset_min[1] + self.align_x * old_width - self.align_x * width
-		or self.offset_min[1]
-	local min_y = self.align_y
-		and self.offset_min[2] + self.align_y * old_height - self.align_y * height
-		or self.offset_min[2]
-	self.offset_min = {min_x, min_y}
-	self.offset_max = {min_x + width, min_y + height}
+	self.x, self.y, self.width, self.height = x, y, width, height
 	self:invalidate()
 	return self
 end
@@ -716,142 +377,12 @@ function View:clear()
 	end
 end
 
----Rebuild the tree's resolved rects and transforms top-down.
----Call on the root after authored inputs or the root size change.
----@param root_scale number?  ui_scale, only meaningful when called on a screen root; defaults to 1
+---Refresh transforms without changing any rectangles.
+---@param root_scale number?
 function View:relayout(root_scale)
-	root_scale = root_scale or 1
-	local initialized = self.layout_initialized
-	local old_x, old_y = self.x, self.y
-	local old_width, old_height = self.width, self.height
-	local parent = self.parent
-	if parent then
-		self:resolve(parent)
-	end
-	-- A resize the view chose itself (setSize, fitContent) still lets its children glide.
-	self.layout_resized = (self.layout_width ~= self.width or self.layout_height ~= self.height)
-		and (not parent or parent.layout_resized)
-	self.layout_width, self.layout_height = self.width, self.height
-	if parent and initialized and self.layout_parent == parent and not parent.layout_resized then
-		self:applyLayoutTransition(old_x, old_y, old_width, old_height)
-	end
-	self.layout_parent = parent
-	self.layout_initialized = true
-	self:compose(root_scale)
-	if not initialized or old_x ~= self.x or old_y ~= self.y
-		or old_width ~= self.width or old_height ~= self.height
-	then
-		self:onLayoutChanged(old_x, old_y, old_width, old_height)
-	end
-	self:arrangeChildren()
+	self:compose(root_scale or 1)
 	for _, child in ipairs(self.children) do
 		child:relayout()
-	end
-end
-
----@param value number
----@return integer
-local function round(value)
-	return math.floor(value + 0.5)
-end
-
----@private
----@param parent gui.View
-function View:resolve(parent)
-	local left, top, right, bottom = 0, 0, 0, 0
-	local arranged = self.arranged
-	if arranged then
-		left = arranged[1]
-		top = arranged[2]
-		right = left + arranged[3]
-		bottom = top + arranged[4]
-	else
-		local pw, ph = parent.width, parent.height
-		local anchor_min = self.anchor_min
-		local anchor_max = self.anchor_max
-		local offset_min = self.offset_min
-		local offset_max = self.offset_max
-		left = anchor_min[1] * pw + offset_min[1]
-		top = anchor_min[2] * ph + offset_min[2]
-		right = anchor_max[1] * pw + offset_max[1]
-		bottom = anchor_max[2] * ph + offset_max[2]
-	end
-
-	left, top = round(left), round(top)
-	right, bottom = round(right), round(bottom)
-	self.x = left
-	self.y = top
-	self.width = math.max(0, right - left)
-	self.height = math.max(0, bottom - top)
-end
-
----An ancestor that is scale-compensating already shows its whole subtree at the old size.
----@private
----@return boolean
-function View:hasScalingAncestor()
-	local ancestor = self.parent
-	while ancestor do
-		if ancestor.layout_sx ~= 1 or ancestor.layout_sy ~= 1 then
-			return true
-		end
-		ancestor = ancestor.parent
-	end
-	return false
-end
-
----Start or retarget the glide for a rect the parent's layout just changed.
----@private
----@param old_x number
----@param old_y number
----@param old_width number
----@param old_height number
-function View:applyLayoutTransition(old_x, old_y, old_width, old_height)
-	local transition = self.parent.layout_transition
-	if not transition or transition.duration == 0 then
-		return
-	end
-	local width, height = self.width, self.height
-	if old_x == self.x and old_y == self.y and old_width == width and old_height == height then
-		return
-	end
-
-	-- Compose with the compensation still in flight so the visual rect is continuous.
-	local dx = self.layout_dx + old_x - self.x
-	local dy = self.layout_dy + old_y - self.y
-	local sx, sy = self.layout_sx, self.layout_sy
-	if transition.scale_size and not self:hasScalingAncestor() then
-		if old_width ~= width and old_width > 0 and width > 0 then
-			sx = sx * old_width / width
-			-- Scaling happens about the pivot; this keeps the old left edge.
-			dx = dx + self.pivot[1] * (old_width - width)
-		end
-		if old_height ~= height and old_height > 0 and height > 0 then
-			sy = sy * old_height / height
-			dy = dy + self.pivot[2] * (old_height - height)
-		end
-	end
-	self.layout_dx, self.layout_dy, self.layout_sx, self.layout_sy = dx, dy, sx, sy
-
-	local tween = self.layout_tween or {}
-	tween.dx, tween.dy, tween.sx, tween.sy = dx, dy, sx, sy
-	tween.start = self.animation_time
-	tween.duration = transition.duration
-	tween.easing = Easing.resolve(transition.easing or "OutQuint")
-	self.layout_tween = tween
-	if self.screen then
-		self.screen:trackAnimation(self)
-	end
-end
-
----Clear every child's `arranged`, then let a layout container arrange them.
----@private
-function View:arrangeChildren()
-	local children = self.children
-	for i = 1, #children do
-		children[i].arranged = nil
-	end
-	if self.arrange then
-		self:arrange()
 	end
 end
 
@@ -947,15 +478,15 @@ end
 ---@private
 ---@param root_scale number
 function View:composeGeometry(root_scale)
-	local sx = self.scale_x * self.layout_sx * root_scale
-	local sy = self.scale_y * self.layout_sy * root_scale
+	local sx = self.scale_x * root_scale
+	local sy = self.scale_y * root_scale
 	local w = self.width
 	local h = self.height
 	local px = self.pivot[1] * w
 	local py = self.pivot[2] * h
 	self.transform:setTransformation(
-		(self.x + self.offset_x + self.layout_dx + px) * root_scale,
-		(self.y + self.offset_y + self.layout_dy + py) * root_scale,
+		(self.x + self.offset_x + px) * root_scale,
+		(self.y + self.offset_y + py) * root_scale,
 		self.rotation,
 		sx, sy,
 		px, py
@@ -1036,20 +567,7 @@ end
 ---@return any[]? completions
 function View:stepAnimations(dt, completions)
 	assert(type(dt) == "number" and dt >= 0, "animation dt must be non-negative")
-	local kind
-	kind, completions = Animation.step(self, dt, completions)
-	local tween = self.layout_tween
-	if tween then
-		local progress = math.min(1, (self.animation_time - tween.start) / tween.duration)
-		local left = progress < 1 and 1 - tween.easing(progress) or 0
-		self.layout_dx, self.layout_dy = tween.dx * left, tween.dy * left
-		self.layout_sx, self.layout_sy = 1 + (tween.sx - 1) * left, 1 + (tween.sy - 1) * left
-		if progress >= 1 then
-			self.layout_tween = nil
-		end
-		kind = Animation.GEOMETRY
-	end
-	return kind, completions
+	return Animation.step(self, dt, completions)
 end
 
 ---True while a transform is running or waiting for its delay.
@@ -1058,13 +576,6 @@ function View:hasTransforms()
 	return Animation.has(self)
 end
 
----True while a transform or a layout transition glide is running.
----@return boolean
-function View:isAnimating()
-	return Animation.has(self) or self.layout_tween ~= nil
-end
-
----Jump transforms to their end values and run their completions.
 ---@param target string?
 ---@return gui.View
 function View:finishTransforms(target)

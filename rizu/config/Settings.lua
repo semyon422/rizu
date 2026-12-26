@@ -239,7 +239,7 @@ function Settings.createConfig(filesystem)
 	local config = Config(filesystem, "userdata/settings.json")
 	local g, i, s, gr, a, m = keys.gameplay, keys.input, keys.select, keys.graphics, keys.audio, keys.misc
 
-	config:setDefaultString(keys.user_interface, "new")
+	config:setDefaultString(keys.user_interface, "ui2")
 
 	local e = keys.editor
 	config:setDefaultNumber(e.audio_offset, 0, -1, 1, 0.001)
@@ -365,8 +365,8 @@ function Settings.createConfig(filesystem)
 	config:setDefaultChoice(gr.sleep_function,
 		jit.os == "Windows" and "winapi" or jit.os == "Linux" and "nanosleep" or "love",
 		{"love", "winapi", "nanosleep", "ffi"}) -- Legacy "ffi" resolves to the platform default.
-	config:setDefaultNumber(gr.window_width, 1280, 320, 7680, 1)
-	config:setDefaultNumber(gr.window_height, 720, 240, 4320, 1)
+	config:setDefaultNumber(gr.window_width, 1366, 1, 0x7fffffff, 1)
+	config:setDefaultNumber(gr.window_height, 768, 1, 0x7fffffff, 1)
 	config:setDefaultChoice(gr.cursor, "circle", {"circle", "arrow", "system"}) -- Should go to UI
 
 	-- Deprecated

@@ -20,13 +20,26 @@ end
 ---@param t testing.T
 function test.settings_defaults(t)
 	local config = Settings.createConfig(FakeFilesystem())
-	t:eq(config:getString(Settings.keys.user_interface), "new")
+	t:eq(config:getString(Settings.keys.user_interface), "ui2")
+	t:eq(config:getNumber(Settings.keys.graphics.window_width), 1366)
+	t:eq(config:getNumber(Settings.keys.graphics.window_height), 768)
 	local volume = config:getDefinition(Settings.keys.audio.volume_master)
 	t:eq(volume.min, 0)
 	local ui_volume = config:getDefinition(Settings.keys.audio.volume_ui)
 	t:eq(ui_volume.default, 1)
 	t:eq(volume.max, 1)
 	t:eq(volume.step, 0.01)
+end
+
+---@param t testing.T
+function test.window_dimensions_are_independent_of_design_resolution(t)
+	local config = Settings.createConfig(FakeFilesystem())
+	local keys = Settings.keys.graphics
+	config:setNumber(keys.window_width, 160)
+	config:setNumber(keys.window_height, 8640)
+	t:eq(config:getNumber(keys.window_width), 160)
+	t:eq(config:getNumber(keys.window_height), 8640)
+	t:has_error(function() config:setNumber(keys.window_height, 0) end)
 end
 
 ---@param t testing.T

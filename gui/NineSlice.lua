@@ -17,7 +17,7 @@ function NineSlice:new(sprites, color, fixed_scale)
 	self.usage = NineSliceUsage(sprites)
 	self.color = color or {1, 1, 1, 1}
 	self.fixed_scale = fixed_scale or false
-	self:setSize(self.usage.width, self.usage.height)
+	self:setRect(0, 0, self.usage.width, self.usage.height)
 end
 
 ---@param color gui.Color

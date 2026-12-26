@@ -1,58 +1,168 @@
-local Easing = require("gui.anim.Easing")
+---@class gui.Rect
+---@field x number
+---@field y number
+---@field width number
+---@field height number
 
----@alias gui.layout.Padding number|{[1]: number, [2]: number, [3]: number, [4]: number}
+---@alias gui.layout.Padding number|[number, number, number, number]
 
----{left, top, right, bottom}
----@alias gui.layout.Insets {[1]: number, [2]: number, [3]: number, [4]: number}
-
----Cross/main-axis alignment values used by layout containers.
----@alias gui.layout.Align "fill"|"start"|"center"|"end"
-
----Children glide from their old position when the container moves them. Their size snaps unless
----`scale_size` is set, which glides it by scaling the child and therefore stretches its content.
----@class gui.layout.LayoutTransition
----@field duration number
----@field easing? gui.anim.EasingName|gui.anim.Easing
----@field scale_size? boolean
-
----Validation shared by the layout containers.
 local Layout = {}
 
----@param value any
----@return boolean
-function Layout.isFiniteNumber(value)
-	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
+---@param n number
+local function checkSize(n)
+	assert(n >= 0 and n < math.huge, "expected a finite non-negative size")
 end
 
----Validates authored padding and expands it to four insets.
+---@param n number
+local function checkAlign(n)
+	assert(n >= 0 and n <= 1, "expected alignment in [0, 1]")
+end
+
+---@param rect gui.Rect
 ---@param padding gui.layout.Padding
----@return gui.layout.Insets
-function Layout.normalizePadding(padding)
+---@return gui.Rect
+function Layout.inset(rect, padding)
+	local l, t, r, b = 0, 0, 0, 0
 	if type(padding) == "number" then
-		assert(Layout.isFiniteNumber(padding) and padding >= 0,
-			("padding must be a finite non-negative number (got %s)"):format(tostring(padding)))
-		return {padding, padding, padding, padding}
+		l, t, r, b = padding, padding, padding, padding
+	else
+		assert(#padding == 4, "expected left, top, right, bottom")
+		l, t, r, b = unpack(padding)
 	end
-	assert(type(padding) == "table" and #padding == 4,
-		"padding table must be {left, top, right, bottom}")
-	for i = 1, 4 do
-		assert(Layout.isFiniteNumber(padding[i]) and padding[i] >= 0,
-			("padding[%d] must be a finite non-negative number (got %s)"):format(i, tostring(padding[i])))
-	end
-	return {padding[1], padding[2], padding[3], padding[4]}
+	checkSize(l)
+	checkSize(t)
+	checkSize(r)
+	checkSize(b)
+	return {
+		x = rect.x + l, y = rect.y + t,
+		width = math.max(0, rect.width - l - r),
+		height = math.max(0, rect.height - t - b),
+	}
 end
 
----@param transition gui.layout.LayoutTransition?
-function Layout.validateTransition(transition)
-	if transition == nil then return end
-	assert(type(transition) == "table", "layout_transition must be a table or nil")
-	assert(type(transition.duration) == "number" and transition.duration >= 0 and transition.duration < math.huge,
-		"layout_transition.duration must be finite and non-negative")
-	if transition.easing ~= nil then
-		Easing.resolve(transition.easing)
+---@param rect gui.Rect
+---@param width number
+---@param height number
+---@param ax number?
+---@param ay number?
+---@return gui.Rect
+function Layout.place(rect, width, height, ax, ay)
+	ax, ay = ax or 0, ay or 0
+	checkAlign(ax)
+	checkAlign(ay)
+	checkSize(width)
+	checkSize(height)
+	return {
+		x = rect.x + math.floor((rect.width - width) * ax + 0.5),
+		y = rect.y + math.floor((rect.height - height) * ay + 0.5),
+		width = width, height = height,
+	}
+end
+
+---@param row boolean
+---@param rect gui.Rect
+---@param views gui.View[]
+---@param gap number
+---@param align number|"baseline"
+---@return number width
+---@return number height
+---@return number? baseline
+local function pack(row, rect, views, gap, align)
+	checkSize(gap)
+	local above, below = nil, 0 ---@type number?, number
+	if type(align) == "string" then
+		assert(row and align == "baseline", "expected baseline alignment in a row")
+		for _, view in ipairs(views) do
+			local baseline = view.getBaseline and view:getBaseline()
+			if baseline then
+				above = math.max(above or baseline, baseline)
+				below = math.max(below, view.height - baseline)
+			end
+		end
+		align = 0
+	else
+		checkAlign(align)
 	end
-	assert(transition.scale_size == nil or type(transition.scale_size) == "boolean",
-		"layout_transition.scale_size must be boolean or nil")
+
+	local main, cross = 0, (above or 0) + below
+	for i, view in ipairs(views) do
+		if i > 1 then main = main + gap end
+		local w, h = view.width, view.height
+		if row then
+			local baseline = above and view.getBaseline and view:getBaseline()
+			local y = baseline and above - baseline or math.floor((rect.height - h) * align + 0.5)
+			view:setRect(rect.x + main, rect.y + y, w, h)
+			main, cross = main + w, math.max(cross, h)
+		else
+			local x = math.floor((rect.width - w) * align + 0.5)
+			view:setRect(rect.x + x, rect.y + main, w, h)
+			main, cross = main + h, math.max(cross, w)
+		end
+	end
+	if row then return main, cross, above end
+	return cross, main
+end
+
+---@param rect gui.Rect
+---@param views gui.View[]
+---@param gap number?
+---@param align number|"baseline"?
+---@return number width
+---@return number height
+---@return number? baseline
+function Layout.row(rect, views, gap, align)
+	return pack(true, rect, views, gap or 0, align or 0)
+end
+
+---@param rect gui.Rect
+---@param views gui.View[]
+---@param gap number?
+---@param align number?
+---@return number width
+---@return number height
+function Layout.column(rect, views, gap, align)
+	local w, h = pack(false, rect, views, gap or 0, align or 0)
+	return w, h
+end
+
+---@param axis "row"|"column"
+---@param rect gui.Rect
+---@param sizes (number|"*")[]
+---@param gap number?
+---@return gui.Rect[]
+function Layout.split(axis, rect, sizes, gap)
+	assert(axis == "row" or axis == "column", "expected row or column")
+	gap = gap or 0
+	checkSize(gap)
+	local row = axis == "row"
+	local remaining = (row and rect.width or rect.height) - gap * math.max(0, #sizes - 1)
+	local stars = 0
+	for _, size in ipairs(sizes) do
+		if type(size) == "string" then
+			assert(size == "*", "expected a fixed size or *")
+			stars = stars + 1
+		else
+			checkSize(size)
+			remaining = remaining - size
+		end
+	end
+
+	local tracks = {} ---@type gui.Rect[]
+	local offset = 0
+	for i, size in ipairs(sizes) do
+		if type(size) == "string" then
+			size = math.max(0, math.floor(remaining / stars + 0.5))
+			remaining, stars = remaining - size, stars - 1
+		end
+		---@cast size number
+		if row then
+			tracks[i] = {x = rect.x + offset, y = rect.y, width = size, height = rect.height}
+		else
+			tracks[i] = {x = rect.x, y = rect.y + offset, width = rect.width, height = size}
+		end
+		offset = offset + size + gap
+	end
+	return tracks
 end
 
 return Layout

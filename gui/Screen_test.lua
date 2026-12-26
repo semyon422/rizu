@@ -53,21 +53,19 @@ end
 ---@param t testing.T
 function test.printDebugLayout_does_not_error(t)
 	local s = Screen()
-	local arranged = View()
-	arranged.debug_name = "arranged"
-	local anchored = arranged:add(View())
-	anchored.debug_name = "anchored"
-	s.root:add(arranged)
-	function arranged:arrange()
-		self.children[1].arranged = {1, 2, 3, 4}
-	end
+	local parent = View()
+	parent.debug_name = "parent"
+	local child = parent:add(View())
+	child.debug_name = "child"
+	s.root:add(parent)
+	child:setRect(1, 2, 3, 4)
 
 	s:printDebugLayout()
-	t:eq(arranged.width, 0)
-	t:eq(anchored.x, 1)
-	t:eq(anchored.y, 2)
-	t:eq(anchored.width, 3)
-	t:eq(anchored.height, 4)
+	t:eq(parent.width, 0)
+	t:eq(child.x, 1)
+	t:eq(child.y, 2)
+	t:eq(child.width, 3)
+	t:eq(child.height, 4)
 end
 
 ---@param t testing.T
@@ -199,8 +197,8 @@ function test.move_changes_draw_and_input_order_after_flush(t)
 	second:setDraw(function() end)
 	first.handles_mouse_input = true
 	second.handles_mouse_input = true
-	first:anchorFixed(0, 0, 10, 10)
-	second:anchorFixed(0, 0, 10, 10)
+	first:setRect(0, 0, 10, 10)
+	second:setRect(0, 0, 10, 10)
 	s.root:add(first)
 	s.root:add(second)
 	s:flush()
@@ -243,9 +241,9 @@ end
 function test.acceptInputs_respects_ancestor_clip(t)
 	local s = Screen()
 	s:resize(200, 200)
-	local clip = s.root:add(View():anchorFixed(10, 10, 50, 50))
+	local clip = s.root:add(View():setRect(10, 10, 50, 50))
 	clip:setClip(true)
-	local child = clip:add(View():anchorFixed(40, 40, 50, 50))
+	local child = clip:add(View():setRect(40, 40, 50, 50))
 	child.handles_mouse_input = true
 
 	local inputs = Inputs()
@@ -366,31 +364,30 @@ function test.resize_sets_root_size_and_screen_size(t)
 end
 
 ---@param t testing.T
-function test.resize_triggers_relayout_of_children(t)
-	local s = Screen()
-	local child = View()
-	child.anchor_max = {1, 1}
-	s.root:add(child)
-
-	s:resize(640, 480)
-
-	t:eq(child.width, 640)
-	t:eq(child.height, 480)
+function test.unchanged_rects_skip_rebuilds(t)
+	local screen = Screen()
+	local child = screen.root:add(View():setRect(4, 8, 20, 40))
+	local rebuilds = 0
+	function child:afterLayout() rebuilds = rebuilds + 1 end
+	screen:resize(640, 480)
+	for _ = 1, 50 do
+		child:setRect(4, 8, 20, 40)
+		screen:update(1 / 60)
+		screen:draw()
+	end
+	t:eq(rebuilds, 1)
+	child:setRect(4, 8, 30, 40)
+	screen:flush()
+	t:eq(rebuilds, 2)
 end
 
 ---@param t testing.T
-function test.resize_again_relays_children(t)
+function test.resize_preserves_explicit_child_rect(t)
 	local s = Screen()
-	local child = View()
-	child.anchor_max = {1, 1}
-	s.root:add(child)
-
+	local child = s.root:add(View():setRect(1, 2, 30, 40))
 	s:resize(640, 480)
-	t:eq(child.width, 640)
-
 	s:resize(1024, 768)
-	t:eq(child.width, 1024)
-	t:eq(child.height, 768)
+	t:tdeq({child.x, child.y, child.width, child.height}, {1, 2, 30, 40})
 end
 
 -- ===========================================================================
@@ -464,8 +461,7 @@ function test.ui_scale_doubles_child_world_position(t)
 	s:resize(800, 600)
 
 	local child = View()
-	child.offset_min = {10, 20}
-	child.offset_max = {40, 60}
+	child:setRect(10, 20, 30, 40)
 	s.root:add(child)
 	s:relayout()
 
@@ -492,8 +488,7 @@ function test.screen_relayout_preserves_ui_scale(t)
 	s:resize(800, 600)
 
 	local child = View()
-	child.offset_min = {10, 10}
-	child.offset_max = {20, 20}
+	child:setRect(10, 10, 10, 10)
 	s.root:add(child)
 	s:relayout()
 
@@ -592,29 +587,6 @@ function test.remove_skips_cached_update_and_draw_before_flush(t)
 end
 
 ---@param t testing.T
-function test.onLayoutChanged_fires_again_after_reattach(t)
-	local s = Screen()
-	s:resize(100, 100)
-	local view = s.root:add(View():anchorFixed(0, 0, 10, 10))
-	local calls = 0
-	function view:onLayoutChanged() calls = calls + 1 end
-	s:load()
-	t:eq(calls, 1)
-
-	-- Moving within the screen keeps the view loaded, so nothing fires.
-	local other = s.root:add(View())
-	other:add(view)
-	s:flush()
-	t:eq(calls, 1)
-
-	other:remove(view)
-	s:flush()
-	other:add(view)
-	s:flush()
-	t:eq(calls, 2)
-end
-
----@param t testing.T
 function test.renderer_skips_hidden_subtree_in_one_jump(t)
 	local s = Screen()
 	s:resize(100, 100)
@@ -623,7 +595,7 @@ function test.renderer_skips_hidden_subtree_in_one_jump(t)
 	---@param name string
 	---@return gui.View
 	local function add(parent, name)
-		local view = parent:add(View():anchorFixed(0, 0, 10, 10))
+		local view = parent:add(View():setRect(0, 0, 10, 10))
 		view:setDraw(function() draws[#draws + 1] = name end)
 		return view
 	end
