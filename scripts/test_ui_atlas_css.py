@@ -9,10 +9,24 @@ from PIL import Image
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "design/ui_atlas"))
+from acrylic_fixtures import fixtures
 from bake_css import bake_pages, extract_sprite, load_fixture, local_fixture, source_fingerprint, validate_cache, write_cache_stamp
 
 
 class CssSpriteTests(unittest.TestCase):
+    def test_acrylic_crops_fit_their_sheets(self):
+        names = set()
+        for page in fixtures():
+            width, height = page["viewport"]
+            for name, spec in page["sprites"].items():
+                with self.subTest(sprite=name):
+                    self.assertNotIn(name, names)
+                    names.add(name)
+                    x, y, w, h = spec["crop"]
+                    self.assertTrue(0 <= x < x + w <= width)
+                    self.assertTrue(0 <= y < y + h <= height)
+        self.assertIn("button_icon_play", names)
+
     def test_scaled_crop_mask_and_compact_caps(self):
         source = Image.new("RGBA", (16, 8))
         for y in range(2, 6):
@@ -103,7 +117,7 @@ class CssSpriteTests(unittest.TestCase):
             here = root / "design/ui_atlas"
             css = here / "css"
             css.mkdir(parents=True)
-            for path in (here / "bake_css.py", here / "acrylic_fixtures.py",
+            for path in (here / "bake_css.py", here / "acrylic_fixtures.py", here / "acrylic_fixtures.css",
                          root / "design/acrylic-controls.css", root / "design/acrylic-controls.html", css / "fixture.html"):
                 path.write_text("source")
             extra = root / "design/extra.css"

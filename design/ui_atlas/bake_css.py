@@ -144,7 +144,8 @@ def load_fixture(manifest):
 
 
 def source_fingerprint():
-    files = {HERE / "bake_css.py", HERE / "acrylic_fixtures.py", ROOT / "design/acrylic-controls.css", ROOT / "design/acrylic-controls.html"}
+    files = {HERE / "bake_css.py", HERE / "acrylic_fixtures.py", HERE / "acrylic_fixtures.css",
+             ROOT / "design/acrylic-controls.css", ROOT / "design/acrylic-controls.html"}
     for directory in (HERE / "css", ROOT / "resources/fonts"):
         files.update(p for p in directory.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     for manifest in (HERE / "css").glob("*.json"):
@@ -202,20 +203,24 @@ def bake_pages(chrome, pages, extras, output=OUT):
     print(f"Baked {len(images)} CSS sprites and {len(strips)} strips.")
 
 
+def bake_css(requested=None):
+    from acrylic_fixtures import fixtures, hairlines
+    fingerprint = source_fingerprint()
+    pages = fixtures()
+    pages.extend(load_fixture(path) for path in sorted((HERE / "css").glob("*.json")))
+    chrome = chrome_path(requested)
+    print(subprocess.run([chrome, "--version"], capture_output=True, text=True, timeout=15).stdout.strip())
+    bake_pages(chrome, pages, hairlines())
+    require(source_fingerprint() == fingerprint, "authoring inputs changed during bake; rerun")
+    write_cache_stamp(OUT, fingerprint)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Bake local HTML/CSS fixtures into sprite source PNGs.")
     parser.add_argument("--chrome", help="Chrome or Chromium executable")
     args = parser.parse_args()
     try:
-        from acrylic_fixtures import fixtures, hairlines
-        fingerprint = source_fingerprint()
-        pages = fixtures()
-        pages.extend(load_fixture(path) for path in sorted((HERE / "css").glob("*.json")))
-        chrome = chrome_path(args.chrome)
-        print(subprocess.run([chrome, "--version"], capture_output=True, text=True, timeout=15).stdout.strip())
-        bake_pages(chrome, pages, hairlines())
-        require(source_fingerprint() == fingerprint, "authoring inputs changed during bake; rerun")
-        write_cache_stamp(OUT, fingerprint)
+        bake_css(args.chrome)
     except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"CSS atlas: {error}\n")
 

@@ -513,25 +513,28 @@ body.theme-light .ac-btn.v-danger .cap {
   );
 }
 
-.ac-btn:hover {
+.ac-btn:hover, .ac-btn.is-hot {
   filter: brightness(1.1);
-  box-shadow:
+  --face-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
     inset 0 -4px 0 var(--c-bright),
-    inset 0 -28px 22px -8px var(--c-glow),
+    inset 0 -28px 22px -8px var(--c-glow);
+  --bloom-shadow:
     0 5px 18px -4px var(--c-glow),
     0 0 3px 1px var(--c-glow-soft);
+  box-shadow: var(--face-shadow), var(--bloom-shadow);
 }
-.ac-btn:active {
+.ac-btn:active, .ac-btn.is-pressed {
   transform: translateY(1.5px);
   filter: brightness(0.95);
-  box-shadow:
+  --face-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 3px 6px rgba(0, 0, 0, 0.35),
     inset 0 -2px 0 var(--c-main),
-    inset 0 -20px 18px -8px var(--c-glow),
-    0 0 3px 1px var(--c-glow-soft);
+    inset 0 -20px 18px -8px var(--c-glow);
+  --bloom-shadow: 0 0 3px 1px var(--c-glow-soft);
+  box-shadow: var(--face-shadow), var(--bloom-shadow);
 }
 .ac-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .ac-btn:disabled { opacity: 0.42; filter: saturate(0.2); pointer-events: none; }
@@ -940,12 +943,13 @@ body.theme-light .ac-bank {
     linear-gradient(180deg, color-mix(in srgb, var(--c-ac-top) 78%, transparent) 0%, color-mix(in srgb, var(--c-ac-mid) 74%, transparent) 58%, color-mix(in srgb, var(--c-ac-bot) 82%, transparent) 100%);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  box-shadow:
+  --face-shadow:
     0 0 0 1px var(--c-rim),
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
     inset 0 -3px 0 var(--c-bright),
-    inset 0 -18px 16px -8px var(--c-glow),
-    0 2px 14px -3px var(--c-glow);
+    inset 0 -18px 16px -8px var(--c-glow);
+  --bloom-shadow: 0 2px 14px -3px var(--c-glow);
+  box-shadow: var(--face-shadow), var(--bloom-shadow);
   transform: translateX(4px);
   transition:
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1167,11 +1171,12 @@ body.theme-light .sl-fader-well {
   width: var(--val);
   border-radius: 4px;
   background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 56%, var(--c-ac-bot) 100%);
-  box-shadow:
+  --face-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.25),
     inset 0 -3px 0 var(--c-main),
-    inset 0 -14px 12px -6px var(--c-glow),
-    0 0 12px -2px var(--c-glow-soft);
+    inset 0 -14px 12px -6px var(--c-glow);
+  --bloom-shadow: 0 0 12px -2px var(--c-glow-soft);
+  box-shadow: var(--face-shadow), var(--bloom-shadow);
   transition: box-shadow 140ms ease, filter 120ms ease;
 }
 
@@ -1193,11 +1198,12 @@ body.theme-light .sl-fader-well {
   border-radius: 6px;
   background: linear-gradient(180deg, #524a78 0%, #3a3457 58%, #2b2642 100%);
   border: 2px solid var(--hard-edge);
-  box-shadow:
+  --face-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.1),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -3px 0 var(--c-main),
-    0 3px 8px rgba(0, 0, 0, 0.5);
+    inset 0 -3px 0 var(--c-main);
+  --grip-drop: 0 3px 8px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--face-shadow), var(--grip-drop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1226,35 +1232,39 @@ body.theme-light .sl-fader-grip {
   transition: background 120ms ease, box-shadow 140ms ease;
 }
 
-.sl-fader:hover .sl-fader-well,
+.sl-fader:is(:hover, .is-hot) .sl-fader-well,
 .sl-fader:focus-within .sl-fader-well {
   border-color: var(--divider);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 0 4px 0 var(--c-glow-soft);
+  --bloom-shadow: 0 0 4px 0 var(--c-glow-soft);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), var(--bloom-shadow);
 }
 
-.sl-fader:hover .sl-fader-fill,
+.sl-fader:is(:hover, .is-hot) .sl-fader-fill,
 .sl-fader:focus-within .sl-fader-fill {
   filter: brightness(1.08);
-  box-shadow:
+  --face-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
     inset 0 -3.5px 0 var(--c-bright),
-    inset 0 -16px 14px -5px var(--c-glow),
-    0 0 16px -2px var(--c-glow);
+    inset 0 -16px 14px -5px var(--c-glow);
+  --bloom-shadow: 0 0 16px -2px var(--c-glow);
+  box-shadow: var(--face-shadow), var(--bloom-shadow);
 }
 
-.sl-fader:hover .sl-fader-grip,
+.sl-fader:is(:hover, .is-hot) .sl-fader-grip,
 .sl-fader:focus-within .sl-fader-grip {
   background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 58%, var(--c-ac-bot) 100%);
-  box-shadow:
+  --face-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.1),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -3.5px 0 var(--c-bright),
+    inset 0 -3.5px 0 var(--c-bright);
+  --bloom-shadow:
     0 0 14px -2px var(--c-glow),
-    0 3px 8px rgba(0, 0, 0, 0.5),
+    var(--grip-drop),
     0 0 3px 1px var(--c-glow-soft);
+  box-shadow: var(--face-shadow), var(--bloom-shadow);
 }
 
-.sl-fader:hover .sl-fader-grip::after,
+.sl-fader:is(:hover, .is-hot) .sl-fader-grip::after,
 .sl-fader:focus-within .sl-fader-grip::after {
   background: var(--c-bright);
   box-shadow: 0 0 9px var(--c-bright);

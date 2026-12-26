@@ -1,0 +1,46 @@
+/* Separate tintable glows from the faces they surround. */
+.bloom {
+  --c-glow: rgba(255,255,255,0.44);
+  --c-glow-soft: rgba(255,255,255,0.22);
+}
+
+.sl-fader, .ac-bank, .ac-btn { width: 128px; }
+.sl-fader { --val: 100%; --val-num: 0.5; }
+.sl-fader.track { width: 138px; }
+.ac-bank { height: 46px; }
+.ac-bank:has(.ac-bank-thumb) { width: 66px; }
+.ac-bank-thumb {
+  width: 56px;
+  transform: translateX(4px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.ac-btn.cap-only { justify-content: flex-start; }
+.cap-only .txt { padding: 0 !important; width: 1px; }
+.ac-btn.is-pressed { transform: none; }
+.icon { display: block; width: 16px; height: 16px; color: white; stroke-width: 2.3; }
+
+.sl-fader-fill::before, .bloom .sl-fader-grip::after,
+.ac-bank-thumb::before, .ac-btn::before { display: none; }
+
+.track .sl-fader-well, .ac-bank:has(.ac-bank-thumb), .cap-only {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.track:not(.bloom) .sl-fader-fill { clip-path: inset(0 round 4px); }
+.sl-fader:not(.bloom) .sl-fader-grip,
+.ac-bank:not(.bloom, .is-pressing) .ac-bank-thumb,
+.ac-btn:is(.is-hot, .is-pressed):not(.bloom) {
+  box-shadow: var(--face-shadow) !important;
+}
+
+.bloom:not(.track) .sl-fader-well, .bloom .sl-fader-grip,
+.bloom .sl-fader-fill, .bloom .ac-bank-thumb, .ac-btn.bloom {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: var(--bloom-shadow) !important;
+}
+.ac-btn.bloom { filter: none; }
+.bloom .sl-fader-grip { --grip-drop: 0 0 transparent; }
