@@ -24,7 +24,7 @@ function ModifierSelectModel:new(configurator)
 	self.modifierIndex = 1
 	self.availableModifierIndex = 1
 
-	self.addedModifiers = {}
+	self.addedModifiers = {} ---@type {[string]: integer}
 	for _, name in ipairs(Modifiers) do
 		self.addedModifiers[name] = 0
 	end
@@ -42,7 +42,7 @@ function ModifierSelectModel:change()
 end
 
 function ModifierSelectModel:updateAdded()
-	for _, name in ipairs(Modifiers) do
+	for name in pairs(ModifierRegistry.enum) do
 		self.addedModifiers[name] = 0
 	end
 	for _, c in ipairs(self.configurator.modifiers) do

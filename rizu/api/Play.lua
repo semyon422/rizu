@@ -4,6 +4,7 @@ local Settings = require("rizu.config.Settings")
 local TimingSystems = require("rizu.engine.scoring.TimingSystems")
 local ModifierModel = require("sphere.models.ModifierModel")
 local ModifierRegistry = require("sphere.models.ModifierModel.ModifierRegistry")
+local chart_types = require("sea.chart.types")
 local ColumnsOrder = require("sea.chart.ColumnsOrder")
 
 --[[
@@ -164,6 +165,74 @@ function Play:getModCount()
 end
 
 -- Column order. Moves the chart's columns to other keys. Only for the selected chart's key count.
+
+---@param settings rizu.config.Config
+local function clearColumnToggles(settings)
+	for _, name in ipairs({"random_columns", "random_sides", "mirror_all", "mirror_left", "mirror_right"}) do
+		settings:setBoolean(Settings.keys.replay_base[name], false)
+	end
+end
+
+---Keeps the recorded order without shuffling or mirroring it again.
+---@param score rizu.api.Score
+---@return boolean copied False if the current key count differs.
+function Play:copyColumnOrder(score)
+	local order = score.columns_order
+	if order and (#order ~= self.game.modifierCoordinator.state.inputMode:getColumns() or not chart_types.columns_order(order)) then
+		return false
+	end
+	clearColumnToggles(self.game.settings)
+	self:setColumnOrder(order)
+	return true
+end
+
+---Copies the score's mods, speed, columns, hit windows and gauge. Accuracy is a player preference.
+---@param score rizu.api.Score
+---@return boolean copied
+---@return string? err
+function Play:copyReplayBase(score)
+	local base = score --[[@as sea.ChartplayBase]]
+	local settings, keys = self.game.settings, Settings.keys
+	local timing, gauge = base.timings, base.healths
+	local h = keys.healths
+	local gauges = {simple = h.osu_hp, etterna = h.etterna_life, lr2 = h.lr2_gauge, iidx = h.iidx_gauge}
+	if timing and not TimingSystems.isSelectable(timing.name) or gauge and not gauges[gauge.name] then
+		return false, "Unsupported score timings or gauge"
+	end
+	local range = timing and TimingSystems.get(timing.name).range
+	if timing and range and (timing.data < range.min or timing.data > range.max) then
+		return false, "Score timing value is out of range"
+	end
+	if not chart_types.columns_order(base.columns_order) then
+		return false, "Invalid column order"
+	end
+	for _, mod in ipairs(base.modifiers) do
+		if not ModifierModel:getModifier(mod.id) then
+			return false, "Unsupported score modifier"
+		end
+	end
+	self.game.replayBaseConfigurator:importReplayBase(base)
+	self.game.modifierSelectModel:updateAdded()
+	self:setMutatorPosition(#base.modifiers + 1)
+	clearColumnToggles(settings)
+	settings:setBoolean(keys.replay_base.auto_timings, not timing)
+	settings:setBoolean(keys.replay_base.auto_healths, not gauge)
+	if timing then
+		settings:setChoice(keys.timings.system, timing.name)
+		local key = keys.timings[timing.name]
+		if key then settings:setNumber(key, timing.data) end
+		if timing.name == "osuod" then
+			settings:setNumber(keys.timings.osu_score_version, base.subtimings and base.subtimings.data or 1)
+		end
+	end
+	if gauge then
+		settings:setChoice(h.system, gauge.name)
+		settings:setNumber(gauges[gauge.name], gauge.name == "simple" and gauge.data / 10 or gauge.data)
+	end
+	self.game.timeRateModel:notifyChanged()
+	self:emit("mods_changed")
+	return true
+end
 
 ---Which chart column each key plays: order[2] == 3 means the second key plays the third column.
 ---@return integer[] order Empty when no chart is selected.

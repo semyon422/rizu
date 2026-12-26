@@ -222,6 +222,46 @@ local function createPlay()
 end
 
 ---@param t testing.T
+function test.copy_score_settings(t)
+	local play, game = createPlay()
+	game.modifierCoordinator = {state = {inputMode = require("chart.core.InputMode")("4key")}}
+	local score = require("sea.chart.Chartplay")()
+	score.rate, score.rate_type = 2, "exp"
+	score.const, score.tap_only, score.custom = true, true, true
+	score.columns_order = {2, 1, 4, 3}
+	score.timings = require("sea.chart.Timings")("osuod", 7.5)
+	score.subtimings = require("sea.chart.Subtimings")("scorev", 2)
+	score.healths = require("sea.chart.Healths")("simple", 65)
+	score.modifiers = {{id = 9, version = 1}}
+	local row = score --[[@as rizu.api.Score]]
+	play:setToggle("mirror_all", true)
+	t:assert(play:copyColumnOrder(row))
+	t:tdeq(game.replayBaseConfigurator:createReplayBase("4key").columns_order, score.columns_order)
+	t:eq(play:getRate(), 1)
+	t:eq(play:getModCount(), 0)
+	t:eq(play:getMutatorCount(), 0)
+	play:setToggle("random_columns", true)
+	t:assert(play:copyReplayBase(row))
+	t:eq(play:getRate(), 2)
+	t:eq(play:getRateType(), "exp")
+	t:eq(play:getModCount(), 2)
+	t:eq(play:canAddMutator("NoLongNote"), false)
+	t:eq(play:getTimingValue(), 7.5)
+	t:eq(play:getOsuScoreVersion(), 2)
+	t:eq(play:getOsuHp(), 6.5)
+	t:eq(play:getToggle("random_columns"), false)
+	t:eq(game.replayBaseConfigurator.custom, true)
+	play:removeMutator(1)
+	t:eq(#score.modifiers, 1)
+	score.columns_order = {1, 2}
+	t:eq(play:copyColumnOrder(row), false)
+	t:tdeq(play:getColumnOrder(), {2, 1, 4, 3})
+	score.columns_order = nil
+	t:assert(play:copyColumnOrder(row))
+	t:tdeq(play:getColumnOrder(), {1, 2, 3, 4})
+end
+
+---@param t testing.T
 function test.play_rate(t)
 	local play, _, changes = createPlay()
 	local events = 0

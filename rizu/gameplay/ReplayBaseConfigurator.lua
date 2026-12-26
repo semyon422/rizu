@@ -29,7 +29,7 @@ function ReplayBaseConfigurator:new(settings)
 end
 
 ---Takes the setup of another replay base, such as a multiplayer room's or the stored play config.
----@param base sea.ReplayBase|sphere.PlayConfig
+---@param base sea.ChartplayBase|sphere.PlayConfig
 function ReplayBaseConfigurator:importReplayBase(base)
 	for _, k in ipairs(fields) do
 		self[k] = table_util.deepcopy(base[k]) ---@diagnostic disable-line

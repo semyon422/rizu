@@ -5,6 +5,9 @@ local Timings = require("sea.chart.Timings")
 ---`rizu.api.Scores` with made-up scores, see that file for what each function does.
 ---@class rizu.api.fake.FakeScores : rizu.api.Events
 ---@operator call: rizu.api.fake.FakeScores
+---@field items rizu.api.Score[]
+---@field selected rizu.api.Score?
+---@field deleted {[integer]: boolean}
 local FakeScores = Events + {}
 
 function FakeScores:new()
@@ -12,6 +15,7 @@ function FakeScores:new()
 	self.source = "local"
 	self.items = {}
 	self.chart_id = 0
+	self.deleted = {}
 end
 
 ---The fake game calls this when another chart is selected.
@@ -26,15 +30,32 @@ function FakeScores:refresh()
 	self.selected = nil
 	local online = self.source == "online"
 	for i = 1, self.chart_id % 6 do
-		self.items[i] = {
+		local score = {
 			id = self.chart_id * 10 + i,
 			score = 9900 - i * 350, accuracy = 0.012 + i * 0.004, rating = 20 - i,
 			rate = i == 3 and 1.1 or 1, const = i == 2, modifiers = {}, pause_count = 0, miss_count = i * 2,
 			created_at = os.time() - i * 86400 * 3,
 			user_name = online and ("Player %d"):format(i) or nil,
 		}
+		if online or not self.deleted[score.id] then
+			table.insert(self.items, score)
+		end
 	end
 	self:emit("scores_changed", false)
+end
+
+---@param score rizu.api.Score
+function FakeScores:delete(score)
+	if self.source == "local" then
+		for _, item in ipairs(self.items) do
+			if item == score then
+				self.deleted[score.id] = true
+				self:refresh()
+				return true
+			end
+		end
+	end
+	return false, "Expected a current local score"
 end
 
 function FakeScores:getCount() return #self.items end

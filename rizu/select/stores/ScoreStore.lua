@@ -179,6 +179,7 @@ function ScoreStore:updateItemsAsync(chartview, score_scope, request_id)
 	end
 
 	self.items = self:filterScores(chartplays)
+	self.itemsSource = score_source
 	self:emitChanged({type = "score_items_changed", items = self.items})
 end
 

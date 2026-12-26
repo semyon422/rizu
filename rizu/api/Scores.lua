@@ -27,6 +27,7 @@ The list follows the selected chart by itself.
 ---@field rate number How many times faster than normal the music played.
 ---@field const boolean Constant scroll speed.
 ---@field modifiers table[] The mutators the play was made with.
+---@field columns_order integer[]? nil for the original order.
 ---@field pause_count integer
 ---@field miss_count integer
 ---@field created_at integer Unix time.
@@ -106,6 +107,25 @@ function Scores:select(index) self.selector:scrollScore(nil, index) end
 
 ---@return rizu.api.Score? score
 function Scores:getSelected() return self.selector.chartplay --[[@as rizu.api.Score?]] end
+
+---Deletes a row of the current local leaderboard. Keeps the replay file.
+---@param score rizu.api.Score
+---@return boolean ok
+---@return string? err
+function Scores:delete(score)
+	local store = self.selector.store
+	if self:getSource() ~= "local" or store.itemsSource ~= "local" or not score.id
+		or self:get(store:getItemIndex(score.id)) ~= score then
+		return false, "Expected a current local score"
+	end
+	local library = self.selector.library
+	local ok, err = pcall(library.deleteChartplay, library, score.id)
+	if not ok then
+		return false, tostring(err)
+	end
+	self:refresh()
+	return true
+end
 
 -- Accuracy
 

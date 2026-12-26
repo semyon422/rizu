@@ -87,6 +87,27 @@ function FakePlay:setColumnOrder(order)
 	self:emit("mods_changed")
 end
 
+---@param score rizu.api.Score
+function FakePlay:copyColumnOrder(score)
+	local order = score.columns_order
+	if order and #order ~= #self:getColumnOrder() then return false end
+	self.toggles.random_columns, self.toggles.random_sides = false, false
+	self.toggles.mirror_all, self.toggles.mirror_left, self.toggles.mirror_right = false, false, false
+	self:setColumnOrder(order)
+	return true
+end
+
+function FakePlay:copyReplayBase(score)
+	if score.columns_order and #score.columns_order ~= #self:getColumnOrder() then return false end
+	self.rate, self.rate_type = score.rate, score.rate_type or "linear"
+	self.toggles.constant_scroll, self.toggles.taps_only = score.const, score.tap_only or false
+	self.mutators = require("table_util").deepcopy(score.modifiers)
+	self.mutator_position = #self.mutators + 1
+	self:copyColumnOrder(score)
+	self:emit("rate_changed")
+	return true
+end
+
 function FakePlay:mirrorColumns(side)
 	self.columns_order = ColumnsOrder(self.input_mode, self.columns_order):mirror(side):export()
 	self:emit("mods_changed")

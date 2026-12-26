@@ -522,6 +522,11 @@ function Library:getChartPatterns(chartdiff_id)
 	return {skillset = chartdiff.skillset, patterns = patterns}
 end
 
+---@param id integer
+function Library:deleteChartplay(id)
+	self.database.models.chartplays:delete({id = assert(id)})
+end
+
 ---@param chartdiff_key sea.ChartdiffKey
 ---@return sea.Chartplay[]
 function Library:getChartplaysForChartdiffAsync(chartdiff_key)

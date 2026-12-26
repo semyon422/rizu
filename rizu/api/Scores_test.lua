@@ -28,6 +28,31 @@ local function createScores()
 end
 
 ---@param t testing.T
+function test.delete_only_current_local_score(t)
+	local scores, selector = createScores()
+	local db = require("rizu.library.Database")(require("fs.LinuxFilesystem")())
+	db:load(":memory:")
+	local factory = require("sea.chart.TestChartFactory")()
+	for id = 1, 2 do
+		db.models.chartplays:create(factory:createChartplay({id = id}))
+	end
+	selector.library = {database = db, deleteChartplay = require("rizu.library.Library").deleteChartplay}
+	selector.store = {itemsSource = "online", getItemIndex = function(_, id) return id end}
+	local refreshed = false
+	selector.pullScore = function() refreshed = true end
+	local score = assert(scores:get(2))
+	t:eq(scores:delete(score), false)
+	selector.store.itemsSource = "local"
+	t:eq(scores:delete({id = 2} --[[@as any]]), false)
+	t:eq(db.models.chartplays:count(), 2)
+	t:assert(scores:delete(score))
+	t:eq(refreshed, true)
+	t:eq(db.models.chartplays:count(), 1)
+	t:assert(db.models.chartplays:find({id = 1}))
+	db:unload()
+end
+
+---@param t testing.T
 function test.list_and_source(t)
 	local scores, selector, send = createScores()
 	local loading
