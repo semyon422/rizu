@@ -1,5 +1,6 @@
 local View = require("gui.View")
 local Atlas = require("ui.Atlas")
+local Sounds = require("ui.Sounds")
 local Text = require("ui.Text")
 local Colors = require("ui.Colors")
 local Painter = require("gui.Painter")
@@ -114,6 +115,7 @@ end
 function RockerSwitch:toggle()
 	if not self.effective_enabled then return false end
 	self:setValue(not self.value)
+	Sounds.play(self.value and "checkbox_on" or "checkbox_off")
 	self.press_pulse = math.max(self.press_pulse, 0.06 - self.held_time)
 	self.held_time = 0
 	if self.on_change then self.on_change(self.value) end
@@ -141,7 +143,10 @@ function RockerSwitch:update(dt)
 	local held = self.pressed and self.mouse_over
 	if held then self.held_time = self.held_time + dt end
 	local press = (held or self.press_pulse > 0) and 1 or 0
-	if self.hover.target ~= hovered then self.hover:set(hovered) end
+	if self.hover.target ~= hovered then
+		self.hover:set(hovered)
+		if hovered == 1 then Sounds.play("hover") end
+	end
 	if self.press.target ~= press then self.press:set(press) end
 	self.slide:update(dt)
 	self.lamp:update(dt)

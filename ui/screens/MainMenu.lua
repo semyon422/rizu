@@ -1,6 +1,7 @@
 local Text = require("ui.Text")
 local Stub = require("ui.screens.Stub")
 local Button = require("ui.views.Button")
+local Sounds = require("ui.Sounds")
 local Colors = require("ui.Colors")
 local Layout = require("gui.layout.Layout")
 local Painter = require("gui.Painter")
@@ -66,6 +67,7 @@ end
 function MainMenu:receive(event)
 	if event.name ~= "keypressed" then return end
 	local key = event[1]
+	local previous = self.selected
 	if key == "escape" then
 		love.event.quit()
 	elseif key == "return" or key == "kpenter" then
@@ -79,6 +81,7 @@ function MainMenu:receive(event)
 	else
 		return
 	end
+	if self.selected ~= previous then Sounds.play("hover") end
 	self:updateSelection()
 	return true
 end

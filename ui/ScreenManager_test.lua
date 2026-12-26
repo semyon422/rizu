@@ -1,5 +1,6 @@
 local FakeGameApi = require("rizu.api.fake.FakeGameApi")
 local UserInterface = require("ui.UserInterface")
+local Sounds = require("ui.Sounds")
 
 local test = {}
 
@@ -12,7 +13,11 @@ local function createUI()
 	viewport.gate.built = {width = 2560, height = 1080, logical_width = 1280, logical_height = 540, dpi = 2}
 	function viewport:load() end
 	function viewport:update() end
-	ui:load()
+	local loadSounds = Sounds.load
+	Sounds.load = function() end
+	local ok, err = pcall(ui.load, ui)
+	Sounds.load = loadSounds
+	assert(ok, err)
 	return ui
 end
 

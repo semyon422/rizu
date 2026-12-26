@@ -1,6 +1,7 @@
 local RizuUserInterface = require("rizu.app.UserInterface")
 local ScreenManager = require("ui.ScreenManager")
 local Overlay = require("ui.Overlay")
+local Sounds = require("ui.Sounds")
 
 ---@class ui.UserInterface : rizu.app.UserInterface
 ---@operator call: ui.UserInterface
@@ -32,6 +33,7 @@ function UserInterface:new(game, mount_path)
 end
 
 function UserInterface:load()
+	Sounds.load(self.api.settings)
 	self.screen_manager.viewport:load()
 	self.song_select = require("ui.screens.SongSelect")(self)
 	self.chart_loading = require("ui.screens.ChartLoading")(self)
@@ -58,6 +60,11 @@ function UserInterface:load()
 	local size = manager.viewport.gate.built
 	if size then manager:resize(size) end
 	self:setScreen(self.main_menu)
+end
+
+function UserInterface:unload()
+	RizuUserInterface.unload(self)
+	Sounds.unload()
 end
 
 return UserInterface

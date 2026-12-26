@@ -1,5 +1,6 @@
 local View = require("gui.View")
 local Atlas = require("ui.Atlas")
+local Sounds = require("ui.Sounds")
 local Text = require("ui.Text")
 local Colors = require("ui.Colors")
 local Painter = require("gui.Painter")
@@ -175,6 +176,7 @@ function VerticalMenu:onMouseClick(e)
 	local index = self:optionAt(e.x, e.y)
 	if not index or index ~= self.press_index then return end
 	self.press_pulse = 0.045
+	Sounds.play("click")
 	if index ~= self.selected then
 		self:setSelected(index)
 		if self.on_change then self.on_change(index) end
@@ -189,6 +191,7 @@ function VerticalMenu:update(dt)
 	if index ~= self.hover_index then
 		self.hover_index = index
 		if index then
+			Sounds.play("hover")
 			if self.hover_fade:get() == 0 then self.rail:snap(index) else self.rail:set(index) end
 		end
 	end

@@ -149,7 +149,8 @@ end
 ---@param volume number?
 ---@param offset number?
 ---@param name string? Restart a matching UI sound.
-function MixerSource:playSample(data, volume, offset, name)
+---@param rate number?
+function MixerSource:playSample(data, volume, offset, name, rate)
 	if name then
 		for i, voice in ipairs(self.active_sounds) do
 			if voice.name == name then
@@ -187,6 +188,11 @@ function MixerSource:playSample(data, volume, offset, name)
 		channel = decoder.resample_channel
 	end
 	bass_assert(bass.BASS_ChannelSetAttribute(channel, bass_flags.BASS_ATTRIB_VOL, volume or 1) == 1)
+	-- Reused channels must reset their frequency, without adding pitch calls to ordinary hitsounds.
+	if rate or self.variable_pitch then
+		self.variable_pitch = true
+		bass_assert(bass.BASS_ChannelSetAttribute(channel, bass_flags.BASS_ATTRIB_FREQ, self.sample_rate * (rate or 1)) == 1)
+	end
 	bass_assert(bass_mix.BASS_Mixer_StreamAddChannel(self.mixer_channel, channel, bass_flags.BASS_MIXER_NORAMPIN) == 1)
 	table.insert(self.active_sounds, {channel = channel, sample = sample or nil, decoder = decoder, name = name})
 end

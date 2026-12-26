@@ -1,5 +1,6 @@
 local View = require("gui.View")
 local Atlas = require("ui.Atlas")
+local Sounds = require("ui.Sounds")
 local Text = require("ui.Text")
 local Colors = require("ui.Colors")
 local Painter = require("gui.Painter")
@@ -179,6 +180,7 @@ function Switch:onMouseClick(e)
 	if not index or index ~= self.press_index then return end
 	self.press_pulse = 0.045
 	if index ~= self.selected then
+		Sounds.play("click")
 		self:setSelected(index)
 		if self.on_change then self.on_change(index) end
 	end
@@ -188,7 +190,9 @@ end
 ---@param dt number
 function Switch:update(dt)
 	local inputs = self.screen and self.screen.inputs
-	self.hover_index = self.mouse_over and inputs and self:optionAt(inputs.mouse_x, inputs.mouse_y) or nil
+	local hovered = self.effective_enabled and self.mouse_over and inputs and self:optionAt(inputs.mouse_x, inputs.mouse_y) or nil
+	if hovered and hovered ~= self.hover_index then Sounds.play("hover") end
+	self.hover_index = hovered
 	if not self.effective_enabled then
 		self.press_index, self.hover_index = nil, nil
 		self.press_pulse = 0

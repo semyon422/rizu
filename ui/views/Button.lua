@@ -1,5 +1,6 @@
 local View = require("gui.View")
 local Atlas = require("ui.Atlas")
+local Sounds = require("ui.Sounds")
 local Colors = require("ui.Colors")
 local Text = require("ui.Text")
 local Painter = require("gui.Painter")
@@ -114,7 +115,10 @@ function Button:update(dt)
 	if held then self.held_time = self.held_time + math.max(0, dt) end
 	local hovered = self.effective_enabled and (self.mouse_over or held)
 	local target = hovered and 1 or 0
-	if self.hover.target ~= target then self.hover:set(target) end
+	if self.hover.target ~= target then
+		self.hover:set(target)
+		if target == 1 then Sounds.play("hover") end
+	end
 	self.hover:update(dt)
 
 	-- A visual pulse preserves clicks that occur between updates.
@@ -266,6 +270,7 @@ end
 function Button:activate()
 	if not self.effective_enabled then return false end
 	local screen = self.screen
+	Sounds.play("click")
 	self.press_pulse = math.max(self.press_pulse, 0.045 - self.held_time)
 	self.held_time = 0
 	if self.on_activate then self.on_activate() end

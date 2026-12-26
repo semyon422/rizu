@@ -2,6 +2,7 @@ local View = require("gui.View")
 local ScrollView = require("gui.ScrollView")
 local NineSliceUsage = require("gui.NineSliceUsage")
 local Atlas = require("ui.Atlas")
+local Sounds = require("ui.Sounds")
 local Text = require("ui.Text")
 local Colors = require("ui.Colors")
 local Painter = require("gui.Painter")
@@ -73,6 +74,7 @@ local Dropdown = View + {}
 ---@field slide_height gui.anim.TweenValue
 ---@field active integer
 ---@field pressed_index integer?
+---@field hover_index integer?
 ---@field next_dropdown ui.views.Dropdown?
 ---@field age number
 ---@field initial_scroll boolean
@@ -215,6 +217,7 @@ function Dropdown:openMenu()
 	self.popup = popup
 	self.open = true
 	popup:layout()
+	Sounds.play("dropdown_open")
 end
 
 function Dropdown:unload()
@@ -241,7 +244,10 @@ function Dropdown:update(dt)
 	local hover = self.effective_enabled and self.mouse_over and 1 or 0
 	local press = self.effective_enabled and self.pressed and self.mouse_over and 1 or 0
 	local open = self.open and 1 or 0
-	if self.hover.target ~= hover then self.hover:set(hover) end
+	if self.hover.target ~= hover then
+		self.hover:set(hover)
+		if hover == 1 then Sounds.play("hover") end
+	end
 	if self.press.target ~= press then self.press:set(press) end
 	if self.lamp.target ~= open then self.lamp:set(open) end
 	self.hover:update(dt)
@@ -378,6 +384,7 @@ function Popup:new(owner)
 		if e.button ~= 1 or not popup or popup.closing then return end
 		local index = popup:rowAt(e.x, e.y)
 		if index and index == popup.pressed_index and not owner.options[index].disabled then
+			Sounds.play("click")
 			if index ~= owner.selected then
 				owner:setSelected(index)
 				if owner.on_change then owner.on_change(index) end
@@ -516,8 +523,11 @@ function Popup:update(dt)
 	self.tray:setOffset(self.tray_x, self.tray_y + (self.up and 8 or -8) * self.scale * (1 - progress))
 	self.tray:setScale(1, 0.94 + 0.06 * progress)
 	local inputs = screen.inputs
-	local active = inputs and self:rowAt(inputs.mouse_x, inputs.mouse_y) or owner.selected
-	if owner.options[active] and owner.options[active].disabled then active = owner.selected end
+	local hovered = inputs and self:rowAt(inputs.mouse_x, inputs.mouse_y) or nil
+	if hovered and owner.options[hovered].disabled then hovered = nil end
+	if hovered and hovered ~= self.hover_index then Sounds.play("hover") end
+	self.hover_index = hovered
+	local active = hovered or owner.selected
 	if active ~= self.active then
 		self.active = active
 		self.slide:set(self.rows[active] or 0)

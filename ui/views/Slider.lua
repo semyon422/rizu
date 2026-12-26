@@ -1,5 +1,6 @@
 local View = require("gui.View")
 local Atlas = require("ui.Atlas")
+local Sounds = require("ui.Sounds")
 local Colors = require("ui.Colors")
 local Painter = require("gui.Painter")
 local TweenValue = require("gui.anim.TweenValue")
@@ -112,7 +113,10 @@ function Slider:change(value)
 	if not self.effective_enabled then return end
 	local previous = self.value
 	self:setValue(value)
-	if self.value ~= previous and self.on_change then self.on_change(self.value) end
+	if self.value ~= previous then
+		Sounds.play("slider_tick", 0.8 + 0.22 * self.target_fraction)
+		if self.on_change then self.on_change(self.value) end
+	end
 end
 
 ---@private
@@ -211,7 +215,10 @@ function Slider:update(dt)
 		self.hover:snap(0)
 		self.press:snap(0)
 	else
-		if self.hover.target ~= hover_target then self.hover:set(hover_target) end
+		if self.hover.target ~= hover_target then
+			self.hover:set(hover_target)
+			if hover_target == 1 then Sounds.play("hover") end
+		end
 		if self.press.target ~= press_target then self.press:set(press_target) end
 		self.hover:update(dt)
 		self.press:update(dt)

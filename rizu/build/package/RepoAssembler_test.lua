@@ -56,6 +56,7 @@ function test.preserves_permissions_in_client_and_macos_archives(t)
 	assert(dir)
 	---@type string
 	local root = fs:getWorkingDirectory()
+	---@type string
 	local source = dir .. "/source"
 	---@type boolean, string?
 	local ok, err = xpcall(function()
@@ -63,7 +64,7 @@ function test.preserves_permissions_in_client_and_macos_archives(t)
 			"main.lua", "conf.lua", "pkg/example/pkg.json", "rizu/gamemodes/osu/Gamemode.lua", "resources/aim/hitsounds/aim-slidertick.wav", "rizu/game/GameInteractor.lua",
 			"app_config.lua", "nginx_config.lua", "bancho_config.lua", "package_config.lua",
 			"chart/model/notes/Notes.lua", "gui/Screen.lua", "rizu/ai/SystemPrompt.md",
-			"resources/needle/needle-q8-stripped.bin", "ui/AtlasData.lua", "resources/ui/atlas.png",
+			"resources/needle/needle-q8-stripped.bin", "ui/AtlasData.lua", "resources/ui/atlas.png", "resources/ui/sounds.zip",
 			"ui_old/Resources.lua", "ui_old/_legacy_assets/resources/yi/atlas.png",
 			"design/ui_atlas/sprites.lua", "scripts/build_ui_atlas.py",
 			"bin/linux64/libneedle_runtime.so", "bin/win64/needle_runtime.dll",
@@ -106,6 +107,7 @@ assert(love_listing:find("ui/AtlasData.lua", 1, true))
 assert(not love_listing:find("ui_old/", 1, true))
 assert(not fs:getInfo("build/repo/rizu/ui_old"))
 assert(fs:getInfo("build/repo/rizu/resources/ui/atlas.png"))
+assert(fs:getInfo("build/repo/rizu/resources/ui/sounds.zip"))
 assert(not love_listing:find("design/ui_atlas/", 1, true))
 assert(not love_listing:find("scripts/build_ui_atlas.py", 1, true))
 assert(not fs:getInfo("build/repo/rizu/resources/yi/atlas.png"))

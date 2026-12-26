@@ -20,7 +20,7 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 ---| {op: "preview_seek", id: integer, position: number, serial: integer}
 ---| {op: "preview_rate", id: integer, rate: number}
 ---| {op: "preview_volume", id: integer, volume: number}
----| {op: "ui", name: string, data: string}
+---| {op: "ui", name: string, data: string, pitch?: number}
 ---| {op: "ui_volume", volume: number}
 ---| {op: "mute", muted: boolean}
 ---| {op: "volume", generation: integer, music: number, keysounds: number}
@@ -150,7 +150,7 @@ local function handle(command)
 			preview:setRate(command.rate)
 		end
 	elseif command.op == "ui" then
-		ui:playSample(command.data, 1, nil, command.name)
+		ui:playSample(command.data, 1, nil, command.name, command.pitch)
 	elseif command.op == "ui_volume" then
 		ui:setVolume(command.volume or 1)
 	elseif command.op == "mute" then
