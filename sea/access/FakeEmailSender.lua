@@ -13,6 +13,7 @@ end
 ---@param text string
 function FakeEmailSender:send(email, text)
 	table.insert(self.emails, ("%s: %s"):format(email, text))
+	return true
 end
 
 return FakeEmailSender

@@ -35,6 +35,7 @@ local table_util = require("table_util")
 ---@field query {[string]: string}
 ---@field session_user sea.User
 ---@field session sea.Session?
+---@field signed_session table?
 ---@field version any
 ---@field meta_tags {[string]: string} HTML meta tags
 ---@field canonical_path string Path (with query if it selects the content) used for canonical and og:url
@@ -54,7 +55,10 @@ function App:new(app_config)
 	---@type {repo_url: string, servers: sphere.ServerConfig[]}
 	local package_config = require("server-state.package_config")
 	self.app_db = ServerSqliteDatabase(LjsqliteDatabase())
-	self.sessions = Sessions("sea", app_config.sessions_secret)
+	local secret = app_config.sessions_secret
+	assert(type(secret) == "string" and secret ~= "" and secret ~= "secret",
+		"Set a private sessions_secret in server-state/app_config.lua before starting Sea")
+	self.sessions = Sessions("sea", secret)
 	self.recaptcha = Recaptcha(app_config.recaptcha.secret_key, app_config.recaptcha.site_key, app_config.recaptcha.required_score)
 
 	self.shared_memory = SharedMemory()
@@ -180,6 +184,7 @@ function App:handleSession(req, ctx)
 		return
 	end
 
+	ctx.signed_session = req_session
 	ctx.session = session
 	ctx.session_user = self.domain.users:getUser(session.user_id)
 end
@@ -258,7 +263,7 @@ function App:handleRequest(req, res, ip, port)
 		if is_api then
 			return JsonResponse.error(res, 500, "internal_error", "Internal server error")
 		end
-		local body = ("<pre>%s</pre>"):format(err)
+		local body = "Internal server error"
 		res.status = 500
 		res:set_chunked_encoding()
 		res:send(body)

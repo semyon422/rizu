@@ -19,6 +19,7 @@ local Sessions = require("web.framework.Sessions")
 local Views = require("web.framework.page.Views")
 local etlua = require("web.etlua")
 local http_util = require("web.http.util")
+local json = require("web.json")
 local AuthResource = require("sea.access.http.AuthResource")
 local AuthServerRemote = require("sea.access.remotes.AuthServerRemote")
 local AuthCode = require("sea.access.AuthCode")
@@ -38,7 +39,8 @@ local function fixture()
 	db:open()
 	local repo = UsersRepo(db.models)
 	local hasher = BcryptPasswordHasher()
-	local users = Users(repo, hasher, FakeEmailSender())
+	local sender = FakeEmailSender()
+	local users = Users(repo, hasher, sender)
 	local sessions = Sessions("sea", "settings-fixture-secret")
 	local time = os.time()
 	local views = Views(etlua.autoload(), "sea/shared/http/layout.etlua")
@@ -78,12 +80,17 @@ local function fixture()
 	---@param path string
 	---@param method web.HttpMethod
 	---@param cookie string?
-	---@param fields table?
+	---@param fields table|string?
 	---@param hx_request boolean?
 	---@return web.Response, string
 	local function request(path, method, cookie, fields, hx_request)
-		local content = fields and http_util.encode_query_string(fields) or ""
-		local headers = ("Host: localhost\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %d\r\n"):format(#content)
+		local content, mime = "", "application/x-www-form-urlencoded"
+		if type(fields) == "string" then
+			content, mime = fields, "application/json"
+		elseif fields then
+			content = http_util.encode_query_string(fields)
+		end
+		local headers = ("Host: localhost\r\nContent-Type: %s\r\nContent-Length: %d\r\n"):format(mime, #content)
 		if cookie then headers = headers .. "Cookie: " .. cookie .. "\r\n" end
 		if hx_request then headers = headers .. "HX-Request: true\r\n" end
 		local socket = StringSocket(method .. " " .. path .. " HTTP/1.1\r\n" .. headers .. "\r\n" .. content)
@@ -114,7 +121,7 @@ local function fixture()
 	end
 
 	return {db = db, repo = repo, hasher = hasher, account = account, request = request,
-		users = users, sessions = sessions, bancho = bancho, remote = remote, code = code}
+		users = users, sessions = sessions, bancho = bancho, remote = remote, code = code, auth = auth, sender = sender}
 
 end
 
@@ -140,6 +147,149 @@ local function check_redirect(t, res, location)
 	t:eq(res.status, 303)
 	t:eq(res.headers:get("Location"), location)
 	t:eq(res.headers:get("HX-Location"), nil)
+end
+
+---@param t testing.T
+function test.signup_login_logout(t)
+	local f = fixture()
+	local fields = {email = "Player@Example.invalid", name = "Player", password = "private-password", confirm_password = "wrong"}
+	local res, body = f.request("/register", "POST", nil, fields)
+	t:assert(body:find("terms of use", 1, true))
+	fields.agree_to_terms_of_use = "on"
+	res, body = f.request("/register", "POST", nil, fields)
+	t:assert(body:find("Passwords do not match", 1, true))
+	t:assert(not body:find(fields.password, 1, true))
+	t:eq(f.users:getUsersCount(), 0)
+	fields.confirm_password = fields.password
+	res = f.request("/register", "POST", nil, fields)
+	check_redirect(t, res, "/")
+	local cookie = assert(res.headers:get("Set-Cookie")):match("^[^;]+")
+	local account = assert(f.repo:findUserInsecureByEmail("player@example.invalid"))
+	t:eq(account.email, "player@example.invalid")
+	local settings = "/users/" .. account.id .. "/settings"
+	t:eq(f.request(settings, "GET", cookie).status, 200)
+	res = f.request("/logout", "POST", cookie)
+	check_redirect(t, res, "/")
+	t:assert(assert(res.headers:get("Set-Cookie")):find("Max-Age=0", 1, true))
+	t:eq(f.request(settings, "GET", cookie).status, 404)
+	res, body = f.request("/login", "POST", nil, {email = fields.email, password = "wrong-password"})
+	t:assert(body:find("Incorrect email or password", 1, true))
+	t:assert(not body:find("wrong-password", 1, true))
+	t:eq(res.headers:get("Set-Cookie"), nil)
+	res = f.request("/login", "POST", nil, fields)
+	check_redirect(t, res, "/")
+	local next_cookie = assert(res.headers:get("Set-Cookie")):match("^[^;]+")
+	t:eq(f.request(settings, "GET", next_cookie).status, 200)
+	res = f.request("/logout", "POST", next_cookie, nil, true)
+	t:eq(res.headers:get("HX-Redirect"), "/")
+	t:eq(f.request(settings, "GET", next_cookie).status, 404)
+	f.db:close()
+end
+
+---@param t testing.T
+function test.json_login_and_signed_sessions(t)
+	local f = fixture()
+	local user, _, session = f.account("api")
+	local path = "/api/v2/auth/login"
+	t:eq(f.request(path, "POST", nil, "false").status, 400)
+	local res, body = f.request(path, "POST", nil, '{"email":"api@example.invalid","password":42}')
+	t:eq(json.decode(body).errors[1], "invalid_credentials")
+	res, body = f.request(path, "POST", nil, '{"email":"API@example.invalid","password":"fixture-old-password"}')
+	t:eq(res.headers:get("Content-Type"), "application/json")
+	t:eq(res.headers:get("Cache-Control"), "no-store")
+	local result = json.decode(body)
+	t:eq(result.user.id, user.id)
+	t:eq(result.user.password, nil)
+	t:eq(result.user.email, nil)
+	t:assert(f.remote():loginByToken(result.token))
+	t:assert(not f.remote():loginByToken(result.token:sub(2)))
+	local stale = assert(f.repo:getSession(session.id))
+	stale.updated_at = stale.updated_at - 1
+	t:assert(not f.remote():loginByToken(f.sessions:encode(stale)))
+	stale.updated_at, stale.user_id = session.updated_at, user.id + 1
+	t:assert(not f.remote():loginByToken(f.sessions:encode(stale)))
+	t:assert(f.users:checkSession(session))
+	f.db:close()
+end
+
+---@param t testing.T
+function test.reset_request(t)
+	local f = fixture()
+	local user = f.account("recovery")
+	local path = "/reset_password/send_code"
+	local fields = {email = "Recovery@example.invalid"}
+	local invalid, body = f.request(path, "POST", nil, {email = "invalid"})
+	t:eq(invalid.headers:get("Location"), nil)
+	t:assert(body:find("valid email", 1, true))
+	local unknown = f.request(path, "POST", nil, {email = "unknown@example.invalid"})
+	check_redirect(t, unknown, "/reset_password?requested=1")
+	t:eq(#f.sender.emails, 0)
+	local res = f.request(path, "POST", nil, fields)
+	check_redirect(t, res, "/reset_password?requested=1")
+	check_redirect(t, f.request(path, "POST", nil, fields), "/reset_password?requested=1")
+	t:eq(#f.sender.emails, 1)
+	local code = assert(f.sender.emails[1]:match("^recovery@example%.invalid: Password reset code: (%x+)$"))
+	t:ne(assert(f.repo:getRecentPasswordReset("127.0.0.1", user.id)).code, code)
+	local reset = {code = code, password = "new-password", confirm_password = "different"}
+	res, body = f.request("/reset_password", "POST", nil, reset)
+	t:assert(not body:find(code, 1, true))
+	t:assert(not body:find('value="new-password"', 1, true))
+	reset.confirm_password = reset.password
+	check_redirect(t, f.request("/reset_password", "POST", nil, reset), "/login?password_changed=1")
+	t:eq(f.request("/reset_password", "POST", nil, reset).headers:get("Location"), nil)
+	t:assert(f.hasher:verify(reset.password, assert(f.repo:getUserInsecure(user.id)).password))
+	f.db:close()
+end
+
+---@param t testing.T
+function test.recovery_unavailable_or_blocked(t)
+	local f = fixture()
+	local user = f.account("recover")
+	local path = "/reset_password/send_code"
+	local fields = {email = "recover@example.invalid"}
+	f.auth.is_login_captcha_enabled = true
+	f.auth.recaptcha.verify = function(_, _, _, action)
+		t:eq(action, "reset_password_send_code")
+		return nil, "private provider error"
+	end
+	local res, body = f.request(path, "POST", nil, fields)
+	t:eq(res.headers:get("Location"), nil)
+	t:assert(body:find("Verification failed", 1, true))
+	t:assert(not body:find("private provider error", 1, true))
+	t:eq(#f.sender.emails, 0)
+	f.auth.is_login_captcha_enabled = false
+	f.sender.send = function() error("mail offline") end
+	check_redirect(t, f.request(path, "POST", nil, fields), "/reset_password?requested=1")
+	t:eq(f.repo:getRecentPasswordReset("127.0.0.1", user.id), nil)
+	f.users.email_sender = nil
+	t:eq(f.request(path, "POST", nil, fields).status, 503)
+	local _, login = f.request("/login", "GET")
+	t:assert(not login:find(path, 1, true))
+	f.db:close()
+end
+
+---@param t testing.T
+function test.credential_form_permissions(t)
+	local f = fixture()
+	local user, cookie = f.account("self")
+	local _, other = f.account("other")
+	local _, form = f.request("/users/update_password", "GET", other)
+	local fields = {current_password = "fixture-old-password", new_password = "new-password",
+		confirm_new_password = "new-password", new_email = "OTHER@example.invalid"}
+	for _, path in ipairs({"/users/update_password", "/users/update_email"}) do
+		t:eq(f.request(path, "GET").status, 404)
+		t:eq(f.request(path, "POST", nil, fields).status, 404)
+		fields.csrf_token = nil
+		t:eq(f.request(path, "POST", cookie, fields).status, 403)
+		fields.csrf_token = assert(form:match('name="csrf_token" value="([^"]+)"'))
+		t:eq(f.request(path, "POST", cookie, fields).status, 403)
+	end
+	local _, own = f.request("/users/update_email", "GET", cookie)
+	fields.csrf_token = assert(own:match('name="csrf_token" value="([^"]+)"'))
+	local _, body = f.request("/users/update_email", "POST", cookie, fields)
+	t:assert(body:find("already in use", 1, true))
+	t:eq(assert(f.repo:getUserInsecure(user.id)).email, "self@example.invalid")
+	f.db:close()
 end
 
 ---@param t testing.T
@@ -200,8 +350,7 @@ function test.native_credential_forms_redirect(t)
 	local user, cookie, web_session = f.account("fixture-credentials")
 	local other, _, other_session = f.account("fixture-other-account")
 	local other_code = f.code(other.id)
-	local pending_code = f.code(user.id)
-	local pending_code2 = f.code(user.id)
+	local previous_email_code = f.code(user.id)
 	local game = f.remote()
 	local game_login = assert(game:login("fixture-credentials@example.invalid", "fixture-old-password"))
 	local bancho_player = Player(user.id, user.name, 1)
@@ -210,7 +359,10 @@ function test.native_credential_forms_redirect(t)
 	f.bancho.players:add(other_player)
 	local settings = "/users/" .. user.id .. "/settings"
 
+	local _, form = f.request("/users/update_email", "GET", cookie)
+	local csrf = assert(form:match('name="csrf_token" value="([^"]+)"'))
 	local res, body = f.request("/users/update_email", "POST", cookie, {
+		csrf_token = csrf,
 		current_password = "wrong-password",
 		new_email = "changed@example.invalid",
 	})
@@ -220,28 +372,34 @@ function test.native_credential_forms_redirect(t)
 	t:eq(assert(f.repo:getUserInsecure(user.id)).email, "fixture-credentials@example.invalid")
 
 	res = f.request("/users/update_email", "POST", cookie, {
+		csrf_token = csrf,
 		current_password = "fixture-old-password",
 		new_email = "changed@example.invalid",
 	})
 	check_redirect(t, res, settings)
 	t:eq(assert(f.repo:getUserInsecure(user.id)).email, "changed@example.invalid")
+	t:assert(assert(f.repo:getAuthCode(previous_email_code.code)).used)
+	local pending_code = f.code(user.id)
+	local pending_code2 = f.code(user.id)
 	local email_page, email_body = f.request(res.headers:get("Location") or settings, "GET", cookie)
 	t:eq(email_page.status, 200)
 	t:assert(email_body:find("Save preferences", 1, true))
 
 	res, body = f.request("/users/update_password", "POST", cookie, {
+		csrf_token = csrf,
 		current_password = "fixture-old-password",
 		new_password = "fixture-new-password",
 		confirm_new_password = "mismatch",
 	})
 	t:eq(res.status, 200)
 	t:eq(res.headers:get("Location"), nil)
-	t:assert(body:find("not matching new_password", 1, true))
+	t:assert(body:find("Passwords do not match.", 1, true))
 	t:assert(f.hasher:verify("fixture-old-password", assert(f.repo:getUserInsecure(user.id)).password))
 	t:assert(game:checkSession())
 	t:assert(not assert(f.repo:getAuthCode(pending_code.code)).used)
 
 	res = f.request("/users/update_password", "POST", cookie, {
+		csrf_token = csrf,
 		current_password = "fixture-old-password",
 		new_password = "fixture-new-password",
 		confirm_new_password = "fixture-new-password",

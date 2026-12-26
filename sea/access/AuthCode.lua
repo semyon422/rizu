@@ -1,6 +1,7 @@
 local class = require("class")
 local sql_util = require("rdb.sql_util")
-local random = require("web.random")
+---@type {bytes: fun(size: integer): string}
+local random = require("openssl.rand")
 
 ---@class sea.AuthCode
 ---@operator call: sea.AuthCode
@@ -16,7 +17,7 @@ local AuthCode = class()
 
 function AuthCode:new()
 	self.used = false
-	self.code = sql_util.tohex(random.bytes(8))
+	self.code = sql_util.tohex(random.bytes(16))
 end
 
 return AuthCode

@@ -6,6 +6,7 @@ local IEmailSender = class()
 
 ---@param email string
 ---@param text string
-function IEmailSender:send(email, text) end
+---@return boolean
+function IEmailSender:send(email, text) return false end
 
 return IEmailSender

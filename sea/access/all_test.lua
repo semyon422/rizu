@@ -1,3 +1,4 @@
+---@type {verify: fun(password: string, hash: string): boolean}
 local bcrypt = require("bcrypt")
 local digest = require("digest")
 local CustomAccess = require("sea.access.CustomAccess")
@@ -96,9 +97,9 @@ function test.validate_register_name_length(t)
 	t:assert(user_values:validateRegister())
 
 	user_values.name = ("a"):rep(33)
-	local ok, errs = user_values:validateRegister()
+	local ok, err = user_values:validateRegister()
 	t:eq(ok, nil)
-	t:eq(errs and errs[1], "name is too long")
+	t:eq(err, "name is too long")
 end
 
 ---@param t testing.T
@@ -144,8 +145,8 @@ function test.register_email_password(t)
 	t:eq(err, "name_taken")
 
 	user_values.name = "user2"
-	_, err = users:register(ctx.anon_user, "127.0.0.2", time, user_values)
-	t:assert(su, err)
+	local second, err = users:register(ctx.anon_user, "127.0.0.2", time, user_values)
+	t:assert(second, err)
 
 	_, err = users:register(ctx.anon_user, "127.0.0.2", time, user_values)
 	t:eq(err, "rate_exceeded")
@@ -233,7 +234,7 @@ function test.login_populates_missing_bancho_credential(t)
 	local user_values = UserInsecure()
 	user_values.name = "user"
 	user_values.email = "user@example.com"
-	user_values.password = "password"
+	user_values.password = "short"
 	user_values.latest_activity = time
 	user_values.created_at = time
 
@@ -242,7 +243,7 @@ function test.login_populates_missing_bancho_credential(t)
 
 	local login_values = UserInsecure()
 	login_values.email = "user@example.com"
-	login_values.password = "password"
+	login_values.password = "short"
 
 	local su, err = users:login(ctx.anon_user, "127.0.0.1", time, login_values)
 	if not t:assert(su, err) then
@@ -250,28 +251,29 @@ function test.login_populates_missing_bancho_credential(t)
 	end
 
 	local bancho_credential = assert(ctx.users_repo:getBanchoCredential(created_user.id))
-	t:assert(bcrypt.verify(digest.hash("md5", "password", true), bancho_credential.password_md5_bcrypt))
+	t:assert(bcrypt.verify(digest.hash("md5", "short", true), bancho_credential.password_md5_bcrypt))
 end
 
 ---@param t testing.T
-function test.login_email_link(t)
-	-- TODO
-end
-
----@param t testing.T
-function test.login_quick(t)
-	-- TODO
-	-- same IP, limit by time
-end
-
----@param t testing.T
-function test.register_oauth_osu(t)
-	-- TODO
-end
-
----@param t testing.T
-function test.login_oauth_osu(t)
-	-- TODO
+function test.register_rejects_bad_credentials(t)
+	local ctx = create_test_ctx()
+	local users = Users(ctx.users_repo, IPasswordHasher())
+	local values = UserInsecure()
+	values.name = "player"
+	values.email = "player@example.invalid"
+	for _, password in ipairs({"short", ("a"):rep(65), ("é"):rep(37), "password\0suffix"}) do
+		values.password = password
+		local _, err = users:register(ctx.anon_user, "fixture", 0, values)
+		t:eq(err, "invalid new password")
+	end
+	values.password = "password"
+	for _, email in ipairs({"@", "x@y@z", "x y@example.com", "x@example.com\r\n"}) do
+		values.email = email
+		local _, err = users:register(ctx.anon_user, "fixture", 0, values)
+		t:eq(err, "invalid email")
+	end
+	t:eq(users:getUsersCount(), 0)
+	ctx.db:close()
 end
 
 ---@param t testing.T
@@ -469,9 +471,6 @@ function test.reset_password(t)
 	local code, err = users:createAndSendPasswordResetAuthCode("127.0.0.1", email_2, 0, 10, 2)
 	t:eq(err, "user not found")
 
-	code, err = users:createAndSendPasswordResetAuthCode("127.0.0.1", email_2, 0, 10, 2)
-	t:eq(err, "user not found")
-
 	t:tdeq(email_sender.emails, {})
 
 	code, err = users:createAndSendPasswordResetAuthCode("127.0.0.1", email, 0, 10, 2)
@@ -480,12 +479,16 @@ function test.reset_password(t)
 	end
 	---@cast code -?
 
-	t:tdeq(email_sender.emails, {"user@example.com: password reset code: " .. code})
+	t:tdeq(email_sender.emails, {"user@example.com: Password reset code: " .. code})
+
+	local _, err = users:createAndSendPasswordResetAuthCode("127.0.0.2", email, 1, 10, 2)
+	t:eq(err, "rate limit")
+	t:eq(#email_sender.emails, 1)
 
 	local _, err = users:updatePasswordUsingCode(0, "qwe", "new_password")
 	t:eq(err, "code not found")
 
-	local _, err = users:updatePasswordUsingCode(20, code, "new_password")
+	local _, err = users:updatePasswordUsingCode(10, code, "new_password")
 	t:eq(err, "code expired")
 
 	local ok, err = users:updatePasswordUsingCode(0, code, "new_password")
@@ -502,14 +505,12 @@ function test.reset_password(t)
 	local _, err = users:updatePasswordUsingCode(0, code, "new_password")
 	t:eq(err, "code used")
 
-	local _, err = users:updatePasswordUsingCode(20, code, "new_password")
-	t:eq(err, "code used")
-
 	_, err = users:createAndSendPasswordResetAuthCode("127.0.0.1", email, 0, 10, 2)
 	t:eq(err, "rate limit")
 
-	code, err = users:createAndSendPasswordResetAuthCode("127.0.0.1", email, 2, 10, 2)
-	t:assert(code, err)
+	local next_code, err = users:createAndSendPasswordResetAuthCode("127.0.0.1", email, 2, 10, 2)
+	t:assert(next_code, err)
+	ctx.db:close()
 end
 
 return test

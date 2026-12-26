@@ -8,6 +8,7 @@
 			<h1 class="auth-v2__title">Change Email</h1>
 
 			<form class="auth-v2__form" action="/users/update_email" method="post" x-data="{showPassword: false}">
+				<input type="hidden" name="csrf_token" value="<%= csrf_token %>">
 				<%- AuthField({id = "auth-new-email", label = "New Email", name = "new_email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", icon = "at-sign"}) %>
 
 				<%- AuthField({id = "auth-current-password", label = "Current Password", name = "current_password", type = "password", autocomplete = "current-password", placeholder = "••••••", icon = "key", toggle = "showPassword"}) %>
@@ -20,7 +21,7 @@
 
 				<button class="zzz-btn-primary auth-v2__submit">Change</button>
 
-				<%- AuthErrors(update_email_error and {update_email_error} or nil) %>
+				<%- AuthErrors(errors) %>
 			</form>
 		</div>
 	</div>

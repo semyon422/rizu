@@ -13,6 +13,11 @@ local AppConfig = {
 		required_score = 0.5,
 	},
 
+	resend = {
+		api_key = "",
+		from = "",
+	},
+
 	osu_api = {
 		client_id = 0,
 		client_secret = "",

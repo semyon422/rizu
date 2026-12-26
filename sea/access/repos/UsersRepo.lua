@@ -99,13 +99,18 @@ end
 ---@param email string
 ---@return sea.User?
 function UsersRepo:findUserByEmail(email)
-	return self.models.users:find({email = assert(email)})
+	return self.models.users:find({[{"email = ? COLLATE NOCASE"}] = assert(email)})
 end
 
 ---@param email string
 ---@return sea.UserInsecure?
 function UsersRepo:findUserInsecureByEmail(email)
-	return self.models.users_insecure:find({email = assert(email)})
+	local users = self.models.users_insecure
+	-- Preserve exact matches for legacy accounts that differ only by case.
+	local exact = users:find({email = assert(email)})
+	if exact then return exact end
+	local matches = users:select({[{"email = ? COLLATE NOCASE"}] = email}, {limit = 2})
+	if #matches == 1 then return matches[1] end
 end
 
 ---@param name string
@@ -450,9 +455,13 @@ function UsersRepo:getAuthCode(code)
 end
 
 ---@param ip string
+---@param user_id integer
 ---@return sea.AuthCode?
-function UsersRepo:getRecentAuthCodeByIp(ip)
-	return self.models.auth_codes:find({ip = assert(ip)}, {order = {"created_at DESC"}})
+function UsersRepo:getRecentPasswordReset(ip, user_id)
+	return self.models.auth_codes:find({
+		type = "password_reset",
+		{"or", ip = ip, user_id = user_id},
+	}, {order = {"created_at DESC"}})
 end
 
 ---@param auth_code sea.AuthCode

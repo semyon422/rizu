@@ -3,7 +3,7 @@ local class = require("class")
 local Users = require("sea.access.Users")
 local UserRoles = require("sea.access.UserRoles")
 local UserBadges = require("sea.access.UserBadges")
-local IEmailSender = require("sea.access.IEmailSender")
+local ResendEmailSender = require("sea.access.ResendEmailSender")
 local BcryptPasswordHasher = require("sea.access.BcryptPasswordHasher")
 
 local Leaderboards = require("sea.leaderboards.Leaderboards")
@@ -59,7 +59,13 @@ function Domain:new(repos, app_config, fs, replay_computer, compute_version)
 	self.compute_data_provider = ComputeDataProvider(repos.chartfiles_repo, self.charts_storage, self.replays_storage)
 	self.compute_data_loader = ComputeDataLoader(self.compute_data_provider)
 
-	self.users = Users(repos.users_repo, BcryptPasswordHasher(), IEmailSender())
+	local resend = app_config.resend
+	---@type sea.access.ResendEmailSender?
+	local sender
+	if resend and resend.api_key and resend.api_key ~= "" and resend.from and resend.from ~= "" then
+		sender = ResendEmailSender(resend)
+	end
+	self.users = Users(repos.users_repo, BcryptPasswordHasher(), sender)
 	self.user_roles = UserRoles(repos.users_repo)
 	self.user_badges = UserBadges(repos.users_repo)
 	self.leaderboards = Leaderboards(repos.leaderboards_repo)

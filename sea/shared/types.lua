@@ -43,7 +43,7 @@ function types.description(v)
 end
 
 function types.email(v)
-	return not not (type(v) == "string" and v:find("@"))
+	return type(v) == "string" and #v <= 254 and v:match("^[^%s%c@,;<>]+@[%w.-]+$") ~= nil
 end
 
 function types.password(v)
@@ -57,27 +57,20 @@ function types.password(v)
 		return nil, "not a valid UTF-8 string"
 	end
 
-	if len < 8 then
+	if v:find("%z") then
+		return nil, "contains a null byte"
+	elseif len < 8 then
 		return nil, "too short"
-	elseif len > 64 then
+	elseif len > 64 or #v > 72 then
 		return nil, "too long"
 	end
 
 	return true
 end
 
-function types.password_any_length(v)
-	if type(v) ~= "string" then
-		return nil, "not a string"
-	end
-
-	---@type integer?
-	local len = utf8.len(v)
-	if not len then
-		return nil, "not a valid UTF-8 string"
-	end
-
-	return true
+-- Existing accounts may predate the length limits for new passwords.
+function types.current_password(v)
+	return type(v) == "string" and v ~= "" and not v:find("%z") and utf8.len(v) ~= nil
 end
 
 function types.file_name(v)

@@ -96,7 +96,9 @@ test -e server-state/package_config.lua || cp package_config.example.lua server-
 test -e my.cnf || cp my.cnf.example my.cnf
 ```
 
-Edit the copies for the deployment. `server-state/package_config.lua` controls the client update repository and WebSocket endpoint. `server-state/nginx_config.lua` is the source of truth for the generated OpenResty config; never edit `server-state/nginx.conf` directly.
+Set `sessions_secret` in `server-state/app_config.lua` to a private random value. You can generate one with `openssl rand -hex 32`. Sea refuses to start with the placeholder. Changing this value invalidates existing cookies and game tokens.
+
+Edit `server-state/package_config.lua` to set the client update repository and WebSocket endpoint. Edit `server-state/nginx_config.lua` for OpenResty settings. The build regenerates `server-state/nginx.conf` from that file.
 
 Compile and control the server with:
 
@@ -108,6 +110,21 @@ Compile and control the server with:
 ```
 
 The `./openresty` wrapper compiles `server-state/nginx.conf` before every operation, so the explicit compile command is mainly useful for validation.
+
+### Optional password recovery
+
+Without mail settings, the login page hides email recovery. Administrators can still reset passwords through user management.
+
+To enable recovery, [verify a sender domain in Resend](https://resend.com/docs/dashboard/domains/introduction) and create a [sending-only key](https://resend.com/docs/dashboard/api-keys/introduction) restricted to that domain. Set these fields inside the private `server-state/app_config.lua` table and restart OpenResty.
+
+```lua
+resend = {
+    from = "Rizu <accounts@example.com>",
+    api_key = "YOUR_SENDING_KEY",
+},
+```
+
+Use an address on your verified domain. OpenResty needs `resty.shell`, `curl` and system CA certificates in its runtime environment. Codes expire in 30 minutes. Requests are limited to one every five minutes per account and IP. Check the server log for `Password reset email delivery failed` if a code does not arrive.
 
 ### Containerized web server and NATS
 

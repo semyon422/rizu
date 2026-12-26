@@ -14,18 +14,18 @@
 		<% end %>
 
 		<form id="login-form" class="auth-v2__form" action="/login" method="post" x-data="{showPassword: false}">
-			<%- AuthField({id = "auth-email", label = "Email", name = "email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", value = user and user.email or "", icon = "at-sign"}) %>
+			<%- AuthField({id = "auth-email", label = "Email", name = "email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", value = email or "", icon = "at-sign"}) %>
 
-			<%- AuthField({id = "auth-password", label = "Password", name = "password", type = "password", autocomplete = "current-password", placeholder = "••••••", value = user and user.password or "", icon = "key", toggle = "showPassword"}) %>
+			<%- AuthField({id = "auth-password", label = "Password", name = "password", type = "password", autocomplete = "current-password", placeholder = "••••••", icon = "key", toggle = "showPassword"}) %>
 
 			<div class="auth-v2__helpers">
 				<div>
 					Not registered?
 					<a class="auth-v2__link" hx-boost="false" href="/register">Sign up</a>
 				</div>
-				<div>
+				<% if can_send_code then %>
 					<a class="auth-v2__link" hx-boost="false" href="/reset_password/send_code">Reset password</a>
-				</div>
+				<% end %>
 			</div>
 
 			<button class="zzz-btn-primary auth-v2__submit g-recaptcha"

@@ -58,7 +58,7 @@
 				<div class="zzz-field">
 					<label class="zzz-label" for="admin-new-password">New password for <%= user.name %></label>
 					<input class="zzz-input" id="admin-new-password" type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="64" required aria-describedby="admin-password-help">
-					<p class="zzz-help" id="admin-password-help">8–64 characters (max 72 UTF-8 bytes).</p>
+					<p class="zzz-help" id="admin-password-help">Use 8–64 characters.</p>
 				</div>
 				<div class="zzz-field">
 					<label class="zzz-label" for="admin-confirm-new-password">Confirm new password</label>

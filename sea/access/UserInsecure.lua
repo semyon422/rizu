@@ -14,44 +14,21 @@ function UserInsecure:hideCredentials()
 	return setmetatable(self, User)
 end
 
----@return true?
----@return string[]?
-function UserInsecure:validateLogin()
-	local errs = {}
-
-	local email = self.email
-	if type(email) ~= "string" or not email:find("@") then
-		table.insert(errs, "invalid email")
-	end
-
-	local password = self.password
-	if type(password) ~= "string" or #password == 0 then
-		table.insert(errs, "invalid password")
-	end
-
-	if #errs > 0 then
-		return nil, errs
-	end
-
-	return true
-end
-
----@return true?
----@return string[]?
+---@return true?, string?
 function UserInsecure:validateRegister()
-	local _, errs = self:validateLogin()
-
-	errs = errs or {}
-
-	local name_ok, name_err = types.name(self.name)
-	if not name_ok then
-		table.insert(errs, "name is " .. name_err)
+	if not types.email(self.email) then
+		return nil, "invalid email"
 	end
-
-	if #errs > 0 then
-		return nil, errs
+	if not types.password(self.password) then
+		return nil, "invalid new password"
 	end
-
+	local ok, err = types.name(self.name)
+	if not ok then
+		return nil, "name is " .. err
+	end
+	if not self.name:find("%S") or self.name:find("%c") then
+		return nil, "invalid name"
+	end
 	return true
 end
 

@@ -79,32 +79,17 @@ function AdminUsersResource:findTarget(res, ctx)
 	return target
 end
 
----@param req web.IRequest
----@param ctx sea.RequestContext
----@return table?
-function AdminUsersResource:getSignedSession(req, ctx)
-	local signed = self.sessions:get(req.headers)
-	local session = ctx.session
-	if not signed or not session or not session.active
-		or signed.id ~= session.id or signed.user_id ~= ctx.session_user.id
-		or signed.updated_at ~= session.updated_at then
-		return
-	end
-	return signed
-end
-
----@param req web.IRequest
 ---@param res web.IResponse
 ---@param ctx sea.RequestContext
 ---@param target sea.User
 ---@param message string?
-function AdminUsersResource:renderAccount(req, res, ctx, target, message)
+function AdminUsersResource:renderAccount(res, ctx, target, message)
 	ctx.user = target
 	ctx.can_reset_password = self.users.users_access:canResetPassword(ctx.session_user, target, ctx.time)
 	ctx.can_update_account = self.users.users_access:canUpdateSelf(ctx.session_user, target, ctx.time)
 	ctx.reset_error = message
 	ctx.meta_tags.title = "Manage account"
-	local signed = self:getSignedSession(req, ctx)
+	local signed = ctx.signed_session
 	if signed and not signed.csrf_token then
 		-- Upgrade a valid legacy signed cookie to include a CSRF token.
 		self.sessions:set(res.headers, signed)
@@ -120,7 +105,7 @@ function AdminUsersResource:getAccount(req, res, ctx)
 	if not self:authorize(res, ctx) then return end
 	local target = self:findTarget(res, ctx)
 	if not target then return end
-	self:renderAccount(req, res, ctx, target)
+	self:renderAccount(res, ctx, target)
 end
 
 ---@param req web.IRequest
@@ -132,26 +117,26 @@ function AdminUsersResource:resetPassword(req, res, ctx)
 	if not target then return end
 	if not self.users.users_access:canResetPassword(ctx.session_user, target, ctx.time) then
 		res.status = 403
-		self:renderAccount(req, res, ctx, target, "You cannot reset this account's password.")
+		self:renderAccount(res, ctx, target, "You cannot reset this account's password.")
 		return
 	end
 
 	local fields = http_util.get_form(req)
-	local signed = self:getSignedSession(req, ctx)
+	local signed = ctx.signed_session
 	if not fields or not signed or not self.sessions:validate_csrf_token(signed, fields.csrf_token) then
 		res.status = 403
-		self:renderAccount(req, res, ctx, target, "Invalid form or expired session. Reload the page and try again.")
+		self:renderAccount(res, ctx, target, "Invalid form or expired session. Reload the page and try again.")
 		return
 	end
 
 	local new_password = fields.new_password
 	local admin_password = fields.admin_password
 	if fields.confirm_new_password ~= new_password then
-		self:renderAccount(req, res, ctx, target, "The new passwords do not match.")
+		self:renderAccount(res, ctx, target, "The new passwords do not match.")
 		return
 	end
 	if fields.confirm_target ~= "yes" then
-		self:renderAccount(req, res, ctx, target, "Confirm that you want to reset the selected account.")
+		self:renderAccount(res, ctx, target, "Confirm that you want to reset the selected account.")
 		return
 	end
 
@@ -161,17 +146,17 @@ function AdminUsersResource:resetPassword(req, res, ctx)
 	if not ok then
 		res.status = 500
 		print(("admin password reset failed actor=%d target=%d"):format(ctx.session_user.id, target.id))
-		self:renderAccount(req, res, ctx, target, "The password reset could not be completed. Try again.")
+		self:renderAccount(res, ctx, target, "The password reset could not be completed. Try again.")
 		return
 	end
 	if not updated then
 		if err == "invalid new password" then
-			self:renderAccount(req, res, ctx, target, "Use a new password of 8–64 characters and no more than 72 UTF-8 bytes.")
+			self:renderAccount(res, ctx, target, "Use 8–64 characters.")
 		elseif err == "invalid credentials" then
-			self:renderAccount(req, res, ctx, target, "Your administrator password is incorrect.")
+			self:renderAccount(res, ctx, target, "Your administrator password is incorrect.")
 		else
 			res.status = 403
-			self:renderAccount(req, res, ctx, target, "You cannot reset this account's password.")
+			self:renderAccount(res, ctx, target, "You cannot reset this account's password.")
 		end
 		return
 	end

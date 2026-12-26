@@ -8,17 +8,18 @@
 		<h1 class="auth-v2__title">Sign up</h1>
 
 		<form id="register-form" class="auth-v2__form" action="/register" method="post" x-data="{showPassword: false, showConfirm: false}">
-			<%- AuthField({id = "auth-email", label = "E-mail", name = "email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", value = user and user.email or "", icon = "at-sign"}) %>
+			<%- AuthField({id = "auth-email", label = "E-mail", name = "email", type = "email", autocomplete = "email", placeholder = "player@rizu.su", value = email or "", icon = "at-sign"}) %>
 
-			<%- AuthField({id = "auth-nickname", label = "Your nickname", name = "name", type = "text", autocomplete = "username", placeholder = "Nickname", value = user and user.name or "", icon = "user"}) %>
+			<%- AuthField({id = "auth-nickname", label = "Your nickname", name = "name", type = "text", autocomplete = "username", placeholder = "Nickname", value = nickname or "", icon = "user"}) %>
 
-			<%- AuthField({id = "auth-password", label = "Password", name = "password", type = "password", autocomplete = "new-password", placeholder = "••••••", value = user and user.password or "", icon = "key", toggle = "showPassword"}) %>
+			<%- AuthField({id = "auth-password", label = "Password", name = "password", type = "password", autocomplete = "new-password", placeholder = "••••••", icon = "key", toggle = "showPassword"}) %>
+			<p class="zzz-help">Use 8–64 characters.</p>
 
-			<%- AuthField({id = "auth-confirm-password", label = "Confirm password", name = "confirm_password", type = "password", autocomplete = "new-password", placeholder = "••••••", value = "", icon = "key", toggle = "showConfirm", toggle_label = "confirm password"}) %>
+			<%- AuthField({id = "auth-confirm-password", label = "Confirm password", name = "confirm_password", type = "password", autocomplete = "new-password", placeholder = "••••••", icon = "key", toggle = "showConfirm", toggle_label = "confirm password"}) %>
 
 			<div>
 				<label class="auth-v2__terms">
-					<input type="checkbox" name="agree_to_terms_of_use" />
+					<input type="checkbox" name="agree_to_terms_of_use" required />
 					<span>
 						I agree to the
 						<a class="auth-v2__link" href="/policies?policy_key=terms">terms of use</a>

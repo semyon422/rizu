@@ -521,7 +521,7 @@ function cmds.auth_codes()
 		INNER JOIN users ON
 			users.id = auth_codes.user_id
 		WHERE
-			auth_codes.used = 0
+			auth_codes.used = 0 AND auth_codes.code NOT LIKE 'sha256:%'
 		;
 	]])
 

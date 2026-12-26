@@ -5,7 +5,6 @@ local UserUpdate = require("sea.access.UserUpdate")
 local http_util = require("web.http.util")
 local string_util = require("string_util")
 local json = require("web.json")
-local valid = require("valid")
 local types = require("sea.shared.types")
 local Roles = require("sea.access.Roles")
 local Timezone = require("sea.activity.Timezone")
@@ -18,11 +17,11 @@ local UserResource = IResource + {}
 
 UserResource.routes = {
 	{"/users/update_email", {
-		GET = "getUpdateEmail",
+		GET = "updateEmail",
 		POST = "updateEmail",
 	}},
 	{"/users/update_password", {
-		GET = "getUpdatePassword",
+		GET = "updatePassword",
 		POST = "updatePassword",
 	}},
 	{"/users/:user_id", {
@@ -208,29 +207,34 @@ end
 ---@param req web.IRequest
 ---@param res web.IResponse
 ---@param ctx sea.RequestContext
-function UserResource:getUpdateEmail(req, res, ctx)
-	if not self.users.users_access:canUpdateSelf(ctx.session_user, ctx.session_user, ctx.time) then
+---@param page string
+---@return {[string]: string}?
+function UserResource:credentialForm(req, res, ctx, page)
+	res.headers:set("Cache-Control", "no-store")
+	local signed = ctx.signed_session
+	if not signed or ctx.session_user:isAnon() then
 		res.status = 404
 		self.views:render_send(res, "sea/shared/http/not_found.etlua", ctx, true)
 		return
 	end
 
 	ctx.main_container_type = "none"
-	self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
-end
-
----@param req web.IRequest
----@param res web.IResponse
----@param ctx sea.RequestContext
-function UserResource:getUpdatePassword(req, res, ctx)
-	if not self.users.users_access:canUpdateSelf(ctx.session_user, ctx.session_user, ctx.time) then
-		res.status = 404
-		self.views:render_send(res, "sea/shared/http/not_found.etlua", ctx, true)
+	if not signed.csrf_token then
+		self.sessions:set(res.headers, signed)
+	end
+	ctx.csrf_token = signed.csrf_token
+	if req.method == "GET" then
+		self.views:render_send(res, page, ctx, true)
 		return
 	end
-
-	ctx.main_container_type = "none"
-	self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
+	local fields = http_util.get_form(req)
+	if not fields or not self.sessions:validate_csrf_token(signed, fields.csrf_token) then
+		res.status = 403
+		ctx.errors = {"Invalid form or expired session. Reload the page and try again."}
+		self.views:render_send(res, page, ctx, true)
+		return
+	end
+	return fields
 end
 
 ---@param str string?
@@ -313,82 +317,33 @@ end
 ---@param res web.IResponse
 ---@param ctx sea.RequestContext
 function UserResource:updateEmail(req, res, ctx)
-	local body_params, err = http_util.get_form(req)
-	if not body_params then
-		---@cast err -?
-		res.status = 400
-		res:send(err)
-		return
-	end
-
-	local ok, err = valid.format(valid.struct({
-		current_password = types.password_any_length,
-		new_email = types.email,
-	})(body_params))
-
-	if not ok then
-		ctx.main_container_type = "none"
-		ctx.update_email_error = err
-		self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
-		return
-	end
-
-	local current_password = body_params.current_password
-	local new_email = body_params.new_email
-
-	local user, err = self.users:updateEmail(ctx.session_user, current_password, new_email, ctx.time)
-
+	local page = "sea/access/http/user_update_email.etlua"
+	local fields = self:credentialForm(req, res, ctx, page)
+	if not fields then return end
+	local user, err = self.users:updateEmail(ctx.session_user, fields.current_password, fields.new_email, ctx.time)
 	if not user then
-		ctx.main_container_type = "none"
-		ctx.update_email_error = err
-		self.views:render_send(res, "sea/access/http/user_update_email.etlua", ctx, true)
-		return
+		ctx.errors = {err == "email_taken" and "This email address is already in use." or err}
+		return self.views:render_send(res, page, ctx, true)
 	end
-
-	redirect_settings(req, res, ctx.session_user.id)
+	redirect_settings(req, res, user.id)
 end
 
 ---@param req web.IRequest
 ---@param res web.IResponse
 ---@param ctx sea.RequestContext
 function UserResource:updatePassword(req, res, ctx)
-	local body_params, err = http_util.get_form(req)
-	if not body_params then
-		---@cast err -?
-		res.status = 400
-		res:send(err)
-		return
+	local page = "sea/access/http/user_update_password.etlua"
+	local fields = self:credentialForm(req, res, ctx, page)
+	if not fields then return end
+	if fields.new_password ~= fields.confirm_new_password then
+		ctx.errors = {"Passwords do not match."}
+		return self.views:render_send(res, page, ctx, true)
 	end
-
-	local validate_update_password = valid.wrap_format(valid.struct({
-		current_password = types.password_any_length,
-		new_password = types.password,
-		confirm_new_password = function(v)
-			return v == body_params.new_password, "not matching new_password"
-		end,
-	}))
-
-	local ok, err = validate_update_password(body_params)
-
-	if not ok then
-		ctx.main_container_type = "none"
-		ctx.update_password_error = err
-		self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
-		return
-	end
-
-	local current_password = body_params.current_password
-	local new_password = body_params.new_password
-
-	local user, err = self.users:updatePassword(ctx.session_user, current_password, new_password, ctx.time)
-
+	local user, err = self.users:updatePassword(ctx.session_user, fields.current_password, fields.new_password, ctx.time)
 	if not user then
-		ctx.main_container_type = "none"
-		ctx.update_password_error = err
-		self.views:render_send(res, "sea/access/http/user_update_password.etlua", ctx, true)
-		return
+		ctx.errors = {err == "invalid credentials" and "Your current password is incorrect." or err}
+		return self.views:render_send(res, page, ctx, true)
 	end
-
 	password_changed(req, res, ctx, self.sessions, self.bancho, user.id)
 end
 
