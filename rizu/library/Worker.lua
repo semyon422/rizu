@@ -220,6 +220,7 @@ function Worker:getLocalProfile(inputmode)
 	}
 end
 
+---@type {[string]: rizu.api.Scores.ProfileRatingColumn}
 local local_profile_sort_columns = {
 	overall = "rating_rizu",
 	speed = "rating_speed",
@@ -229,40 +230,40 @@ local local_profile_sort_columns = {
 }
 
 ---@param inputmode string
----@param sort_key "overall"|"speed"|"stamina"|"jacks"|"technical"
----@param mode "top"|"recent"
+---@param sort_key string
 ---@param page integer?
 ---@param page_size integer?
----@return {items: sea.Chartplayview[], total: integer, page: integer, page_size: integer, max_page: integer, sort_key: string, column: string}
-function Worker:getLocalProfileScores(inputmode, sort_key, mode, page, page_size)
-    local repo = ChartsRepo(self.db.models)
-    local column = local_profile_sort_columns[sort_key] or "rating_rizu"
-    mode = mode == "recent" and "recent" or "top"
-    page_size = page_size or 6
-    local total
-    if mode == "recent" then
-        total = repo:getLocalProfileRecentScoresCount(1, inputmode)
-    else
-        total = repo:getLocalProfileScoresCount(1, inputmode)
-    end
-    local max_page = math.max(1, math.ceil(total / page_size))
-    page = math.max(1, math.min(page or 1, max_page))
-    local offset = (page - 1) * page_size
-    local items
-    if mode == "recent" then
-        items = repo:getLocalProfileRecentScores(1, page_size, offset, inputmode)
-    else
-        items = repo:getLocalProfileScores(1, column, page_size, offset, inputmode)
-    end
-    return {
-        items = items,
-        total = total,
-        page = page,
-        page_size = page_size,
-        max_page = max_page,
-        sort_key = sort_key,
-        column = column,
-    }
+---@param mode rizu.api.Scores.ProfileMode?
+---@return rizu.api.Scores.ProfileScoresPage
+function Worker:getLocalProfileScores(inputmode, sort_key, page, page_size, mode)
+	local repo = ChartsRepo(self.db.models)
+	local column = local_profile_sort_columns[sort_key] or "rating_rizu"
+	mode = mode == "recent" and "recent" or "top"
+	page_size = page_size or 6
+	local total ---@type integer
+	if mode == "recent" then
+		total = repo:getLocalProfileRecentScoresCount(1, inputmode)
+	else
+		total = repo:getLocalProfileScoresCount(1, inputmode)
+	end
+	local max_page = math.max(1, math.ceil(total / page_size))
+	page = math.max(1, math.min(page or 1, max_page))
+	local offset = (page - 1) * page_size
+	local items ---@type sea.Chartplayview.LocalProfileScore[]
+	if mode == "recent" then
+		items = repo:getLocalProfileRecentScores(1, page_size, offset, inputmode)
+	else
+		items = repo:getLocalProfileScores(1, column, page_size, offset, inputmode)
+	end
+	return {
+		items = items,
+		total = total,
+		page = page,
+		page_size = page_size,
+		max_page = max_page,
+		sort_key = sort_key,
+		column = column,
+	}
 end
 
 ---The local player's plays since a time: how many, the best ratings of the passed ones (nil before the first

@@ -160,4 +160,79 @@ function test.session_stats(t)
 	t:eq(stats, nil, "library not loaded")
 end
 
+---@param t testing.T
+function test.local_profile_scores_preserve_positional_api(t)
+	local scores, selector = createScores()
+	local received ---@type rizu.api.Scores.ProfileScoresPage?
+	local mode_seen ---@type rizu.api.Scores.ProfileMode?
+	local err ---@type string?
+	selector.library = {
+		getLocalProfileScoresAsync = function(_, inputmode, sort_key, page, page_size, mode)
+			t:eq(inputmode, "4key")
+			t:eq(sort_key, "speed")
+			t:eq(page, 2)
+			t:eq(page_size, 5)
+			mode_seen = mode
+			return {items = {}, total = 0, page = page, page_size = page_size, max_page = 1, sort_key = sort_key, column = "rating_speed"}
+		end,
+	}
+	local function receive(result, message)
+		received, err = result, message
+	end
+
+	scores:getLocalProfileScores("4key", "speed", 2, 5, receive)
+	t:eq(assert(received).page, 2)
+	t:eq(err, nil)
+	t:eq(mode_seen, nil)
+
+	scores:getLocalProfileScores("4key", "speed", 2, 5, receive, "recent")
+	t:eq(assert(received).page, 2)
+	t:eq(err, nil)
+	t:eq(mode_seen, "recent")
+
+	selector.library.getLocalProfileScoresAsync = function() error("read failed", 0) end
+	scores:getLocalProfileScores("4key", "speed", 2, 5, receive, "top")
+	t:eq(received, nil)
+	t:eq(err, "read failed")
+end
+
+---@param t testing.T
+function test.fake_local_profile_scores_modes_and_pages(t)
+	local scores = require("rizu.api.fake.FakeScores")()
+	local result ---@type rizu.api.Scores.ProfileScoresPage?
+	local function receive(page, err)
+		t:eq(err, nil)
+		result = page
+	end
+
+	scores:getLocalProfileScores("4key", "overall", 1, 5, receive)
+	local top = assert(result)
+	t:eq(top.total, 12)
+	t:eq(top.max_page, 3)
+	t:eq(#top.items, 5)
+	t:eq(top.items[1].id, 1)
+	t:eq(top.items[1].chartdiff_inputmode, "4key")
+	t:eq(top.items[1].title, "Aurora 1")
+
+	scores:getLocalProfileScores("4key", "overall", 1, 5, receive, "top")
+	t:tdeq(result, top)
+	scores:getLocalProfileScores("4key", "speed", 1, 5, receive, "top")
+	t:assert(assert(result).items[1].id ~= top.items[1].id)
+
+	scores:getLocalProfileScores("4key", "overall", 1, 24, receive, "recent")
+	local recent = assert(result)
+	t:eq(recent.total, 24)
+	t:eq(recent.items[1].id, 24)
+	t:eq(recent.items[13].id, 12)
+	t:eq(recent.items[1].hash, recent.items[13].hash, "Recent includes repeated plays of the same chart")
+	t:assert(recent.items[1].created_at > recent.items[2].created_at)
+
+	scores:getLocalProfileScores("4key", "speed", 99, 5, receive, "recent")
+	local last = assert(result)
+	t:eq(last.page, 5)
+	t:eq(last.max_page, 5)
+	t:eq(#last.items, 4)
+	t:eq(last.items[4].id, 1)
+end
+
 return test

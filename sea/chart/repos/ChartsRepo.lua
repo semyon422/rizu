@@ -384,25 +384,28 @@ end
 
 
 ---@param chartplays sea.Chartplayview[]
----@return sea.Chartplayview[]
+---@return sea.Chartplayview.LocalProfileScore[]
 function ChartsRepo:attachLocalProfileChartmetas(chartplays)
-    local chartmeta_ids = {}
-    for _, cp in ipairs(chartplays) do
-        if cp.chartmeta_id then table.insert(chartmeta_ids, cp.chartmeta_id) end
-    end
-    local chartmetas = {}
-    if #chartmeta_ids > 0 then
-        for _, cm in ipairs(self.models.chartmetas:select({id__in = chartmeta_ids})) do
-            chartmetas[cm.id] = cm
-        end
-    end
-    for _, cp in ipairs(chartplays) do
-        local cm = chartmetas[cp.chartmeta_id]
-        cp.title = cm and cm.title or cp.hash
-        cp.artist = cm and cm.artist or ""
-        cp.chart_name = cm and cm.name or ""
-    end
-    return chartplays
+	local chartmeta_ids = {} ---@type integer[]
+	for _, cp in ipairs(chartplays) do
+		if cp.chartmeta_id then table.insert(chartmeta_ids, cp.chartmeta_id) end
+	end
+	local chartmetas = {} ---@type {[integer]: sea.Chartmeta}
+	if #chartmeta_ids > 0 then
+		local selected = self.models.chartmetas:select({id__in = chartmeta_ids}) ---@type sea.Chartmeta[]
+		for _, cm in ipairs(selected) do
+			chartmetas[cm.id] = cm
+		end
+	end
+	for _, cp in ipairs(chartplays) do
+		local cm = chartmetas[cp.chartmeta_id]
+		local score = cp --[[@as sea.Chartplayview.LocalProfileScore]]
+		score.title = cm and cm.title or cp.hash
+		score.artist = cm and cm.artist or ""
+		score.chart_name = cm and cm.name or ""
+	end
+	---@cast chartplays sea.Chartplayview.LocalProfileScore[]
+	return chartplays
 end
 
 ---Best (PB) passed chartplay of each chart for a local profile, by a rating column, highest first.
@@ -411,21 +414,21 @@ end
 ---@param limit integer
 ---@param offset integer
 ---@param inputmode string
----@return sea.Chartplayview[]
+---@return sea.Chartplayview.LocalProfileScore[]
 function ChartsRepo:getLocalProfileScores(user_id, rating_column, limit, offset, inputmode)
-    local chartplays = self.models.chartplays_list:select({
-        mode = "mania",
-        chartdiff_inputmode = inputmode,
-        user_id = assert(user_id),
-        pass = true,
-    }, {
-        group = {"hash", "`index`"},
-        order = {rating_column .. " DESC"},
-        columns = {"*", ("MAX(%s) AS _rating"):format(rating_column)},
-        limit = limit,
-        offset = offset,
-    })
-    return self:attachLocalProfileChartmetas(chartplays)
+	local chartplays = self.models.chartplays_list:select({
+		mode = "mania",
+		chartdiff_inputmode = inputmode,
+		user_id = assert(user_id),
+		pass = true,
+	}, {
+		group = {"hash", "`index`"},
+		order = {rating_column .. " DESC"},
+		columns = {"*", ("MAX(%s) AS _rating"):format(rating_column)},
+		limit = limit,
+		offset = offset,
+	})
+	return self:attachLocalProfileChartmetas(chartplays)
 end
 
 ---Number of distinct charts with at least one passed play for a local profile.
@@ -433,16 +436,16 @@ end
 ---@param inputmode string
 ---@return integer
 function ChartsRepo:getLocalProfileScoresCount(user_id, inputmode)
-    local rows = self.models.chartplays_list:select({
-        mode = "mania",
-        chartdiff_inputmode = inputmode,
-        user_id = assert(user_id),
-        pass = true,
-    }, {
-        group = {"hash", "`index`"},
-        columns = {"COUNT(*) AS _n"},
-    })
-    return #rows
+	local rows = self.models.chartplays_list:select({
+		mode = "mania",
+		chartdiff_inputmode = inputmode,
+		user_id = assert(user_id),
+		pass = true,
+	}, {
+		group = {"hash", "`index`"},
+		columns = {"COUNT(*) AS _n"},
+	})
+	return #rows
 end
 
 ---Most recent passed chartplays of a local profile, newest first.
@@ -450,19 +453,19 @@ end
 ---@param limit integer
 ---@param offset integer
 ---@param inputmode string
----@return sea.Chartplayview[]
+---@return sea.Chartplayview.LocalProfileScore[]
 function ChartsRepo:getLocalProfileRecentScores(user_id, limit, offset, inputmode)
-    local chartplays = self.models.chartplays_list:select({
-        mode = "mania",
-        chartdiff_inputmode = inputmode,
-        user_id = assert(user_id),
-        pass = true,
-    }, {
-        order = {"created_at DESC", "id DESC"},
-        limit = limit,
-        offset = offset,
-    })
-    return self:attachLocalProfileChartmetas(chartplays)
+	local chartplays = self.models.chartplays_list:select({
+		mode = "mania",
+		chartdiff_inputmode = inputmode,
+		user_id = assert(user_id),
+		pass = true,
+	}, {
+		order = {"created_at DESC", "id DESC"},
+		limit = limit,
+		offset = offset,
+	})
+	return self:attachLocalProfileChartmetas(chartplays)
 end
 
 ---Number of passed plays of a local profile.
@@ -470,12 +473,12 @@ end
 ---@param inputmode string
 ---@return integer
 function ChartsRepo:getLocalProfileRecentScoresCount(user_id, inputmode)
-    return self.models.chartplays_list:count({
-        mode = "mania",
-        chartdiff_inputmode = inputmode,
-        user_id = assert(user_id),
-        pass = true,
-    })
+	return self.models.chartplays_list:count({
+		mode = "mania",
+		chartdiff_inputmode = inputmode,
+		user_id = assert(user_id),
+		pass = true,
+	})
 end
 
 

@@ -73,33 +73,15 @@ function FakeScores:getLocalProfile(inputmode, f)
 	}, nil)
 end
 
----@class rizu.api.fake.FakeScores.ProfileScore
----@field id integer
----@field hash string
----@field index integer
----@field title string
----@field artist string
----@field chart_name string
----@field chartdiff_inputmode string
----@field mode string
----@field pass boolean
----@field accuracy number
----@field rate number
----@field modifiers table[]
----@field rating_rizu number
----@field rating_speed number
----@field rating_stamina number
----@field rating_jacks number
----@field rating_technical number
-
----Made-up personal bests, with a different order for each skillset.
+---Made-up personal bests or recent plays, including repeated plays of charts in Recent.
 ---@param inputmode string
 ---@param sort_key string
 ---@param page integer
 ---@param page_size integer
----@param f fun(result: table?, err: string?)
-function FakeScores:getLocalProfileScores(inputmode, sort_key, page, page_size, f)
-	---@type {[string]: "rating_rizu"|"rating_speed"|"rating_stamina"|"rating_jacks"|"rating_technical"}
+---@param f fun(result: rizu.api.Scores.ProfileScoresPage?, err: string?)
+---@param mode rizu.api.Scores.ProfileMode?
+function FakeScores:getLocalProfileScores(inputmode, sort_key, page, page_size, f, mode)
+	---@type {[string]: rizu.api.Scores.ProfileRatingColumn}
 	local columns = {
 		overall = "rating_rizu",
 		speed = "rating_speed",
@@ -108,26 +90,36 @@ function FakeScores:getLocalProfileScores(inputmode, sort_key, page, page_size, 
 		technical = "rating_technical",
 	}
 	local column = columns[sort_key] or "rating_rizu"
-	---@type rizu.api.fake.FakeScores.ProfileScore[]
+	---@type sea.Chartplayview.LocalProfileScore[]
 	local rows = {}
-	for i = 1, 12 do
+	for i = 1, mode == "recent" and 24 or 12 do
+		local chart = (i - 1) % 12 + 1
+		local penalty = i > 12 and 2 or 0
 		rows[i] = {
-			id = i, hash = ("%032x"):format(i), index = 1,
-			title = ("Aurora %d"):format(i), artist = "Nine Lanterns", chart_name = "Insane",
+			id = i, hash = ("%032x"):format(chart), index = 1,
+			title = ("Aurora %d"):format(chart), artist = "Nine Lanterns", chart_name = "Insane",
 			chartdiff_inputmode = inputmode, mode = "mania", pass = true,
-			accuracy = 0.012 + i * 0.001, rate = i % 3 == 0 and 1.1 or 1, modifiers = {},
-			rating_rizu = 38 - i * 0.5,
-			rating_speed = 28 + (i * 3 % 13) * 0.5,
-			rating_stamina = 28 + (i * 5 % 13) * 0.5,
-			rating_jacks = 28 + (i * 7 % 13) * 0.5,
-			rating_technical = 28 + (i * 11 % 13) * 0.5,
+			created_at = self.session_start - (24 - i) * 60,
+			accuracy = 0.012 + chart * 0.001, rate = chart % 3 == 0 and 1.1 or 1, modifiers = {},
+			rating_rizu = 38 - chart * 0.5 - penalty,
+			rating_speed = 28 + (chart * 3 % 13) * 0.5 - penalty,
+			rating_stamina = 28 + (chart * 5 % 13) * 0.5 - penalty,
+			rating_jacks = 28 + (chart * 7 % 13) * 0.5 - penalty,
+			rating_technical = 28 + (chart * 11 % 13) * 0.5 - penalty,
 		}
 	end
-	table.sort(rows, function(a, b) return a[column] > b[column] end)
+	if mode == "recent" then
+		table.sort(rows, function(a, b)
+			if a.created_at == b.created_at then return a.id > b.id end
+			return a.created_at > b.created_at
+		end)
+	else
+		table.sort(rows, function(a, b) return (a[column] or 0) > (b[column] or 0) end)
+	end
 	local total = #rows
 	local max_page = math.max(1, math.ceil(total / page_size))
 	page = math.max(1, math.min(page, max_page))
-	---@type rizu.api.fake.FakeScores.ProfileScore[]
+	---@type sea.Chartplayview.LocalProfileScore[]
 	local items = {}
 	for i = (page - 1) * page_size + 1, math.min(page * page_size, total) do
 		items[#items + 1] = rows[i]

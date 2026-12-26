@@ -42,6 +42,18 @@ The list follows the selected chart by itself.
 ---@field play_count integer Includes failed plays.
 ---@field skills sea.access.UserProfile.Skills
 
+---@alias rizu.api.Scores.ProfileMode "top"|"recent"
+---@alias rizu.api.Scores.ProfileRatingColumn "rating_rizu"|"rating_speed"|"rating_stamina"|"rating_jacks"|"rating_technical"
+
+---@class rizu.api.Scores.ProfileScoresPage
+---@field items sea.Chartplayview.LocalProfileScore[]
+---@field total integer
+---@field page integer
+---@field page_size integer
+---@field max_page integer
+---@field sort_key string
+---@field column rizu.api.Scores.ProfileRatingColumn
+
 ---@class rizu.api.Scores.SessionStats
 ---@field plays integer
 ---@field firsts integer Charts where one of the plays is #1 of the local leaderboard.
@@ -186,16 +198,17 @@ function Scores:getLocalProfile(inputmode, f)
 	end)()
 end
 
----Reads the local profile's scores in the background, sorted by a Rizu rating column.
+---Reads local personal bests (default), or recent passed plays, in the background.
 ---@param inputmode string
 ---@param sort_key string
 ---@param page integer
 ---@param page_size integer
----@param f fun(result: table?, err: string?)
-function Scores:getLocalProfileScores(inputmode, sort_key, mode, page, page_size, f)
+---@param f fun(result: rizu.api.Scores.ProfileScoresPage?, err: string?)
+---@param mode rizu.api.Scores.ProfileMode?
+function Scores:getLocalProfileScores(inputmode, sort_key, page, page_size, f, mode)
 	thread.coro(function()
 		local library = self.selector.library
-		local ok, result = pcall(library.getLocalProfileScoresAsync, library, inputmode, sort_key, mode, page, page_size)
+		local ok, result = pcall(library.getLocalProfileScoresAsync, library, inputmode, sort_key, page, page_size, mode)
 		if not ok then
 			return f(nil, tostring(result))
 		end

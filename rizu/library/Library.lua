@@ -556,9 +556,10 @@ end
 ---@param sort_key string
 ---@param page integer
 ---@param page_size integer
----@return {items: sea.Chartplayview[], total: integer, page: integer, page_size: integer, max_page: integer, sort_key: string, column: string}?
-function Library:getLocalProfileScoresAsync(inputmode, sort_key, mode, page, page_size)
-	return self.reader and self.reader:getLocalProfileScores(inputmode, sort_key, mode, page, page_size)
+---@param mode rizu.api.Scores.ProfileMode?
+---@return rizu.api.Scores.ProfileScoresPage?
+function Library:getLocalProfileScoresAsync(inputmode, sort_key, page, page_size, mode)
+	return self.reader and self.reader:getLocalProfileScores(inputmode, sort_key, page, page_size, mode)
 end
 
 ---See rizu.library.Worker:getSessionStats(). Nil before the library is loaded.
