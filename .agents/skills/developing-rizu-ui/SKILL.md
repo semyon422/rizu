@@ -14,18 +14,12 @@ Read `gui/spec.md`, `design/Rizu Style Guide.html`, and `ui/`. Use `ui.api` for 
 - Use `ScreenManager` to navigate. Register each screen once. A screen can veto navigation with `exit() == false`; keep outgoing screens visible only while they animate. The overlay receives input first.
 - Add a view using `root:add(view)`; use `setDraw` and `setUpdate` for per-instance hooks. Observe the input routing contracts and use `Painter` for inherited color/opacity.
 
-```lua
-local Button = require("ui.views.Button")
-local play = Button("Play", "primary", "normal", function() start() end)
-play.font_size = 18
-root:add(play:place(32, 80, 160, 54))
-```
 
 ## Styling and atlas
 
 The dark palette comes from the style guide; use `ui.Colors`. Draw sprites directly with LÖVE's automatic batching rather than adding manual sprite batch wrappers. Avoid raw graphical primitives or runtime shape baking for controls.
 
-Normal and compact button masks are fixed at 38 and 26 units in the atlas. The actual button can have arbitrary width and height; caps scale with height and the shared white pixel stretches across the center. Focus rings have their own caps and one-pixel center strip. Fonts use an independent native raster size. Buttons support primary, secondary, danger, hover, focus and disabled states from the guide.
+Implement reusable controls from the style guide; keep their behavior and proportions in the component code rather than duplicating a per-control specification here. Prefer shared white masks and direct drawing. Keep decorative and input geometry separate where needed, preserve native glyph sizes, and let the screen own values and placement.
 
 Author reusable shapes in `design/ui_atlas/sprites.lua`; original PNG/SVG artwork can live in its `png/` and `svg/` subdirectories. Keep flat geometry white, tint with Painter, and only bake colors for truly multi-color artwork. Use `ui.Atlas` to access compiled strips and sprites.
 Build from the root with `python3 scripts/build_ui_atlas.py` (developer dependencies: Python, CairoSVG, Pillow, Cairo and Lua/LuaJIT). Keep `resources/ui/atlas.png` and `ui/AtlasData.lua` together with source changes. The compiler deduplicates geometry, extrudes edges by one pixel, crops the atlas and rejects oversized output. No compiler or design source ships in the game.
@@ -45,4 +39,4 @@ Use retained text batches for static or repeated text, rebuilding when the actua
 
 ## Verification
 
-Run the actual `./ui-preview` on the fake game and inspect the changed screens. The Test screen shows the native fonts and button variants. Check representative resolutions, including 1366×768 and 1600×900. Run the repository LuaLS checker on changed Lua files and `python3 scripts/build_ui_atlas.py --check` when editing the atlas. Preserve the engine, runtime and compiler tests; do not add tests just for application views.
+Run the actual `./ui-preview` on the fake game and inspect the changed screens. The Test screen shows native fonts and interactive controls. Check representative resolutions, including 1366×768 and 1600×900. Run the repository LuaLS checker on changed Lua files and `python3 scripts/build_ui_atlas.py --check` when editing the atlas. Preserve the engine, runtime and compiler tests; do not add tests just for application views.

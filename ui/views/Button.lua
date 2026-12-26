@@ -49,6 +49,10 @@ local sizes = {
 ---@field size ui.Button.Size
 ---@field font_size integer Label size in design units, independent of the button rectangle.
 ---@field hover gui.anim.TweenValue
+---@field press gui.anim.TweenValue
+---@field press_pulse number
+---@field held_time number
+---@field pointer_down boolean
 ---@field on_activate fun()?
 ---@field keyboard_press string?
 ---@field navigation_focus boolean
@@ -67,6 +71,10 @@ function Button:new(text, variant, size, on_activate)
 	self.handles_mouse_input = true
 	self.handles_keyboard_input = true
 	self.hover = TweenValue({duration = 0.12, easing = ease})
+	self.press = TweenValue({duration = 0.045, easing = "outCubic"})
+	self.press_pulse = 0
+	self.held_time = 0
+	self.pointer_down = false
 	self.navigation_focus = false
 	self.height = sizes[self.size].height
 	self.font_size = sizes[self.size].font
@@ -83,21 +91,45 @@ function Button:place(x, y, width, height)
 	return self
 end
 
+function Button:clearPress()
+	self.pointer_down, self.keyboard_press, self.press_pulse, self.held_time = false, nil, 0, 0
+	self.press:snap(0)
+end
+
 ---@param dt number
 function Button:update(dt)
-	if not self.effective_enabled then self.keyboard_press = nil end
-	local hovered = self.effective_enabled and (self.mouse_over or self.pressed or self.keyboard_press ~= nil)
+	if not self.effective_enabled then self:clearPress() end
+	if not self.focused then self.keyboard_press = nil end
+	if not self.pressed then self.pointer_down = false end
+
+	local held = self.effective_enabled and
+		((self.pointer_down and self.mouse_over) or self.keyboard_press ~= nil)
+	if held then self.held_time = self.held_time + math.max(0, dt) end
+	local hovered = self.effective_enabled and (self.mouse_over or held)
 	local target = hovered and 1 or 0
 	if self.hover.target ~= target then self.hover:set(target) end
 	self.hover:update(dt)
+
+	-- A click down/up between updates still receives a short visual pulse.
+	-- The callback runs immediately; this hold affects drawing only.
+	local pressed = self.effective_enabled and (held or self.press_pulse > 0)
+	local press_target = pressed and 1 or 0
+	if self.press.target ~= press_target then
+		self.press.duration = pressed and 0.045 or 0.115
+		self.press:set(press_target)
+	end
+	self.press:update(dt)
+	self.press_pulse = math.max(0, self.press_pulse - math.max(0, dt))
 end
 
 ---@param a gui.Color
 ---@param b gui.Color
 ---@param amount number
-local function blend(a, b, amount)
-	Painter.setColorRgb(a[1] + (b[1] - a[1]) * amount,
-		a[2] + (b[2] - a[2]) * amount, a[3] + (b[3] - a[3]) * amount)
+---@param brightness number?
+local function blend(a, b, amount, brightness)
+	brightness = brightness or 1
+	Painter.setColorRgb((a[1] + (b[1] - a[1]) * amount) * brightness,
+		(a[2] + (b[2] - a[2]) * amount) * brightness, (a[3] + (b[3] - a[3]) * amount) * brightness)
 end
 
 ---Natural width in design units for a single-line button, after the viewport is ready.
@@ -107,7 +139,7 @@ function Button:getPreferredWidth()
 	return math.ceil(Text.font("Bold", self.font_size):getWidth(self.text) / Text.scale + spec.padding * 2 * self.height / spec.height)
 end
 
----The same painter serves interactive controls and static style-guide samples.
+---Draw a button face with the supplied visual state.
 ---@param width number
 ---@param height number
 ---@param text string
@@ -117,13 +149,22 @@ end
 ---@param focused boolean
 ---@param enabled boolean
 ---@param font_size integer?
-function Button.drawFace(width, height, text, variant, size, hover, focused, enabled, font_size)
+---@param press number?
+function Button.drawFace(width, height, text, variant, size, hover, focused, enabled, font_size, press)
 	if width <= 0 or height <= 0 then return end
 	local spec, style = sizes[size], styles[variant]
 	local strip = Atlas.strips[spec.sprite]
 	font_size = font_size or spec.font
+	press = enabled and (press or 0) or 0
 	if not enabled then hover, focused = 0, false end
 	if not enabled then Painter.setOpacity(0.4) end
+	if press > 0 then
+		local scale = 1 - 0.035 * press
+		lg.push("transform")
+		lg.translate(width / 2, height / 2)
+		lg.scale(scale)
+		lg.translate(-width / 2, -height / 2)
+	end
 	if focused then
 		Painter.setColorTable(Colors.accent)
 		lg.push("transform")
@@ -136,8 +177,11 @@ function Button.drawFace(width, height, text, variant, size, hover, focused, ena
 		Atlas.strips[spec.focus]:draw(width + outset_x * 2, height + outset_y * 2)
 		lg.pop()
 	end
-	blend(style.fill, style.hover_fill, hover)
+	blend(style.fill, style.hover_fill, hover, 1 - 0.08 * press)
 	strip:draw(width, height)
+	-- The background compresses around the center; native glyphs keep their
+	-- size and exact center anchor.
+	if press > 0 then lg.pop() end
 	blend(style.ink, style.hover_ink, hover)
 	local font = Text.font("Bold", font_size)
 	local x = (width - font:getWidth(text) / Text.scale) / 2
@@ -147,21 +191,46 @@ function Button.drawFace(width, height, text, variant, size, hover, focused, ena
 	if not enabled then Painter.setOpacity(1) end
 end
 
+---@return boolean
+function Button:isFocusVisible()
+	local inputs = self.screen and self.screen.inputs
+	return self.effective_enabled and (self.focused or self.navigation_focus)
+		and inputs ~= nil and inputs.input_modality == "keyboard"
+end
+
 function Button:draw()
 	Button.drawFace(self.width, self.height, self.text, self.variant, self.size, self.hover:get(),
-		self.focused or self.navigation_focus, self.effective_enabled, self.font_size)
+		self:isFocusVisible(), self.effective_enabled, self.font_size, self.press:get())
 end
 
 ---@param e gui.MouseDownEvent
 ---@return boolean?
 function Button:onMouseDown(e)
-	if self.effective_enabled and e.button == 1 then return true end
+	if self.effective_enabled and e.button == 1 then
+		self.pointer_down = true
+		self.held_time = 0
+		return true
+	end
+end
+
+---@param e gui.MouseUpEvent
+function Button:onMouseUp(e)
+	if e.button == 1 then self.pointer_down = false end
 end
 
 ---@return boolean
 function Button:activate()
 	if not self.effective_enabled then return false end
+	local screen = self.screen
+	self.press_pulse = math.max(self.press_pulse, 0.045 - self.held_time)
 	if self.on_activate then self.on_activate() end
+	-- A screen change or detachment ends the interaction; never replay an
+	-- unfinished pulse when a previously hidden screen is shown again.
+	if not self.effective_enabled or not self.effective_visible
+		or (screen and (self.screen ~= screen or not screen.inputs))
+	then
+		self:clearPress()
+	end
 	return true
 end
 
@@ -169,6 +238,7 @@ end
 ---@return boolean?
 function Button:onMouseClick(e)
 	if e.button ~= 1 or not self.effective_enabled then return end
+	self.pointer_down = false
 	if self.screen and self.screen.inputs then
 		self.screen.inputs:setKeyboardFocus(self, {
 			control = e.control_pressed, shift = e.shift_pressed, alt = e.alt_pressed, super = e.super_pressed,
@@ -182,7 +252,10 @@ end
 function Button:onKeyDown(e)
 	if not self.focused or not self.effective_enabled then return end
 	if e.key == "return" or e.key == "kpenter" or e.key == "space" then
-		if not e.is_repeated and not self.keyboard_press then self.keyboard_press = e.key end
+		if not e.is_repeated and not self.keyboard_press then
+			self.keyboard_press = e.key
+			self.held_time = 0
+		end
 		return true
 	end
 end

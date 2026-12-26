@@ -42,29 +42,16 @@ function TestScreen:new(ui)
 	end
 	self.buttons = {}
 	self.last_action = "—"
-	local button_labels = {"Primary", "Secondary", "Danger", "Small", "Disabled"}
+	local button_labels = {"Primary", "Secondary", "Danger", "Small"}
 	---@type ui.Button.Variant[]
-	local variants = {"primary", "secondary", "danger", "secondary", "primary"}
+	local variants = {"primary", "secondary", "danger", "secondary"}
 	for i, label in ipairs(button_labels) do
 		local button = Button(label, variants[i], i == 4 and "small" or "normal", function()
 			self.last_action = label
-		end):place(1056 + (i - 1) % 3 * 188, 534 + math.floor((i - 1) / 3) * 62, 172, i == 2 and 54 or nil)
-		if i == 5 then button:setEnabled(false) end
+		end):place(1056 + (i - 1) % 3 * 188, 204 + math.floor((i - 1) / 3) * 62, 172, i == 2 and 54 or nil)
 		self.buttons[i] = button
 		self.root:add(button)
 	end
-	---@type [string, ui.Button.Variant, ui.Button.Size, number, boolean, boolean, number][]
-	local example = {
-		{"Primary", "primary", "normal", 0, false, true, 38},
-		{"Primary hover", "primary", "normal", 1, false, true, 38},
-		{"Disabled", "primary", "normal", 0, false, false, 38},
-		{"Secondary", "secondary", "normal", 0, false, true, 38},
-		{"Secondary hover", "secondary", "normal", 1, false, true, 38},
-		{"Danger", "danger", "normal", 0, false, true, 38},
-		{"Small", "secondary", "small", 0, false, true, 26},
-		{"Focused · 54", "secondary", "normal", 0, true, true, 54},
-		{"Normal · 24", "secondary", "normal", 0, false, true, 24},
-	}
 	self.root:setDraw(function()
 		Painter.setColorTable(Colors.ink_muted)
 		info:draw()
@@ -78,21 +65,11 @@ function TestScreen:new(ui)
 		Painter.setColorTable(Colors.ink_muted)
 		Text.print("Medium", 16, "Rizu style guide / dark reference", 1056, 98)
 		Painter.setColorTable(Colors.ink_strong)
-		Text.print("Bold", 20, "Idle, hover, disabled and focus", 1056, 157)
-		for i, spec in ipairs(example) do
-			love.graphics.push("transform")
-			love.graphics.translate(1056 + (i - 1) % 3 * 188, 204 + math.floor((i - 1) / 3) * 62)
-			Button.drawFace(172, spec[7], spec[1], spec[2], spec[3], spec[4], spec[5], spec[6])
-			love.graphics.pop()
-		end
+
 		Painter.setColorTable(Colors.ink_muted)
-		Text.print("Medium", 16, "Same caps, varying heights • color-only 120ms hover", 1056, 407)
-		Painter.setColorTable(Colors.ink_strong)
-		Text.print("Bold", 20, "Interactive buttons", 1056, 479)
-		Painter.setColorTable(Colors.ink_muted)
-		Text.print("Medium", 16, "Tab / Shift+Tab · Enter or Space · Click", 1056, 681)
+		Text.print("Medium", 16, "Tab / Shift+Tab · Enter or Space · Click to press", 1056, 345)
 		Painter.setColorTable(Colors.cyan)
-		Text.print("Medium", 20, "Last action: " .. self.last_action, 1056, 723)
+		Text.print("Medium", 20, "Last action: " .. self.last_action, 1056, 387)
 	end)
 end
 

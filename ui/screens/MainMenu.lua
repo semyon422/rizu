@@ -52,6 +52,7 @@ end
 function MainMenu:updateSelection()
 	for i, button in ipairs(self.buttons) do
 		button.variant = i == self.selected and "primary" or "secondary"
+		button.navigation_focus = i == self.selected
 	end
 end
 
@@ -69,7 +70,7 @@ function MainMenu:receive(event)
 	if key == "escape" then
 		love.event.quit()
 	elseif key == "return" or key == "kpenter" then
-		self.ui:setScreen(self.destinations[self.selected])
+		self.buttons[self.selected]:activate()
 	elseif key == "left" or key == "right" then
 		self.selected = self.selected > 7 and self.selected - 7 or math.min(self.selected + 7, #self.destinations)
 	elseif key == "up" or key == "down" then
