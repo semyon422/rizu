@@ -1,3 +1,4 @@
+local FFT = require("rizu.engine.audio.bass.FFT")
 local class = require("class")
 local Playback = require("rizu.engine.audio.Playback")
 local ThreadedPlayer = require("rizu.preview.ThreadedPlayer")
@@ -194,7 +195,9 @@ end
 ---@param dt number?
 function PreviewModel:update(dt)
 	if not Playback.thread and ThreadedPlayer * self.audioPreviewPlayer then
-		self.audioPreviewPlayer = AudioPreviewPlayer(self.settings)
+		local player = AudioPreviewPlayer(self.settings)
+		if self.fft_size then player:setFFTSize(self.fft_size) end
+		self.audioPreviewPlayer = player
 		self.remote_audio = nil
 		self.remote = false
 		self.loaded_audio_path, self.loaded_audio_hash = nil, nil
@@ -418,14 +421,33 @@ function PreviewModel:getRelativePosition()
 	return math.min(math.max((self.manual_time - min_time) / duration, 0), 1)
 end
 
+---@param model rizu.preview.PreviewModel
+---@return rizu.preview.AudioPreviewPlayer|rizu.preview.RemoteAudioPreviewPlayer|nil
+local function fallbackPlayer(model)
+	local player = model:getAudioPlayer()
+	if ThreadedPlayer * player then return nil end
+	---@cast player -rizu.preview.ThreadedPlayer
+	return player
+end
+
 ---@param size integer
 function PreviewModel:setFFTSize(size)
-	self:getAudioPlayer():setFFTSize(size)
+	self.fft_size = size
+	self.fft = FFT(size)
+	if not Playback.thread then
+		local player = fallbackPlayer(self)
+		if player then player:setFFTSize(size) end
+	end
 end
 
 ---@return ffi.cdata*?
 function PreviewModel:getFFT()
-	return self:getAudioPlayer():getFFT()
+	if not Playback.thread then
+		local player = fallbackPlayer(self)
+		return player and player:getFFT()
+	end
+	local channel = Playback.state and Playback.state.mix_channel
+	if self.fft and channel then return self.fft:read(channel, true) end
 end
 
 ---@return rizu.gameplay.views.PlayfieldRenderer?

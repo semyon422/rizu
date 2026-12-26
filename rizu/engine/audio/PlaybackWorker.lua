@@ -1,7 +1,6 @@
 require("pkg_config")
 require("love.timer")
 require("love.filesystem")
-local ffi = require("ffi")
 local AudioPreviewPlayer = require("rizu.preview.AudioPreviewPlayer")
 
 local bass = require("bass")
@@ -16,12 +15,11 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 
 ---@alias rizu.engine.audio.PlaybackWorker.Command
 ---| {op: "stop"}
----| {op: "preview", id: integer, data: string, dir?: string, rate: number, volume: number, tempo: boolean, fft?: integer}
+---| {op: "preview", id: integer, data: string, dir?: string, rate: number, volume: number, tempo: boolean}
 ---| {op: "preview_play"|"preview_pause"|"preview_stop", id: integer}
 ---| {op: "preview_seek", id: integer, position: number, serial: integer}
 ---| {op: "preview_rate", id: integer, rate: number}
 ---| {op: "preview_volume", id: integer, volume: number}
----| {op: "preview_fft", id: integer, size: integer}
 ---| {op: "ui", name: string, data: string}
 ---| {op: "ui_volume", volume: number}
 ---| {op: "mute", muted: boolean}
@@ -39,7 +37,8 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 ---@field serial integer
 ---@field has_music boolean
 ---@field ui_voices integer
----@field preview {id: integer, start: number, finish: number, position: number, serial: integer, fft: string?, error: string?}?
+---@field mix_channel integer?
+---@field preview {id: integer, start: number, finish: number, position: number, serial: integer, error: string?}?
 ---@field position number
 ---@field timestamp number
 ---@field rate number
@@ -62,14 +61,13 @@ local preview = AudioPreviewPlayer(nil, true)
 local preview_id, preview_serial = 0, 0
 local preview_error ---@type string?
 local attached = false
-local last_fft, next_fft = nil, 0
 
 local function updatePreview()
 	if preview_id == 0 then return end
 	preview:update()
 	if preview.audio_source and attached ~= preview.is_playing then
 		attached = preview.is_playing
-		output:attach(preview.audio_source, attached, true)
+		output:attach(preview.audio_source, attached)
 	end
 end
 
@@ -82,17 +80,10 @@ end
 local function previewState()
 	if preview_id == 0 then return end
 	local start, finish = preview:getRange()
-	-- Spectrum data is for display. Keep FFT work off the device refill cadence.
-	local now = love.timer.getTime()
-	if preview.is_playing and preview.fft_size and now >= next_fft then
-		local fft = preview:getFFT()
-		last_fft = fft and ffi.string(fft, preview.fft_size * 2) or nil
-		next_fft = now + 1 / 60
-	end
 	return {
 		id = preview_id, serial = preview_serial, start = start, finish = finish,
 		position = preview:getPosition(),
-		fft = last_fft, error = preview_error,
+		error = preview_error,
 	}
 end
 
@@ -110,6 +101,7 @@ local function publish()
 		serial = serial,
 		has_music = engine.mixer ~= nil and not engine.mixer.empty,
 		ui_voices = #ui.active_sounds,
+		mix_channel = (playing or attached or #ui.active_sounds > 0) and output.mix_channel or nil,
 		preview = previewState(),
 		timestamp = love.timer.getTime(),
 		rate = rate,
@@ -121,7 +113,6 @@ end
 local function handle(command)
 	if command.op == "preview" then
 		preview_error = nil
-		last_fft, next_fft = nil, 0
 		preview_id, preview_serial = command.id, 0
 		attached = false
 		if command.dir then
@@ -136,7 +127,6 @@ local function handle(command)
 		end
 		preview:setVolume(command.volume or 1)
 		preview:setRate(command.rate)
-		if command.fft then preview:setFFTSize(command.fft) end
 	elseif command.id then
 		if command.id ~= preview_id then return end
 		if command.op == "preview_stop" then
@@ -158,8 +148,6 @@ local function handle(command)
 				attached = false
 			end
 			preview:setRate(command.rate)
-		elseif command.op == "preview_fft" then
-			preview:setFFTSize(command.size)
 		end
 	elseif command.op == "ui" then
 		ui:playSample(command.data, 1, nil, command.name)

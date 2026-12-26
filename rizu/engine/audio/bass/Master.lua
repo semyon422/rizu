@@ -19,9 +19,14 @@ function Master:new(sources, decode, sample_rate, channels)
 	self.sample_rate = sample_rate or 44100
 	self.channels = channels or 2
 	local flags = bass_flags.BASS_SAMPLE_FLOAT + bass_flags.BASS_MIXER_NONSTOP
+	-- Buffer the combined mix for non-consuming FFT reads on every output backend.
+	self.mix_channel = bass_mix.BASS_Mixer_StreamCreate(self.sample_rate, self.channels, flags + bass_flags.BASS_STREAM_DECODE)
+	bass_assert(self.mix_channel ~= 0)
 	if decode then flags = flags + bass_flags.BASS_STREAM_DECODE end
 	self.mixer_channel = bass_mix.BASS_Mixer_StreamCreate(self.sample_rate, self.channels, flags)
 	bass_assert(self.mixer_channel ~= 0)
+	bass_assert(bass_mix.BASS_Mixer_StreamAddChannel(self.mixer_channel, self.mix_channel,
+		bass_flags.BASS_MIXER_NORAMPIN + bass_flags.BASS_MIXER_CHAN_BUFFER) == 1)
 	self.gc_proxy = newproxy(true)
 	local mt = getmetatable(self.gc_proxy)
 	function mt.__gc()
@@ -39,14 +44,11 @@ end
 
 ---@param source rizu.audio.ISource
 ---@param enabled boolean
----@param buffered boolean?
-function Master:attach(source, enabled, buffered)
+function Master:attach(source, enabled)
 	local channel = (source --[[@as rizu.engine.audio.bass.Master.Source]]).channel
 	if not channel then return end
 	if enabled then
-		local flags = bass_flags.BASS_MIXER_NORAMPIN
-		if buffered then flags = flags + bass_flags.BASS_MIXER_CHAN_BUFFER end
-		bass_assert(bass_mix.BASS_Mixer_StreamAddChannel(self.mixer_channel, channel, flags) == 1)
+		bass_assert(bass_mix.BASS_Mixer_StreamAddChannel(self.mix_channel, channel, bass_flags.BASS_MIXER_NORAMPIN) == 1)
 	else
 		bass_assert(bass_mix.BASS_Mixer_ChannelRemove(channel) == 1)
 	end
@@ -65,6 +67,7 @@ function Master:release()
 	if self.released then return end
 	self.released = true
 	bass_assert(bass.BASS_ChannelFree(self.mixer_channel) == 1)
+	bass_assert(bass.BASS_ChannelFree(self.mix_channel) == 1)
 end
 
 return Master

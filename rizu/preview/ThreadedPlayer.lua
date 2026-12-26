@@ -1,12 +1,10 @@
 local class = require("class")
-local ffi = require("ffi")
 local Playback = require("rizu.engine.audio.Playback")
 local Settings = require("rizu.config.Settings")
 
 ---@class rizu.preview.ThreadedPlayer
 ---@operator call: rizu.preview.ThreadedPlayer
 ---@field id integer?
----@field fft ffi.cdata*?
 local ThreadedPlayer = class()
 
 local next_id = 0
@@ -34,7 +32,7 @@ function ThreadedPlayer:load(path_or_data, dir)
 	self.volume = self.settings:getNumber(keys.volume_master) * self.settings:getNumber(keys.volume_music)
 	Playback.send({
 		op = "preview", id = self.id, data = path_or_data, dir = dir, rate = self.rate,
-		volume = self.volume, fft = self.fft_size,
+		volume = self.volume,
 		tempo = dir ~= nil and self.settings:getChoice(keys.mode_primary) == "bass_fx_tempo",
 	})
 	return true
@@ -114,22 +112,6 @@ function ThreadedPlayer:getPosition()
 	local preview = Playback.state and Playback.state.preview
 	if preview and preview.id == self.id and preview.serial == self.serial then return preview.position end
 	return self.position or 0
-end
-
----@param size integer
-function ThreadedPlayer:setFFTSize(size)
-	self.fft_size = size
-	self.fft = ffi.new("float[?]", size / 2)
-	if self.id then Playback.send({op = "preview_fft", id = self.id, size = size}) end
-end
-
----@return ffi.cdata*?
-function ThreadedPlayer:getFFT()
-	local preview = Playback.state and Playback.state.preview
-	if self.fft and preview and preview.id == self.id and preview.fft and #preview.fft == self.fft_size * 2 then
-		ffi.copy(self.fft, preview.fft, #preview.fft)
-		return self.fft
-	end
 end
 
 return ThreadedPlayer

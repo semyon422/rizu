@@ -96,7 +96,7 @@ function Media:getBeat()
 	end
 end
 
----Ask for the size first, once. The spectrum of what the audio preview plays right now.
+---Ask for the size first, once. The spectrum of the main mix, including gameplay.
 ---@param size integer A power of two. 2048 gives 1023 values.
 function Media:setSpectrumSize(size) self.preview:setFFTSize(size) end
 

@@ -4,18 +4,7 @@ local bass = require("bass")
 local bass_fx = require("bass.fx")
 local bass_assert = require("bass.assert")
 local bass_flags = require("bass.flags")
-local bass_fft = require("bass.fft")
-
-local fft_flags = {
-	[256] = bass_fft.BASS_DATA_FFT256,
-	[512] = bass_fft.BASS_DATA_FFT512,
-	[1024] = bass_fft.BASS_DATA_FFT1024,
-	[2048] = bass_fft.BASS_DATA_FFT2048,
-	[4096] = bass_fft.BASS_DATA_FFT4096,
-	[8192] = bass_fft.BASS_DATA_FFT8192,
-	[16384] = bass_fft.BASS_DATA_FFT16384,
-	[32768] = bass_fft.BASS_DATA_FFT32768,
-}
+local FFT = require("rizu.engine.audio.bass.FFT")
 
 ---@class rizu.audio.bass.Source: rizu.audio.ISource
 ---@operator call: rizu.audio.bass.Source
@@ -141,27 +130,12 @@ end
 
 ---@param size integer
 function Source:setFFTSize(size)
-	local flag = fft_flags[size]
-	if not flag then
-		error("Invalid FFT size: " .. tostring(size))
-	end
-	self.fft_flag = flag
-	self.fft_buffer = ffi.new("float[?]", size / 2)
+	self.fft = FFT(size)
 end
 
 ---@return ffi.cdata*?
 function Source:getFFT()
-	if not self.fft_buffer then
-		return nil
-	end
-	if self.decode_output then
-		-- Reading directly from a decode channel consumes the next audio frames.
-		local mix = require("bass.mix")
-		mix.BASS_Mixer_ChannelGetData(self.channel, self.fft_buffer, self.fft_flag)
-	else
-		bass.BASS_ChannelGetData(self.channel, self.fft_buffer, self.fft_flag)
-	end
-	return self.fft_buffer
+	if self.fft then return self.fft:read(self.channel, self.decode_output) end
 end
 
 ---@private
