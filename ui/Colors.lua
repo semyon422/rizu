@@ -21,5 +21,6 @@ return {
 	accent_hover = hex(0xb0ef35),
 	accent_ink = hex(0x14121c),
 	cyan = hex(0x38bdf8),
+	amber = hex(0xf5b82e),
 	danger = hex(0xff4d5e),
 }

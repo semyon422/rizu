@@ -1,0 +1,1686 @@
+/* ==========================================================================
+   Rizu Smoked Acrylic Lamp Control Kit
+   Buttons · Checkboxes · Rocker Switches · Lamp Banks · Faders / Sliders
+   Derived from design/Rizu Style Guide.html + Fusion C (Smoked Acrylic Lamp)
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../resources/fonts/Rubik/Rubik-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../resources/fonts/Rubik/Rubik-Medium.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url('../resources/fonts/Rubik/Rubik-Bold.ttf') format('truetype');
+}
+
+/* ---------- Tokens ---------- */
+:root {
+  --canvas: #201e2e;
+  --header: #242234;
+  --panel: #2e2a42;
+  --well: #191724;
+  --well-deep: #13111c;
+  --divider: #38344f;
+  --hard-edge: #161522;
+
+  --ink-strong: #ffffff;
+  --ink: #f3f2f7;
+  --ink-soft: #d6d2e4;
+  --ink-muted: #aba5bd;
+  --ink-faint: #6c6582;
+
+  /* Neutral unlit smoked glass */
+  --off-top: #3e3859;
+  --off-mid: #302b47;
+  --off-bot: #252138;
+  --off-led: #4e476e;
+  --off-rim: rgba(255, 255, 255, 0.08);
+  --off-gloss: rgba(255, 255, 255, 0.16);
+
+  /* Semantic palette */
+  --accent: #9ee024;
+  --accent-bright: #b8f542;
+  --accent-deep: #4e7a0b;
+
+  --lavender: #c4b5fd;
+  --cyan: #38bdf8;
+  --cyan-bright: #6fd3ff;
+  --amber: #f5b82e;
+  --amber-bright: #ffd05c;
+  --danger: #ff4d5e;
+  --danger-bright: #ff7380;
+
+  --checker-dot: rgba(255, 255, 255, 0.025);
+  --card-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+  --tick-color: rgba(171, 165, 189, 0.28);
+  --tick-major: rgba(214, 210, 228, 0.55);
+}
+
+body.theme-light {
+  --canvas: #eceef3;
+  --header: #ffffff;
+  --panel: #ffffff;
+  --well: #d6dce8;
+  --well-deep: #c7cfe0;
+  --divider: #dfe4ee;
+  --hard-edge: #b4bdd1;
+
+  --ink-strong: #181622;
+  --ink: #181622;
+  --ink-soft: #374151;
+  --ink-muted: #504b63;
+  --ink-faint: #9aa2b5;
+
+  --off-top: #f7f8fc;
+  --off-mid: #eceff7;
+  --off-bot: #dfe4f0;
+  --off-led: #9ca5ba;
+  --off-rim: #bec6d6;
+  --off-gloss: rgba(255, 255, 255, 0.9);
+
+  --checker-dot: rgba(24, 22, 34, 0.035);
+  --card-shadow: 0 2px 0 rgba(24, 22, 34, 0.06);
+  --tick-color: rgba(80, 75, 99, 0.25);
+  --tick-major: rgba(24, 22, 34, 0.55);
+}
+
+/* ---------- Color Variant Scopes ---------- */
+.v-primary {
+  --c-bright: #b8f542;
+  --c-main: #9ee024;
+  --c-deep: #4e7a0b;
+  --c-glow: rgba(158, 224, 36, 0.44);
+  --c-glow-soft: rgba(158, 224, 36, 0.22);
+  --c-ac-top: #374a29;
+  --c-ac-mid: #27341e;
+  --c-ac-bot: #1e2817;
+  --c-rim: rgba(158, 224, 36, 0.48);
+  --c-notch: #1a260a;
+}
+
+.v-secondary {
+  --c-bright: #d8ccff;
+  --c-main: #9b8ec9;
+  --c-deep: #4e4473;
+  --c-glow: rgba(196, 181, 253, 0.38);
+  --c-glow-soft: rgba(196, 181, 253, 0.18);
+  --c-ac-top: #463f66;
+  --c-ac-mid: #352f4f;
+  --c-ac-bot: #29243d;
+  --c-rim: rgba(196, 181, 253, 0.44);
+  --c-notch: #1b172c;
+}
+
+.v-info {
+  --c-bright: #6fd3ff;
+  --c-main: #38bdf8;
+  --c-deep: #0b648f;
+  --c-glow: rgba(56, 189, 248, 0.44);
+  --c-glow-soft: rgba(56, 189, 248, 0.22);
+  --c-ac-top: #23435e;
+  --c-ac-mid: #1a3146;
+  --c-ac-bot: #142535;
+  --c-rim: rgba(56, 189, 248, 0.48);
+  --c-notch: #082030;
+}
+
+.v-amber {
+  --c-bright: #ffd05c;
+  --c-main: #f5b82e;
+  --c-deep: #8f6206;
+  --c-glow: rgba(245, 184, 46, 0.44);
+  --c-glow-soft: rgba(245, 184, 46, 0.22);
+  --c-ac-top: #4f3e20;
+  --c-ac-mid: #3b2d17;
+  --c-ac-bot: #2b2010;
+  --c-rim: rgba(245, 184, 46, 0.48);
+  --c-notch: #2b1d02;
+}
+
+.v-danger {
+  --c-bright: #ff7380;
+  --c-main: #ff4d5e;
+  --c-deep: #941b29;
+  --c-glow: rgba(255, 77, 94, 0.44);
+  --c-glow-soft: rgba(255, 77, 94, 0.22);
+  --c-ac-top: #522938;
+  --c-ac-mid: #3d1f2a;
+  --c-ac-bot: #2e1720;
+  --c-rim: rgba(255, 77, 94, 0.48);
+  --c-notch: #2b080d;
+}
+
+body.theme-light .v-primary {
+  --c-ac-top: #eef8d6; --c-ac-mid: #dff1b8; --c-ac-bot: #cfe69e;
+  --c-rim: #7cb518;
+}
+body.theme-light .v-secondary {
+  --c-main: #7c6db0; --c-bright: #9587c9;
+  --c-ac-top: #f7f8fc; --c-ac-mid: #eceff7; --c-ac-bot: #dfe4f0;
+  --c-rim: #8f82bd;
+}
+body.theme-light .v-info {
+  --c-ac-top: #e3f5ff; --c-ac-mid: #ceeeff; --c-ac-bot: #b8e3fc;
+  --c-rim: #0ea5e9;
+}
+body.theme-light .v-amber {
+  --c-ac-top: #fff3d1; --c-ac-mid: #fde7ad; --c-ac-bot: #f9d884;
+  --c-rim: #d97706;
+}
+body.theme-light .v-danger {
+  --c-ac-top: #ffe7ea; --c-ac-mid: #ffd6dc; --c-ac-bot: #ffc4cd;
+  --c-rim: #e11d48;
+}
+
+/* ---------- Page Chrome ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: 'Rubik', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.page-header {
+  border-bottom: 2px solid var(--hard-edge);
+  background-color: var(--header);
+  background-image:
+    linear-gradient(45deg, var(--checker-dot) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker-dot) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-dot) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker-dot) 75%);
+  background-size: 64px 64px;
+  background-position: 0 0, 0 32px, 32px -32px, -32px 0;
+}
+
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 34px 28px 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+body.theme-light .eyebrow {
+  color: #4d7c0f;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.page-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink-strong);
+  line-height: 1.1;
+}
+
+.page-subtitle {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  max-width: 62ch;
+  line-height: 1.5;
+}
+
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.seg-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--well);
+  border: 1px solid var(--divider);
+}
+
+.seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font: 700 12px/1 'Rubik', sans-serif;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.seg-btn:hover { color: var(--ink-strong); }
+.seg-btn.is-active { background: var(--accent); color: #14121c; }
+
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 26px 28px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 -8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--divider);
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--panel);
+  border-radius: 12px;
+  border: 2px solid var(--hard-edge);
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+
+.card-head {
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--divider);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--well);
+  color: var(--lavender);
+}
+
+.badge--pick {
+  background: rgba(158, 224, 36, 0.16);
+  color: var(--accent);
+}
+
+body.theme-light .badge { color: #5b21b6; }
+body.theme-light .badge--pick { background: rgba(101, 150, 16, 0.14); color: #4d7c0f; }
+
+.card-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.card-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.card-body {
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.card-body--well {
+  background: var(--well);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 600px) {
+  .card-grid { grid-template-columns: 1fr; }
+}
+
+.card-note {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.card-note strong { color: var(--ink-soft); }
+
+/* ==========================================================================
+   01. SMOKED ACRYLIC LAMP BUTTON (Reference Kit Member)
+   ========================================================================== */
+.ac-btn {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  min-height: 44px;
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  font: 700 14px/1 'Rubik', sans-serif;
+  letter-spacing: 0.015em;
+  color: var(--ink-strong);
+  background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 58%, var(--c-ac-bot) 100%);
+  border: 3px solid var(--well);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 0 var(--c-main),
+    inset 0 -20px 18px -10px var(--c-glow);
+  transition: transform 90ms ease, box-shadow 140ms ease, filter 130ms ease;
+}
+
+.ac-btn::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 3px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ac-btn svg { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 2.3; }
+.ac-btn .cap {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; flex-shrink: 0;
+  color: var(--c-bright);
+  background: rgba(12, 10, 20, 0.26);
+  border-right: 1px solid rgba(12, 10, 20, 0.55);
+}
+.ac-btn .txt {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 18px 2px 15px;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.10);
+}
+.ac-btn.is-text-only .txt { padding: 0 18px 2px; }
+.ac-btn.btn-sm { font-size: 12px; min-height: 34px; }
+.ac-btn.btn-sm .cap { width: 30px; }
+.ac-btn.btn-sm .txt { padding: 0 13px 2px 11px; }
+.ac-btn.btn-sm svg { width: 14px; height: 14px; }
+.ac-btn.btn-icon { width: 44px; min-width: 44px; }
+.ac-btn.btn-icon .cap { width: 100%; border-right: 0; background: transparent; }
+
+.ac-btn.v-danger .cap {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 77, 94, 0.22),
+    rgba(255, 77, 94, 0.22) 5px,
+    rgba(12, 10, 20, 0.28) 5px,
+    rgba(12, 10, 20, 0.28) 10px
+  );
+}
+
+body.theme-light .ac-btn {
+  color: #181622;
+  box-shadow:
+    0 0 0 1px #bec6d6,
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -3px 0 var(--c-main),
+    inset 0 -16px 14px -10px var(--c-glow-soft);
+}
+body.theme-light .ac-btn .cap {
+  color: var(--c-deep);
+  background: rgba(24, 22, 34, 0.06);
+  border-right-color: rgba(24, 22, 34, 0.14);
+}
+body.theme-light .ac-btn.v-danger .cap {
+  background-image: repeating-linear-gradient(
+    -45deg, rgba(255, 77, 94, 0.22), rgba(255, 77, 94, 0.22) 5px, transparent 5px, transparent 10px
+  );
+}
+
+.ac-btn:hover {
+  filter: brightness(1.1);
+  box-shadow:
+    0 0 0 1px var(--c-main),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -4px 0 var(--c-bright),
+    inset 0 -28px 22px -8px var(--c-glow),
+    0 5px 18px -4px var(--c-glow);
+}
+.ac-btn:active {
+  transform: translateY(1.5px);
+  filter: brightness(0.95);
+  box-shadow:
+    0 0 0 1px var(--c-main),
+    inset 0 3px 6px rgba(0, 0, 0, 0.35),
+    inset 0 -2px 0 var(--c-main),
+    inset 0 -20px 18px -8px var(--c-glow);
+}
+.ac-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ac-btn:disabled { opacity: 0.42; filter: saturate(0.2); pointer-events: none; }
+
+/* ==========================================================================
+   02A. ACRYLIC LAMP CHECKBOX — Square Backlit Micro-Key
+   ========================================================================== */
+.ac-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: color 130ms ease;
+}
+
+.ac-check input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ac-check-box {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, var(--off-top) 0%, var(--off-mid) 60%, var(--off-bot) 100%);
+  border: 2.5px solid var(--well);
+  color: transparent;
+  box-shadow:
+    0 0 0 1px var(--off-rim),
+    inset 0 1px 0 var(--off-gloss),
+    inset 0 -2.5px 0 var(--off-led);
+  transition: transform 85ms ease, background 140ms ease, box-shadow 150ms ease, color 130ms ease, filter 130ms ease;
+}
+
+/* Concave top gloss hairline */
+.ac-check-box::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  pointer-events: none;
+}
+
+.ac-check-box svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3.1;
+  transform: scale(0.75) translateY(-1px);
+  opacity: 0;
+  transition: transform 140ms cubic-bezier(0.22, 1.3, 0.36, 1), opacity 110ms ease;
+}
+
+.ac-check:hover .ac-check-box {
+  filter: brightness(1.1);
+  box-shadow:
+    0 0 0 1px var(--c-rim),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2.5px 0 var(--c-main),
+    inset 0 -10px 10px -8px var(--c-glow);
+}
+.ac-check:hover { color: var(--ink-strong); }
+
+.ac-check input:checked + .ac-check-box {
+  color: var(--c-bright);
+  background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 58%, var(--c-ac-bot) 100%);
+  box-shadow:
+    0 0 0 1px var(--c-rim),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -3px 0 var(--c-main),
+    inset 0 -14px 12px -6px var(--c-glow),
+    0 3px 12px -4px var(--c-glow);
+}
+
+.ac-check input:checked + .ac-check-box svg {
+  opacity: 1;
+  transform: scale(1) translateY(-1px);
+  filter: drop-shadow(0 0 4px var(--c-glow));
+}
+
+body.theme-light .ac-check input:checked + .ac-check-box {
+  color: var(--c-deep);
+}
+body.theme-light .ac-check input:checked + .ac-check-box svg {
+  filter: none;
+}
+
+.ac-check input:checked ~ .ac-check-lbl { color: var(--ink-strong); }
+
+.ac-check:active .ac-check-box {
+  transform: translateY(1.5px);
+  box-shadow:
+    0 0 0 1px var(--c-main),
+    inset 0 2.5px 5px rgba(0, 0, 0, 0.36),
+    inset 0 -2px 0 var(--c-main);
+}
+
+.ac-check input:focus-visible + .ac-check-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.ac-check input:disabled + .ac-check-box,
+.ac-check input:disabled ~ .ac-check-lbl {
+  opacity: 0.42;
+  filter: saturate(0.2);
+}
+.ac-check:has(input:disabled) { cursor: not-allowed; }
+
+/* ==========================================================================
+   02B. SPLIT INDICATOR CHECKBOX — Button-Style Setting Chip
+   ========================================================================== */
+.ac-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 40px;
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: linear-gradient(180deg, var(--off-top) 0%, var(--off-mid) 60%, var(--off-bot) 100%);
+  border: 3px solid var(--well);
+  box-shadow:
+    0 0 0 1px var(--off-rim),
+    inset 0 1.5px 0 var(--off-gloss),
+    inset 0 -2.5px 0 var(--off-led);
+  transition: transform 85ms ease, background 140ms ease, box-shadow 150ms ease, color 130ms ease, filter 120ms ease;
+}
+
+.ac-chip::before {
+  content: '';
+  position: absolute;
+  left: 6px; right: 6px; top: 3px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ac-chip input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+
+.ac-chip-lamp {
+  width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 10, 20, 0.26);
+  border-right: 1px solid rgba(12, 10, 20, 0.55);
+  transition: background 140ms ease;
+}
+
+body.theme-light .ac-chip-lamp {
+  background: rgba(24, 22, 34, 0.05);
+  border-right-color: rgba(24, 22, 34, 0.14);
+}
+
+/* Miniature LED slit inside lamp bay */
+.ac-chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--well);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+  transition: background 140ms ease, box-shadow 150ms ease, border-color 140ms ease;
+}
+
+.ac-chip-txt {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 15px 2px 13px;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.ac-chip:hover {
+  filter: brightness(1.08);
+  color: var(--ink-strong);
+  box-shadow:
+    0 0 0 1px var(--c-rim),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 0 var(--c-main),
+    inset 0 -16px 14px -10px var(--c-glow-soft);
+}
+
+.ac-chip:has(input:checked) {
+  color: var(--ink-strong);
+  background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 58%, var(--c-ac-bot) 100%);
+  box-shadow:
+    0 0 0 1px var(--c-rim),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -3px 0 var(--c-main),
+    inset 0 -20px 16px -10px var(--c-glow),
+    0 4px 14px -5px var(--c-glow);
+}
+
+body.theme-light .ac-chip:has(input:checked) { color: #181622; }
+
+.ac-chip input:checked + .ac-chip-lamp .ac-chip-dot {
+  background: var(--c-bright);
+  border-color: var(--c-main);
+  box-shadow: 0 0 8px var(--c-main), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.ac-chip:active {
+  transform: translateY(1.5px);
+}
+
+.ac-chip:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.ac-chip:has(input:disabled) {
+  opacity: 0.42;
+  filter: saturate(0.2);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   02C. ROCKER SWITCH — Sliding Smoked Acrylic Toggle
+   ========================================================================== */
+.ac-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.ac-switch input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+
+.ac-switch-well {
+  position: relative;
+  width: 64px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--well-deep);
+  border: 1px solid var(--divider);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+  display: flex;
+  align-items: center;
+}
+
+body.theme-light .ac-switch-well {
+  box-shadow: inset 0 2px 4px rgba(24, 22, 34, 0.16);
+}
+
+/* Faint inner OFF / ON indicator slits etched into the well */
+.ac-switch-well::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ac-switch-well::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 2px;
+  height: 10px;
+  border-radius: 1px;
+  transform: translateY(-50%);
+  background: var(--c-glow-soft);
+}
+
+.ac-switch-puck {
+  position: relative;
+  z-index: 2;
+  width: 28px;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(180deg, var(--off-top) 0%, var(--off-mid) 60%, var(--off-bot) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -2.5px 0 var(--off-led),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(0);
+  transition:
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/* Top gloss hairline on puck */
+.ac-switch-puck::before {
+  content: '';
+  position: absolute;
+  left: 4px; right: 4px; top: 2px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+}
+
+/* Vertical center notch (callback to Rizu's Capsule Grip!) */
+.ac-switch-puck::after {
+  content: '';
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  background: rgba(16, 14, 24, 0.55);
+  transform: translateY(-1px);
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+
+.ac-switch:hover .ac-switch-well {
+  border-color: var(--c-rim);
+}
+.ac-switch:hover { color: var(--ink-strong); }
+
+.ac-switch input:checked + .ac-switch-well {
+  border-color: var(--c-main);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 0 14px -4px var(--c-glow),
+    0 0 12px -4px var(--c-glow);
+}
+
+.ac-switch input:checked + .ac-switch-well .ac-switch-puck {
+  transform: translateX(28px);
+  background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 58%, var(--c-ac-bot) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -3px 0 var(--c-bright),
+    inset 0 -14px 12px -6px var(--c-glow),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.ac-switch input:checked + .ac-switch-well .ac-switch-puck::after {
+  background: var(--c-bright);
+  box-shadow: 0 0 6px var(--c-main);
+}
+
+.ac-switch:active .ac-switch-puck {
+  width: 32px;
+}
+.ac-switch input:checked:active + .ac-switch-well .ac-switch-puck {
+  transform: translateX(24px);
+}
+
+.ac-switch input:checked ~ .ac-switch-lbl { color: var(--ink-strong); }
+.ac-switch input:focus-visible + .ac-switch-well { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ac-switch:has(input:disabled) { opacity: 0.42; filter: saturate(0.2); pointer-events: none; }
+
+/* ==========================================================================
+   02D. SLIDING GLASSY LAMP BANK — Frosted Acrylic Glider Switch
+   ========================================================================== */
+.ac-bank {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--well-deep);
+  border: 1px solid var(--divider);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.56);
+  isolation: isolate;
+}
+
+body.theme-light .ac-bank {
+  box-shadow: inset 0 2px 4px rgba(24, 22, 34, 0.14);
+}
+
+/* Single sliding smoked-acrylic glass puck */
+.ac-bank-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 60px;
+  border-radius: 7px;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(0, 0, 0, 0.14) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c-ac-top) 78%, transparent) 0%, color-mix(in srgb, var(--c-ac-mid) 74%, transparent) 58%, color-mix(in srgb, var(--c-ac-bot) 82%, transparent) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow:
+    0 0 0 1px var(--c-rim),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -3px 0 var(--c-bright),
+    inset 0 -18px 16px -8px var(--c-glow),
+    0 2px 14px -3px var(--c-glow);
+  transform: translateX(4px);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms ease,
+    filter 120ms ease;
+}
+
+/* Concave top gloss hairline on the sliding glass puck */
+.ac-bank-thumb::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+}
+
+/* Disable slide animation on initial page layout */
+.ac-bank:not(.is-ready) .ac-bank-thumb {
+  transition: none;
+}
+
+.ac-bank.is-pressing .ac-bank-thumb {
+  filter: brightness(0.94);
+  box-shadow:
+    0 0 0 1px var(--c-main),
+    inset 0 2.5px 6px rgba(0, 0, 0, 0.35),
+    inset 0 -2px 0 var(--c-main),
+    inset 0 -14px 12px -6px var(--c-glow);
+}
+
+body.theme-light .ac-bank-thumb {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.18) 52%, transparent 100%),
+    linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 58%, var(--c-ac-bot) 100%);
+  box-shadow:
+    0 0 0 1px var(--c-rim),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -3px 0 var(--c-main),
+    inset 0 -14px 12px -8px var(--c-glow-soft),
+    0 2px 8px -2px rgba(24, 22, 34, 0.14);
+}
+
+.ac-bank-key {
+  appearance: none;
+  position: relative;
+  z-index: 2;
+  border: 0;
+  outline: none;
+  background: transparent;
+  min-width: 56px;
+  height: 36px;
+  padding: 0 16px 2px;
+  border-radius: 7px;
+  cursor: pointer;
+  font: 700 13px/1 'Rubik', sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+  transition: color 160ms ease;
+}
+
+.ac-bank-key:hover:not(.is-on) {
+  color: var(--ink-soft);
+}
+
+.ac-bank-key.is-on {
+  color: var(--ink-strong);
+  text-shadow: 0 1px 6px var(--c-glow-soft);
+}
+
+body.theme-light .ac-bank-key.is-on {
+  color: #181622;
+  text-shadow: none;
+}
+
+.ac-bank-key:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.card--dropped {
+  opacity: 0.52;
+  border-style: dashed;
+  border-color: var(--divider);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   SLIDER SHARED WRAP
+   ========================================================================== */
+.sl-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 78px;
+  align-items: center;
+  gap: 16px;
+}
+
+.sl-row--2col {
+  grid-template-columns: 150px 1fr;
+}
+
+@media (max-width: 600px) {
+  .sl-row {
+    grid-template-columns: 1fr 72px;
+  }
+  .sl-row .sl-lbl {
+    grid-column: 1 / -1;
+    margin-bottom: -8px;
+  }
+}
+
+.sl-lbl {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sl-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+/* Recessed numeric readout with dimmed leading zeros (per Rizu Style Guide!) */
+.sl-readout {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--well-deep);
+  border: 1px solid var(--divider);
+  box-shadow: inset 0 1.5px 4px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-light .sl-readout {
+  box-shadow: inset 0 1.5px 3px rgba(24, 22, 34, 0.12);
+}
+
+.sl-readout .lz { color: var(--ink-faint); }
+.sl-readout .unit { color: var(--ink-muted); font-size: 11px; margin-left: 2px; }
+
+/* Base invisible input overlay for custom tracks */
+.sl-input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 38px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.sl-input::-webkit-slider-runnable-track { background: transparent; height: 100%; }
+.sl-input::-moz-range-track { background: transparent; height: 100%; }
+.sl-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 38px;
+  background: transparent;
+  border: 0;
+  cursor: grab;
+}
+.sl-input:active::-webkit-slider-thumb { cursor: grabbing; }
+.sl-input::-moz-range-thumb {
+  width: 24px;
+  height: 38px;
+  background: transparent;
+  border: 0;
+  cursor: grab;
+}
+.sl-input:active::-moz-range-thumb { cursor: grabbing; }
+
+/* ==========================================================================
+   03A. ILLUMINATED FADER WELL (Chonky Bar + Acrylic Capsule Grip)
+   ========================================================================== */
+.sl-fader {
+  --val: 65%;
+  position: relative;
+  height: 38px;
+  display: flex;
+  align-items: center;
+}
+
+.sl-fader-well {
+  position: absolute;
+  left: 0; right: 0;
+  height: 28px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--well-deep);
+  border: 1px solid var(--divider);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+body.theme-light .sl-fader-well {
+  box-shadow: inset 0 2px 4px rgba(24, 22, 34, 0.16);
+}
+
+.sl-fader-fill {
+  position: relative;
+  height: 100%;
+  width: var(--val);
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 56%, var(--c-ac-bot) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -3px 0 var(--c-main),
+    inset 0 -14px 12px -6px var(--c-glow),
+    0 0 12px -2px var(--c-glow-soft);
+  transition: box-shadow 140ms ease, filter 120ms ease;
+}
+
+/* Concave top gloss hairline on the fill bar */
+.sl-fader-fill::before {
+  content: '';
+  position: absolute;
+  left: 4px; right: 4px; top: 2px; height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.34), transparent);
+}
+
+.sl-fader-grip {
+  position: absolute;
+  top: 50%;
+  left: calc(10px + (100% - 20px) * var(--val-num, 0.65));
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 36px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #524a78 0%, #3a3457 58%, #2b2642 100%);
+  border: 2px solid var(--hard-edge);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -3px 0 var(--c-main),
+    0 3px 8px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+  transition: box-shadow 140ms ease, background 140ms ease, transform 90ms ease;
+}
+
+body.theme-light .sl-fader-grip {
+  background: linear-gradient(180deg, #ffffff 0%, #eef1f7 60%, #dfe5f0 100%);
+  border-color: #262338;
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    inset 0 -3px 0 var(--c-main),
+    0 2px 6px rgba(24, 22, 34, 0.22);
+}
+
+.sl-fader-grip::after {
+  content: '';
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--c-main);
+  box-shadow: 0 0 6px var(--c-glow);
+  transform: translateY(-1px);
+  transition: background 120ms ease, box-shadow 140ms ease;
+}
+
+.sl-fader:hover .sl-fader-well,
+.sl-fader:focus-within .sl-fader-well {
+  border-color: var(--c-rim);
+}
+
+.sl-fader:hover .sl-fader-fill,
+.sl-fader:focus-within .sl-fader-fill {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -3.5px 0 var(--c-bright),
+    inset 0 -16px 14px -5px var(--c-glow),
+    0 0 16px -2px var(--c-glow);
+}
+
+.sl-fader:hover .sl-fader-grip,
+.sl-fader:focus-within .sl-fader-grip {
+  background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 58%, var(--c-ac-bot) 100%);
+  box-shadow:
+    0 0 0 1px var(--c-main),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -3.5px 0 var(--c-bright),
+    0 0 14px -2px var(--c-glow),
+    0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.sl-fader:hover .sl-fader-grip::after,
+.sl-fader:focus-within .sl-fader-grip::after {
+  background: var(--c-bright);
+  box-shadow: 0 0 9px var(--c-bright);
+}
+
+.sl-fader:has(.sl-input:active) .sl-fader-grip {
+  transform: translate(-50%, -48%) scale(0.96, 1.03);
+}
+
+.sl-fader .sl-input:focus-visible ~ .sl-fader-well {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   03B. STUDIO CONSOLE FADER — Etched Ticks + Wide Machined Cap
+   ========================================================================== */
+.sl-console {
+  position: relative;
+  height: 46px;
+  display: flex;
+  align-items: center;
+}
+
+/* Ruler ticks behind slot */
+.sl-console-ticks {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 2px;
+  bottom: 2px;
+  pointer-events: none;
+  background-image:
+    /* Minor ticks */
+    repeating-linear-gradient(
+      90deg,
+      var(--tick-color) 0,
+      var(--tick-color) 1px,
+      transparent 1px,
+      transparent 5%
+    ),
+    /* Major ticks */
+    repeating-linear-gradient(
+      90deg,
+      var(--tick-major) 0,
+      var(--tick-major) 1.5px,
+      transparent 1.5px,
+      transparent 25%
+    );
+  background-size: 100% 6px, 100% 10px;
+  background-repeat: no-repeat;
+  background-position: 0 0, 0 0;
+  border-right: 1.5px solid var(--tick-major);
+  opacity: 0.9;
+}
+
+.sl-console-ticks::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      var(--tick-color) 0,
+      var(--tick-color) 1px,
+      transparent 1px,
+      transparent 5%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--tick-major) 0,
+      var(--tick-major) 1.5px,
+      transparent 1.5px,
+      transparent 25%
+    );
+  background-size: 100% 6px, 100% 10px;
+  background-repeat: no-repeat;
+  background-position: 0 100%, 0 100%;
+}
+
+.sl-console-slot {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--well-deep);
+  border: 1px solid var(--hard-edge);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.sl-console-glow {
+  height: 100%;
+  width: var(--val, 60%);
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--c-deep) 0%, var(--c-main) 65%, var(--c-bright) 100%);
+  box-shadow: 0 0 10px var(--c-glow);
+}
+
+/* Wide machined acrylic fader cap */
+.sl-console-cap {
+  position: absolute;
+  top: 50%;
+  left: calc(12px + (100% - 24px) * var(--val-num, 0.6));
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 36px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #564f7a 0%, #3d375a 32%, #29243d 70%, #3a3456 100%);
+  border: 2px solid var(--hard-edge);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 4px 10px rgba(0, 0, 0, 0.52);
+  pointer-events: none;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transition: box-shadow 130ms ease, filter 120ms ease;
+}
+
+body.theme-light .sl-console-cap {
+  background: linear-gradient(180deg, #ffffff 0%, #ebeff7 34%, #d8dfec 70%, #eef1f8 100%);
+  border-color: #2c2840;
+}
+
+/* Center illuminated needle slit + twin grip grooves */
+.sl-console-cap::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: var(--c-main);
+  box-shadow: 0 0 7px var(--c-glow);
+  transition: background 120ms ease, box-shadow 140ms ease;
+}
+
+.sl-console-cap::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+}
+
+.sl-console .sl-input { height: 46px; }
+.sl-console:hover .sl-console-cap,
+.sl-console:focus-within .sl-console-cap {
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 1px var(--c-rim),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
+    0 0 14px -3px var(--c-glow),
+    0 4px 10px rgba(0, 0, 0, 0.52);
+}
+.sl-console:hover .sl-console-cap::before,
+.sl-console:focus-within .sl-console-cap::before {
+  background: var(--c-bright);
+  box-shadow: 0 0 10px var(--c-bright);
+}
+.sl-console .sl-input:focus-visible ~ .sl-console-slot {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+/* ==========================================================================
+   03C. SEGMENTED LED METER SLIDER — Retro Arcade VU Bar
+   ========================================================================== */
+.sl-meter {
+  position: relative;
+  height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.sl-meter-well {
+  position: absolute;
+  inset: 4px 0;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--well-deep);
+  border: 1px solid var(--divider);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3px;
+  transition: border-color 140ms ease;
+}
+
+body.theme-light .sl-meter-well {
+  box-shadow: inset 0 2px 4px rgba(24, 22, 34, 0.16);
+}
+
+.sl-seg {
+  position: relative;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.015) 100%);
+  box-shadow: inset 0 -1.5px 0 rgba(255, 255, 255, 0.04);
+  transition: background 90ms ease, box-shadow 110ms ease;
+}
+
+body.theme-light .sl-seg {
+  background: rgba(24, 22, 34, 0.08);
+}
+
+.sl-seg.is-lit {
+  background: linear-gradient(180deg, var(--seg-hi, var(--c-bright)) 0%, var(--seg-c, var(--c-main)) 60%, var(--seg-lo, var(--c-deep)) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.18),
+    0 0 8px -1px var(--seg-glow, var(--c-glow));
+}
+
+/* VU spectrum colors (optional .is-vu) */
+.sl-meter.is-vu .sl-seg[data-zone="mid"] {
+  --seg-hi: #ffd666; --seg-c: #f5b82e; --seg-lo: #9c6b05; --seg-glow: rgba(245, 184, 46, 0.45);
+}
+.sl-meter.is-vu .sl-seg[data-zone="hot"] {
+  --seg-hi: #ff7a86; --seg-c: #ff4d5e; --seg-lo: #941b29; --seg-glow: rgba(255, 77, 94, 0.5);
+}
+
+.sl-meter:hover .sl-meter-well,
+.sl-meter:focus-within .sl-meter-well {
+  border-color: var(--c-rim);
+}
+
+.sl-meter .sl-input:focus-visible ~ .sl-meter-well {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   03D. INLINE ACRYLIC BAR — Sleek Dense-Row Slider (No Protruding Thumb)
+   ========================================================================== */
+.sl-inline {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+.sl-inline-well {
+  position: absolute;
+  inset: 0;
+  padding: 3px;
+  border-radius: 7px;
+  background: var(--well-deep);
+  border: 1px solid var(--divider);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  transition: border-color 140ms ease;
+}
+
+body.theme-light .sl-inline-well {
+  box-shadow: inset 0 2px 4px rgba(24, 22, 34, 0.14);
+}
+
+.sl-inline-fill {
+  position: relative;
+  height: 100%;
+  width: var(--val, 50%);
+  min-width: 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--c-ac-top) 0%, var(--c-ac-mid) 56%, var(--c-ac-bot) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -3px 0 var(--c-main),
+    inset 0 -14px 12px -6px var(--c-glow),
+    inset -3px 0 0 var(--c-bright),
+    0 0 12px -2px var(--c-glow-soft);
+  transition: filter 120ms ease, box-shadow 140ms ease;
+}
+
+.sl-inline-fill::before {
+  content: '';
+  position: absolute;
+  left: 4px; right: 5px; top: 2px; height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.36));
+}
+
+.sl-inline-val {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  pointer-events: none;
+  z-index: 3;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+body.theme-light .sl-inline-val { text-shadow: none; color: var(--ink-strong); }
+
+.sl-inline .sl-input { height: 28px; }
+.sl-inline:hover .sl-inline-well,
+.sl-inline:focus-within .sl-inline-well { border-color: var(--c-rim); }
+.sl-inline:hover .sl-inline-fill,
+.sl-inline:focus-within .sl-inline-fill {
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -3.5px 0 var(--c-bright),
+    inset 0 -16px 14px -5px var(--c-glow),
+    inset -3.5px 0 0 #ffffff,
+    0 0 16px -1px var(--c-glow);
+}
+.sl-inline .sl-input:focus-visible ~ .sl-inline-well {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   04. FULL SETTINGS DECK MOCKUP
+   ========================================================================== */
+.deck {
+  background: var(--panel);
+  border-radius: 12px;
+  border: 2px solid var(--hard-edge);
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+
+.deck-head {
+  padding: 16px 24px;
+  background: var(--header);
+  border-bottom: 1px solid var(--divider);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.deck-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.deck-body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.deck-row {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--divider);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  transition: background-color 120ms ease;
+}
+
+.deck-row:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+body.theme-light .deck-row:hover {
+  background: rgba(24, 22, 34, 0.025);
+}
+
+.deck-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+}
+
+.deck-row-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.deck-row-desc {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.deck-row-ctrl {
+  flex: 1;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.deck-row-ctrl .sl-fader,
+.deck-row-ctrl .sl-console,
+.deck-row-ctrl .sl-meter,
+.deck-row-ctrl .sl-inline {
+  flex: 1;
+  min-width: 190px;
+}
+
+.deck-foot {
+  padding: 16px 24px;
+  background: var(--header);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.deck-foot-right {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; }
+}

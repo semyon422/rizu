@@ -1,0 +1,14 @@
+{
+  "fader_fill_amber_hot": 16,
+  "fader_fill_amber_idle": 16,
+  "fader_fill_info_hot": 16,
+  "fader_fill_info_idle": 16,
+  "fader_fill_primary_hot": 16,
+  "fader_fill_primary_idle": 16,
+  "fader_glow_hot": 32,
+  "fader_glow_idle": 32,
+  "fader_well_amber_hot": 24,
+  "fader_well_idle": 24,
+  "fader_well_info_hot": 24,
+  "fader_well_primary_hot": 24
+}

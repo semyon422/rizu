@@ -52,7 +52,6 @@ end
 function MainMenu:updateSelection()
 	for i, button in ipairs(self.buttons) do
 		button.variant = i == self.selected and "primary" or "secondary"
-		button.navigation_focus = i == self.selected
 	end
 end
 

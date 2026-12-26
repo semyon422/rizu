@@ -3,44 +3,69 @@ local Stub = require("ui.screens.Stub")
 local Painter = require("gui.Painter")
 local Policy = require("ui.Policy")
 local Button = require("ui.views.Button")
+local Slider = require("ui.views.Slider")
 local Colors = require("ui.Colors")
+local ScrollView = require("gui.ScrollView")
+
+---@class ui.screens.TestScreen.SliderRow
+---@field label string
+---@field slider ui.Slider
+---@field value_text string
+---@field format fun(value: number): string
+---@field accent gui.Color
 
 ---@class ui.screens.TestScreen : ui.screens.Stub
 ---@operator call: ui.screens.TestScreen
 ---@field samples ui.Text.Batch[]
 ---@field buttons ui.Button[]
+---@field sliders ui.Slider[]
+---@field scroll gui.ScrollView
 ---@field last_action string
 local TestScreen = Stub + {}
 
 TestScreen.title = "Test screen"
 
+local LEFT = 300
+local CONTENT_HEIGHT = 1700
+local FONT_SAMPLES_Y = 930
+local SLIDER_Y = 458
+local SLIDER_STEP = 92
+local SLIDER_WIDTH = 620
+
 ---@param ui ui.UserInterface
 function TestScreen:new(ui)
 	Stub.new(self, ui)
 	local viewport = ui.screen_manager.viewport
+	self.root:setDraw(nil)
+	local scroll = ScrollView()
+	scroll:setRect(0, 0, Policy.width, Policy.height)
+	scroll.content:setRect(0, 0, Policy.width, CONTENT_HEIGHT)
+	self.scroll = scroll
+	self.root:add(scroll)
+	local content = scroll.content
 	local sizes = {10, 12, 14, 16, 20, 24, 32, 48}
 	local info = Text.newBatch("Regular", 21, function(batch)
 		local size = assert(viewport.gate.built)
 		batch:add(("%d x %d pixels | DPI %.2f | viewport %.3fx | rebuilds %d"):format(
-			size.width, size.height, size.dpi, Text.scale, viewport.rebuilds), 48, 108)
+			size.width, size.height, size.dpi, Text.scale, viewport.rebuilds), LEFT, 100)
 	end)
 	local hints = Text.newBatch("Regular", 18, function(batch)
-		batch:add("1920 x 1080 design space | Esc to return", 48, 146)
-		batch:add("Resize the window. Black for 150 ms after the final resize event.", 48, 176)
+		batch:add("Scroll or drag the page · Esc to return", LEFT, 144)
 	end)
 	local labels = Text.newBatch("Medium", 14, function(batch)
 		for i, n in ipairs(sizes) do
 			batch:add(("%d design units / %d physical px"):format(n, Policy.font_size(n, Text.scale)),
-				48, 234 + (i - 1) * 94)
+				LEFT, FONT_SAMPLES_Y + (i - 1) * 90)
 		end
 	end)
 	self.samples = {}
 	for i, n in ipairs(sizes) do
 		self.samples[i] = Text.newBatch(i % 2 == 0 and "Bold" or "Regular", n, function(batch)
-			batch:add("rizu  AaBbCc  0123456789  ilI|!", 48, 260 + (i - 1) * 94)
+			batch:add("rizu  AaBbCc  0123456789  ilI|!", LEFT, FONT_SAMPLES_Y + 26 + (i - 1) * 90)
 		end)
 	end
-	self.buttons = {}
+
+	self.buttons, self.sliders = {}, {}
 	self.last_action = "—"
 	local button_labels = {"Primary", "Secondary", "Danger", "Small"}
 	---@type ui.Button.Variant[]
@@ -48,53 +73,60 @@ function TestScreen:new(ui)
 	for i, label in ipairs(button_labels) do
 		local button = Button(label, variants[i], i == 4 and "small" or "normal", function()
 			self.last_action = label
-		end):place(1056 + (i - 1) % 3 * 188, 204 + math.floor((i - 1) / 3) * 62, 172, i == 2 and 54 or nil)
+		end):place(LEFT + (i - 1) * 188, 254, 172, i == 2 and 54 or nil)
 		self.buttons[i] = button
-		self.root:add(button)
+		content:add(button)
 	end
-	self.root:setDraw(function()
+
+	---@type ui.screens.TestScreen.SliderRow[]
+	local rows = {}
+	---@param label string
+	---@param slider ui.Slider
+	---@param format fun(value: number): string
+	---@param accent gui.Color
+	---@param height number?
+	local function addSlider(label, slider, format, accent, height)
+		local index = #rows + 1
+		local row = {label = label, slider = slider, value_text = format(slider:getValue()), format = format, accent = accent}
+		rows[index] = row
+		slider.on_change = function(value) row.value_text = row.format(value) end
+		slider:place(LEFT, SLIDER_Y + 28 + (index - 1) * SLIDER_STEP, SLIDER_WIDTH, height)
+		self.sliders[index] = slider
+		content:add(slider)
+	end
+
+	addSlider("Master volume", Slider(0, 1, 0.01, 0.72), function(n) return ("%d%%"):format(math.floor(n * 100 + 0.5)) end, Colors.accent)
+	addSlider("Scroll speed", Slider(1, 40, 1, 28, nil, "info"), function(n) return ("%dx"):format(n) end, Colors.cyan, 46)
+	addSlider("Background dim", Slider(0, 1, 0.01, 0.85, nil, "amber"), function(n) return ("%d%%"):format(math.floor(n * 100 + 0.5)) end, Colors.amber)
+
+	content:setDraw(function()
+		Painter.setColorTable(Colors.ink_strong)
+		Text.print("Bold", 42, "UI Test screen", LEFT, 40)
 		Painter.setColorTable(Colors.ink_muted)
 		info:draw()
 		hints:draw()
+		Painter.setColorTable(Colors.ink_strong)
+		Text.print("Bold", 32, "Buttons", LEFT, 206)
+		Painter.setColorTable(Colors.cyan)
+		Text.print("Medium", 20, "Last action: " .. self.last_action, LEFT, 340)
+		Painter.setColorTable(Colors.ink_strong)
+		Text.print("Bold", 32, "Sliders", LEFT, 405)
+		for i, row in ipairs(rows) do
+			local y = SLIDER_Y + (i - 1) * SLIDER_STEP
+			Painter.setColorTable(Colors.ink_strong)
+			Text.print("Medium", 18, row.label, LEFT, y)
+			Painter.setColorTable(row.slider:isActive() and row.accent or Colors.ink_strong)
+			Text.printf("Bold", 18, row.value_text, LEFT, y, SLIDER_WIDTH, "right")
+		end
+		Painter.setColorTable(Colors.ink_muted)
+		Text.print("Regular", 16, "Click the track or drag the grip", LEFT, 746)
+		Painter.setColorTable(Colors.ink_strong)
+		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 852)
+		Painter.setColorTable(Colors.ink_muted)
 		labels:draw()
 		Painter.setColorTable(Colors.ink_strong)
-		Text.print("Bold", 48, "Pixel-native fonts", 48, 40)
 		for _, batch in ipairs(self.samples) do batch:draw() end
-		Painter.setColorTable(Colors.ink_strong)
-		Text.print("Bold", 36, "Buttons", 1056, 40)
-		Painter.setColorTable(Colors.ink_muted)
-		Text.print("Medium", 16, "Rizu style guide / dark reference", 1056, 98)
-		Painter.setColorTable(Colors.ink_strong)
-
-		Painter.setColorTable(Colors.ink_muted)
-		Text.print("Medium", 16, "Tab / Shift+Tab · Enter or Space · Click to press", 1056, 345)
-		Painter.setColorTable(Colors.cyan)
-		Text.print("Medium", 20, "Last action: " .. self.last_action, 1056, 387)
 	end)
-end
-
----@param event {name: string, time: number, [integer]: any}
----@param modifiers gui.ModifierKeys?
----@return boolean?
-function TestScreen:receive(event, modifiers)
-	if event.name == "keypressed" and event[1] == "tab" and self.inputs then
-		local index = 0
-		for i, button in ipairs(self.buttons) do
-			if self.inputs.keyboard_focus == button then index = i; break end
-		end
-		local step = modifiers and modifiers.shift and -1 or 1
-		if index == 0 and step == -1 then index = 1 end
-		for _ = 1, #self.buttons do
-			index = (index - 1 + step) % #self.buttons + 1
-			local button = self.buttons[index]
-			if button.enabled then
-				self.inputs:setKeyboardFocus(button, modifiers or {control = false, shift = false, alt = false, super = false})
-				return true
-			end
-		end
-		return true
-	end
-	return Stub.receive(self, event)
 end
 
 return TestScreen

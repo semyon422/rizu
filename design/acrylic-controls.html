@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rizu — Smoked Acrylic Lamp Controls</title>
+  <link rel="stylesheet" href="acrylic-controls.css">
+</head>
+<body>
+  <!-- Lucide-style Icons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M7 5.2v13.6a1 1 0 0 0 1.52.85l10.9-6.8a1 1 0 0 0 0-1.7L8.52 4.35A1 1 0 0 0 7 5.2Z"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 6 9 17l-5-5"/>
+      </symbol>
+      <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/>
+        <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+      </symbol>
+      <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="page-header">
+    <div class="header-inner">
+      <div>
+        <div class="eyebrow">Rizu Hardware Language</div>
+        <h1 class="page-title">Smoked Acrylic Lamp Kit</h1>
+        <p class="page-subtitle">Buttons, checkboxes, rocker switches, lamp banks, and faders built from the exact same smoked-acrylic glass, recessed bezel well, top hairline gloss, and bottom LED bloom. Click and drag everything.</p>
+      </div>
+      <div class="header-controls">
+        <div class="seg-switch" role="group" aria-label="Surface theme">
+          <button type="button" class="seg-btn is-active" data-theme="dark">Dark</button>
+          <button type="button" class="seg-btn" data-theme="light">Light</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- 01 Buttons Anchor -->
+    <div class="section-label">01 · Buttons (Anchor)</div>
+    <section class="card">
+      <div class="card-body card-body--well">
+        <div class="row">
+          <button type="button" class="ac-btn v-primary"><span class="cap"><svg><use href="#i-play"/></svg></span><span class="txt">Play Map</span></button>
+          <button type="button" class="ac-btn v-secondary"><span class="cap"><svg><use href="#i-refresh"/></svg></span><span class="txt">Rescan</span></button>
+          <button type="button" class="ac-btn v-info"><span class="cap"><svg><use href="#i-download"/></svg></span><span class="txt">Download</span></button>
+          <button type="button" class="ac-btn v-amber"><span class="cap"><svg><use href="#i-star"/></svg></span><span class="txt">Favorite</span></button>
+          <button type="button" class="ac-btn v-danger"><span class="cap"><svg><use href="#i-trash"/></svg></span><span class="txt">Delete</span></button>
+          <button type="button" class="ac-btn v-secondary btn-icon" aria-label="Favorite"><span class="cap"><svg><use href="#i-star"/></svg></span></button>
+          <button type="button" class="ac-btn v-primary" disabled><span class="cap"><svg><use href="#i-play"/></svg></span><span class="txt">Unpowered</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 Checkboxes & Toggles -->
+    <div class="section-label">02 · Checkboxes, Switches &amp; Lamp Banks</div>
+    <div class="card-grid">
+      <!-- 2A: Square Lamp Checkbox -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <span class="badge badge--pick">2A · Keycap</span>
+            <h2 class="card-title">Acrylic Lamp Checkbox</h2>
+          </div>
+          <span class="card-tag">Square backlit micro-key</span>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <label class="ac-check v-primary"><input type="checkbox" checked><span class="ac-check-box"><svg><use href="#i-check"/></svg></span><span class="ac-check-lbl">Auto-offset</span></label>
+            <label class="ac-check v-info"><input type="checkbox" checked><span class="ac-check-box"><svg><use href="#i-check"/></svg></span><span class="ac-check-lbl">Hitsounds</span></label>
+            <label class="ac-check v-amber"><input type="checkbox" checked><span class="ac-check-box"><svg><use href="#i-check"/></svg></span><span class="ac-check-lbl">Storyboard</span></label>
+            <label class="ac-check v-danger"><input type="checkbox" checked><span class="ac-check-box"><svg><use href="#i-check"/></svg></span><span class="ac-check-lbl">No-Fail</span></label>
+            <label class="ac-check v-primary"><input type="checkbox"><span class="ac-check-box"><svg><use href="#i-check"/></svg></span><span class="ac-check-lbl">Off</span></label>
+            <label class="ac-check v-primary"><input type="checkbox" disabled><span class="ac-check-box"><svg><use href="#i-check"/></svg></span><span class="ac-check-lbl">Locked</span></label>
+          </div>
+          <p class="card-note"><strong>Feel:</strong> Unchecked is calm unlit smoked glass; checked powers on the bottom LED slit and blooms upward behind the checkmark.</p>
+        </div>
+      </section>
+
+      <!-- 2B: Split Indicator Chip -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <span class="badge">2B · Split Chip</span>
+            <h2 class="card-title">Indicator Toggle Button</h2>
+          </div>
+          <span class="card-tag">Matches button seam + LED bay</span>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <label class="ac-chip v-primary"><input type="checkbox" checked><span class="ac-chip-lamp"><span class="ac-chip-dot"></span></span><span class="ac-chip-txt">Pauses</span></label>
+            <label class="ac-chip v-info"><input type="checkbox" checked><span class="ac-chip-lamp"><span class="ac-chip-dot"></span></span><span class="ac-chip-txt">Pitch Shift</span></label>
+            <label class="ac-chip v-amber"><input type="checkbox"><span class="ac-chip-lamp"><span class="ac-chip-dot"></span></span><span class="ac-chip-txt">Mirror</span></label>
+            <label class="ac-chip v-danger"><input type="checkbox"><span class="ac-chip-lamp"><span class="ac-chip-dot"></span></span><span class="ac-chip-txt">Sudden</span></label>
+            <label class="ac-chip v-primary"><input type="checkbox" disabled><span class="ac-chip-lamp"><span class="ac-chip-dot"></span></span><span class="ac-chip-txt">Locked</span></label>
+          </div>
+          <p class="card-note"><strong>Feel:</strong> Built like a literal arcade mod-toggle button — killer for song-select modifiers (Mirror, Random, Pitch, Pauses).</p>
+        </div>
+      </section>
+
+      <!-- 2C: Rocker Switch -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <span class="badge badge--pick">2C · Switch</span>
+            <h2 class="card-title">Acrylic Rocker Switch</h2>
+          </div>
+          <span class="card-tag">Sliding backlit console puck</span>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <label class="ac-switch v-primary"><input type="checkbox" checked><span class="ac-switch-well"><span class="ac-switch-puck"></span></span><span class="ac-switch-lbl">VSync</span></label>
+            <label class="ac-switch v-info"><input type="checkbox" checked><span class="ac-switch-well"><span class="ac-switch-puck"></span></span><span class="ac-switch-lbl">Raw Input</span></label>
+            <label class="ac-switch v-amber"><input type="checkbox"><span class="ac-switch-well"><span class="ac-switch-puck"></span></span><span class="ac-switch-lbl">Dim Video</span></label>
+            <label class="ac-switch v-danger"><input type="checkbox"><span class="ac-switch-well"><span class="ac-switch-puck"></span></span><span class="ac-switch-lbl">Strict Judge</span></label>
+          </div>
+          <p class="card-note"><strong>Feel:</strong> Smoked acrylic puck slides smoothly inside a recessed bezel well, stretching slightly on press and lighting its Capsule Grip notch.</p>
+        </div>
+      </section>
+
+      <!-- 2D: Sliding Glassy Lamp Bank -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <span class="badge badge--pick">2D · Updated</span>
+            <h2 class="card-title">Sliding Glassy Switch</h2>
+          </div>
+          <span class="card-tag">Single frosted acrylic puck glides between options</span>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="ac-bank v-primary" role="radiogroup" aria-label="Key count">
+              <span class="ac-bank-thumb" aria-hidden="true"></span>
+              <button type="button" class="ac-bank-key is-on" role="radio" aria-checked="true" data-bank>4K</button>
+              <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>5K</button>
+              <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>6K</button>
+              <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>7K</button>
+            </div>
+            <div class="ac-bank v-info" role="radiogroup" aria-label="Quality">
+              <span class="ac-bank-thumb" aria-hidden="true"></span>
+              <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>Low</button>
+              <button type="button" class="ac-bank-key is-on" role="radio" aria-checked="true" data-bank>Default</button>
+              <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>Custom</button>
+            </div>
+            <div class="ac-bank v-amber" role="radiogroup" aria-label="Leaderboard">
+              <span class="ac-bank-thumb" aria-hidden="true"></span>
+              <button type="button" class="ac-bank-key is-on" role="radio" aria-checked="true" data-bank>Overall</button>
+              <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>Speed</button>
+              <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>Stamina</button>
+            </div>
+          </div>
+          <p class="card-note"><strong>Feel:</strong> Translucent smoked-glass prism with a top gloss hairline and bottom LED bloom slides smoothly to fit both equal and variable-width labels.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- 03 Sliders / Faders -->
+    <div class="section-label">03 · Sliders &amp; Faders (Drag Live!)</div>
+    <div class="card-grid">
+      <!-- 3A: Illuminated Fader Well -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <span class="badge badge--pick">3A · Fader Well</span>
+            <h2 class="card-title">Acrylic Chonky Fader</h2>
+          </div>
+          <span class="card-tag">Direct evolution of Rizu's Capsule Grip</span>
+        </div>
+        <div class="card-body">
+          <div class="sl-row v-primary">
+            <div class="sl-lbl">Master Volume<span class="sl-sub">Lime primary</span></div>
+            <div class="sl-fader" data-slider="fader" data-unit="%">
+              <div class="sl-fader-well"><div class="sl-fader-fill"></div></div>
+              <div class="sl-fader-grip"></div>
+              <input class="sl-input" type="range" min="0" max="100" value="72" aria-label="Master volume">
+            </div>
+            <div class="sl-readout" data-readout></div>
+          </div>
+
+          <div class="sl-row v-info">
+            <div class="sl-lbl">Scroll Speed<span class="sl-sub">Cyan data</span></div>
+            <div class="sl-fader" data-slider="fader" data-unit="" data-pad="2">
+              <div class="sl-fader-well"><div class="sl-fader-fill"></div></div>
+              <div class="sl-fader-grip"></div>
+              <input class="sl-input" type="range" min="1" max="40" value="28" aria-label="Scroll speed">
+            </div>
+            <div class="sl-readout" data-readout></div>
+          </div>
+
+          <div class="sl-row v-amber">
+            <div class="sl-lbl">Background Dim<span class="sl-sub">Amber highlight</span></div>
+            <div class="sl-fader" data-slider="fader" data-unit="%">
+              <div class="sl-fader-well"><div class="sl-fader-fill"></div></div>
+              <div class="sl-fader-grip"></div>
+              <input class="sl-input" type="range" min="0" max="100" value="85" aria-label="Background dim">
+            </div>
+            <div class="sl-readout" data-readout></div>
+          </div>
+
+          <p class="card-note"><strong>Feel:</strong> Smoked acrylic fill bar inside a recessed dark well, topped by a gloss hairline. Hovering lights up the entire grip handle like a live studio channel.</p>
+        </div>
+      </section>
+
+      <!-- 3B: Studio Console Fader (Dropped) -->
+      <section class="card card--dropped">
+        <div class="card-head">
+          <div class="card-title-row">
+            <span class="badge">3B · Cut</span>
+            <h2 class="card-title">Studio Console Fader</h2>
+          </div>
+          <span class="card-tag">Skipped — ruler ticks add too much visual noise</span>
+        </div>
+        <div class="card-body">
+          <div class="sl-row v-primary">
+            <div class="sl-lbl">Music Level<span class="sl-sub">Main channel</span></div>
+            <div class="sl-console" data-slider="console" data-unit="%">
+              <div class="sl-console-ticks"></div>
+              <div class="sl-console-slot"><div class="sl-console-glow"></div></div>
+              <div class="sl-console-cap"></div>
+              <input class="sl-input" type="range" min="0" max="100" value="65" aria-label="Music level">
+            </div>
+            <div class="sl-readout" data-readout></div>
+          </div>
+
+          <div class="sl-row v-secondary">
+            <div class="sl-lbl">Effect Volume<span class="sl-sub">Lavender aux</span></div>
+            <div class="sl-console" data-slider="console" data-unit="%">
+              <div class="sl-console-ticks"></div>
+              <div class="sl-console-slot"><div class="sl-console-glow"></div></div>
+              <div class="sl-console-cap"></div>
+              <input class="sl-input" type="range" min="0" max="100" value="40" aria-label="Effect volume">
+            </div>
+            <div class="sl-readout" data-readout></div>
+          </div>
+
+          <div class="sl-row v-danger">
+            <div class="sl-lbl">Audio Offset<span class="sl-sub">Signed ms</span></div>
+            <div class="sl-console" data-slider="console" data-unit="ms" data-signed="true" data-pad="2">
+              <div class="sl-console-ticks"></div>
+              <div class="sl-console-slot"><div class="sl-console-glow"></div></div>
+              <div class="sl-console-cap"></div>
+              <input class="sl-input" type="range" min="-50" max="50" value="12" aria-label="Audio offset">
+            </div>
+            <div class="sl-readout" data-readout></div>
+          </div>
+
+          <p class="card-note"><strong>Feel:</strong> Pure DJMAX / IIDX effector energy — etched scale ticks, glowing channel groove, and a wide machined fader cap with a lit center needle.</p>
+        </div>
+      </section>
+
+      <!-- 3C: Segmented LED Meter -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <span class="badge">3C · VU Meter</span>
+            <h2 class="card-title">Segmented LED Meter</h2>
+          </div>
+          <span class="card-tag">20 backlit acrylic pips</span>
+        </div>
+        <div class="card-body">
+          <div class="sl-row v-primary">
+            <div class="sl-lbl">Output Gain<span class="sl-sub">VU ramp (lime→red)</span></div>
+            <div class="sl-meter is-vu" data-slider="meter" data-unit="%">
+              <div class="sl-meter-well" data-segments></div>
+              <input class="sl-input" type="range" min="0" max="100" value="75" aria-label="Output gain">
+            </div>
+            <div class="sl-readout" data-readout></div>
+          </div>
+
+          <div class="sl-row v-info">
+            <div class="sl-lbl">Hit Window<span class="sl-sub">Mono cyan</span></div>
+            <div class="sl-meter" data-slider="meter" data-unit="%">
+              <div class="sl-meter-well" data-segments></div>
+              <input class="sl-input" type="range" min="0" max="100" value="55" aria-label="Hit window">
+            </div>
+            <div class="sl-readout" data-readout></div>
+          </div>
+
+          <p class="card-note"><strong>Feel:</strong> Dragging snaps across 20 individual smoked-acrylic LED lamps inside a dark tray. Insanely gratifying for volume, EQ, or rate controls.</p>
+        </div>
+      </section>
+
+      <!-- 3D: Inline Smoked Bar -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <span class="badge">3D · Compact</span>
+            <h2 class="card-title">Inline Acrylic Bar</h2>
+          </div>
+          <span class="card-tag">Clean dense-row slider, leading edge glow</span>
+        </div>
+        <div class="card-body">
+          <div class="sl-row sl-row--2col v-primary">
+            <div class="sl-lbl">Note Size<span class="sl-sub">Dense lists</span></div>
+            <div class="sl-inline" data-slider="inline" data-unit="%">
+              <div class="sl-inline-well"><div class="sl-inline-fill"></div></div>
+              <span class="sl-inline-val" data-inline-val></span>
+              <input class="sl-input" type="range" min="0" max="100" value="62" aria-label="Note size">
+            </div>
+          </div>
+
+          <div class="sl-row sl-row--2col v-amber">
+            <div class="sl-lbl">Lane Cover<span class="sl-sub">Top shade</span></div>
+            <div class="sl-inline" data-slider="inline" data-unit="%">
+              <div class="sl-inline-well"><div class="sl-inline-fill"></div></div>
+              <span class="sl-inline-val" data-inline-val></span>
+              <input class="sl-input" type="range" min="0" max="100" value="34" aria-label="Lane cover">
+            </div>
+          </div>
+
+          <p class="card-note"><strong>Feel:</strong> Minimal footprint for stacked settings rows — zero protruding thumb, just a glossy beveled acrylic bar capped by a bright vertical LED edge.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- 04 Full Combined Settings Deck -->
+    <div class="section-label">04 · Locked-In Kit — Mini Settings Deck</div>
+    <section class="deck">
+      <div class="deck-head">
+        <div>
+          <h2 class="deck-title">Audio &amp; Gameplay</h2>
+        </div>
+        <div class="ac-bank v-primary" role="radiogroup" aria-label="Preset">
+          <span class="ac-bank-thumb" aria-hidden="true"></span>
+          <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>Default</button>
+          <button type="button" class="ac-bank-key is-on" role="radio" aria-checked="true" data-bank>Custom</button>
+          <button type="button" class="ac-bank-key" role="radio" aria-checked="false" data-bank>Stream</button>
+        </div>
+      </div>
+
+      <div class="deck-body">
+        <div class="deck-row">
+          <div class="deck-row-info">
+            <span class="deck-row-title">Master Volume</span>
+            <span class="deck-row-desc">Overall game loudness</span>
+          </div>
+          <div class="deck-row-ctrl v-primary">
+            <div class="sl-fader" data-slider="fader" data-unit="%">
+              <div class="sl-fader-well"><div class="sl-fader-fill"></div></div>
+              <div class="sl-fader-grip"></div>
+              <input class="sl-input" type="range" min="0" max="100" value="78" aria-label="Deck master volume">
+            </div>
+            <div class="sl-readout" data-readout style="min-width:68px"></div>
+          </div>
+        </div>
+
+        <div class="deck-row">
+          <div class="deck-row-info">
+            <span class="deck-row-title">Scroll Speed</span>
+            <span class="deck-row-desc">Notes flow speed in mania</span>
+          </div>
+          <div class="deck-row-ctrl v-info">
+            <div class="sl-fader" data-slider="fader" data-unit="" data-pad="2">
+              <div class="sl-fader-well"><div class="sl-fader-fill"></div></div>
+              <div class="sl-fader-grip"></div>
+              <input class="sl-input" type="range" min="1" max="40" value="30" aria-label="Deck scroll speed">
+            </div>
+            <div class="sl-readout" data-readout style="min-width:68px"></div>
+          </div>
+        </div>
+
+        <div class="deck-row">
+          <div class="deck-row-info">
+            <span class="deck-row-title">Hitsounds</span>
+            <span class="deck-row-desc">Play feedback sounds on hit</span>
+          </div>
+          <div class="deck-row-ctrl">
+            <label class="ac-switch v-info"><input type="checkbox" checked><span class="ac-switch-well"><span class="ac-switch-puck"></span></span><span class="ac-switch-lbl">Enabled</span></label>
+          </div>
+        </div>
+
+        <div class="deck-row">
+          <div class="deck-row-info">
+            <span class="deck-row-title">Raw Mouse Input</span>
+            <span class="deck-row-desc">Bypass OS cursor acceleration</span>
+          </div>
+          <div class="deck-row-ctrl">
+            <label class="ac-switch v-primary"><input type="checkbox" checked><span class="ac-switch-well"><span class="ac-switch-puck"></span></span><span class="ac-switch-lbl">Enabled</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="deck-foot">
+        <button type="button" class="ac-btn v-danger btn-sm"><span class="cap"><svg><use href="#i-trash"/></svg></span><span class="txt">Reset Defaults</span></button>
+        <div class="deck-foot-right">
+          <button type="button" class="ac-btn v-secondary btn-sm is-text-only"><span class="txt">Cancel</span></button>
+          <button type="button" class="ac-btn v-primary btn-sm"><span class="cap"><svg><use href="#i-save"/></svg></span><span class="txt">Apply Changes</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Dark / Light theme toggle
+    const themeBtns = document.querySelectorAll('[data-theme]');
+    themeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.body.classList.toggle('theme-light', btn.dataset.theme === 'light');
+        themeBtns.forEach(b => b.classList.toggle('is-active', b === btn));
+      });
+    });
+
+    // Sliding glassy lamp banks
+    document.querySelectorAll('.ac-bank').forEach(bank => {
+      const thumb = bank.querySelector('.ac-bank-thumb');
+      const keys = bank.querySelectorAll('[data-bank]');
+
+      function moveThumb() {
+        const active = bank.querySelector('.ac-bank-key.is-on') || keys[0];
+        if (!thumb || !active) return;
+        thumb.style.width = `${active.offsetWidth}px`;
+        thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+      }
+
+      keys.forEach(key => {
+        key.addEventListener('click', () => {
+          keys.forEach(k => {
+            const on = k === key;
+            k.classList.toggle('is-on', on);
+            k.setAttribute('aria-checked', on ? 'true' : 'false');
+          });
+          moveThumb();
+        });
+        key.addEventListener('pointerdown', () => bank.classList.add('is-pressing'));
+        key.addEventListener('pointerup', () => bank.classList.remove('is-pressing'));
+        key.addEventListener('pointerleave', () => bank.classList.remove('is-pressing'));
+      });
+
+      moveThumb();
+      requestAnimationFrame(() => bank.classList.add('is-ready'));
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(moveThumb);
+      }
+      window.addEventListener('resize', moveThumb);
+    });
+
+    // Format readout with Rizu's dimmed leading zeros
+    function formatReadout(value, unit, pad, signed) {
+      const n = Number(value);
+      const sign = signed ? (n > 0 ? '+' : n < 0 ? '-' : ' ') : '';
+      const abs = Math.abs(n);
+      const targetLen = pad || 3;
+      const str = String(abs);
+      const zeros = Math.max(0, targetLen - str.length);
+      const lzHtml = zeros > 0 ? `<span class="lz">${'0'.repeat(zeros)}</span>` : '';
+      const unitHtml = unit ? `<span class="unit">${unit}</span>` : '';
+      return `${sign}${lzHtml}${str}${unitHtml}`;
+    }
+
+    // Initialize all sliders
+    document.querySelectorAll('[data-slider]').forEach(wrap => {
+      const type = wrap.dataset.slider;
+      const unit = wrap.dataset.unit ?? '%';
+      const pad = wrap.dataset.pad ? Number(wrap.dataset.pad) : 3;
+      const signed = wrap.dataset.signed === 'true';
+      const input = wrap.querySelector('.sl-input');
+      const readout = wrap.parentElement.querySelector('[data-readout]');
+      const inlineVal = wrap.querySelector('[data-inline-val]');
+
+      // Build 20 LED segments for VU meters
+      const segHost = wrap.querySelector('[data-segments]');
+      let segs = [];
+      if (segHost) {
+        for (let i = 0; i < 20; i++) {
+          const seg = document.createElement('span');
+          seg.className = 'sl-seg';
+          if (i >= 17) seg.dataset.zone = 'hot';
+          else if (i >= 13) seg.dataset.zone = 'mid';
+          segHost.appendChild(seg);
+          segs.push(seg);
+        }
+      }
+
+      function sync() {
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const val = Number(input.value);
+        const ratio = (val - min) / (max - min);
+        const pct = (ratio * 100).toFixed(2) + '%';
+
+        wrap.style.setProperty('--val', pct);
+        wrap.style.setProperty('--val-num', ratio.toFixed(4));
+
+        if (readout) {
+          readout.innerHTML = formatReadout(val, unit, pad, signed);
+        }
+        if (inlineVal) {
+          inlineVal.textContent = `${val}${unit}`;
+        }
+        if (type === 'meter') {
+          const litCount = Math.round(ratio * segs.length);
+          segs.forEach((s, i) => s.classList.toggle('is-lit', i < litCount));
+        }
+      }
+
+      input.addEventListener('input', sync);
+      sync();
+    });
+  </script>
+</body>
+</html>

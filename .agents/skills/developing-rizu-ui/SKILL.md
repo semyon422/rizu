@@ -21,7 +21,7 @@ The dark palette comes from the style guide; use `ui.Colors`. Draw sprites direc
 
 Implement reusable controls from the style guide; keep their behavior and proportions in the component code rather than duplicating a per-control specification here. Prefer shared white masks and direct drawing. Keep decorative and input geometry separate where needed, preserve native glyph sizes, and let the screen own values and placement.
 
-Author reusable shapes in `design/ui_atlas/sprites.lua`; original PNG/SVG artwork can live in its `png/` and `svg/` subdirectories. Keep flat geometry white, tint with Painter, and only bake colors for truly multi-color artwork. Use `ui.Atlas` to access compiled strips and sprites.
+Author reusable shapes in `design/ui_atlas/sprites.lua`; original PNG/SVG artwork can live in its `png/` and `svg/` subdirectories. Keep flat geometry white, tint with Painter, and only bake colors for truly multi-color artwork. Use `ui.Atlas` to access compiled strips and sprites. For raster artwork, `design/ui_atlas/png/strips.json` declares fixed-height horizontal cap widths (source pixels). Keep any offline authoring scripts alongside the PNG sources; running them is not required for normal atlas builds.
 Build from the root with `python3 scripts/build_ui_atlas.py` (developer dependencies: Python, CairoSVG, Pillow, Cairo and Lua/LuaJIT). Keep `resources/ui/atlas.png` and `ui/AtlasData.lua` together with source changes. The compiler deduplicates geometry, extrudes edges by one pixel, crops the atlas and rejects oversized output. No compiler or design source ships in the game.
 
 ## Pixel-native text and resize
