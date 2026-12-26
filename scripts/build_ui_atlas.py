@@ -107,6 +107,10 @@ def strip_images(images, name, im, inset, height, vertical_inset):
 
 def compile_atlas():
     source = ROOT / "design/ui_atlas"
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(source))
+    from bake_css import validate_cache
+    css_cache = validate_cache()
     lua = shutil.which("luajit") or shutil.which("lua")
     check(lua, "Install Lua or LuaJIT to evaluate the sprite families.")
     program = subprocess.run([lua, "scripts/ui_atlas_svg.lua"], cwd=ROOT, check=True, stdout=subprocess.PIPE)
@@ -139,25 +143,25 @@ def compile_atlas():
         entries[name] = (ref, inset, tint, strip)
 
     add("pixel", Image.new("RGBA", (1, 1), WHITE))
-    raster_dir = source / "png"
-    strip_manifest = raster_dir / "strips.json"
-    raster_strips = json.loads(strip_manifest.read_text()) if strip_manifest.exists() else {}
-    check(isinstance(raster_strips, dict), "PNG strip manifest must be an object")
-    png_files = sorted(raster_dir.glob("*.png"))
-    check(set(raster_strips) <= {file.stem for file in png_files}, "PNG strip manifest refers to missing art")
-    for file in png_files:
-        with Image.open(file) as im:
-            validate_size(file.name, *im.size)
-            rgba = im.convert("RGBA")
-            shape = {}
-            if file.stem in raster_strips:
-                shape["horizontal"] = raster_strips[file.stem]
-            if rgba.getchannel("A").getbbox():
-                rgb = ImageStat.Stat(rgba.convert("RGB"), rgba.getchannel("A")).extrema
-                if all(lo == hi for lo, hi in rgb):
-                    ink = [lo / 255 for lo, _ in rgb] + [1]
-                    shape.update(mask=True, tint=ink if ink != [1, 1, 1, 1] else None)
-            add(file.stem, rgba, shape)
+    for raster_dir in (source / "png", css_cache):
+        strip_manifest = raster_dir / "strips.json"
+        raster_strips = json.loads(strip_manifest.read_text()) if strip_manifest.exists() else {}
+        check(isinstance(raster_strips, dict), "PNG strip manifest must be an object")
+        png_files = sorted(raster_dir.glob("*.png"))
+        check(set(raster_strips) <= {file.stem for file in png_files}, "PNG strip manifest refers to missing art")
+        for file in png_files:
+            with Image.open(file) as im:
+                validate_size(file.name, *im.size)
+                rgba = im.convert("RGBA")
+                shape = {}
+                if file.stem in raster_strips:
+                    shape["horizontal"] = raster_strips[file.stem]
+                if rgba.getchannel("A").getbbox():
+                    rgb = ImageStat.Stat(rgba.convert("RGB"), rgba.getchannel("A")).extrema
+                    if all(lo == hi for lo, hi in rgb):
+                        ink = [lo / 255 for lo, _ in rgb] + [1]
+                        shape.update(mask=True, tint=ink if ink != [1, 1, 1, 1] else None)
+                add(file.stem, rgba, shape)
     import xml.etree.ElementTree as ET
     for file in sorted((source / "svg").glob("*.svg")):
         svg = file.read_text(encoding="utf-8")
@@ -191,9 +195,25 @@ def compile_atlas():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="compare against shipped files without modifying them")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="compare against shipped files without modifying them")
+    mode.add_argument("--bake-css", action="store_true", help="render local CSS fixtures in Chrome before packing")
+    parser.add_argument("--chrome", help="Chrome or Chromium executable for --bake-css")
     args = parser.parse_args()
-    for path, data in compile_atlas().items():
+    if args.chrome and not args.bake_css:
+        parser.error("--chrome requires --bake-css")
+    if args.bake_css:
+        command = [sys.executable, "-B", str(ROOT / "design/ui_atlas/bake_css.py")]
+        if args.chrome:
+            command.extend(["--chrome", args.chrome])
+        result = subprocess.run(command, check=False)
+        if result.returncode:
+            sys.exit(result.returncode)
+    try:
+        artifacts = compile_atlas()
+    except ValueError as error:
+        parser.exit(1, f"UI atlas: {error}\n")
+    for path, data in artifacts.items():
         if not path.exists() or path.read_bytes() != data:
             if args.check:
                 sys.exit(f"Out of date: {path.relative_to(ROOT)}")

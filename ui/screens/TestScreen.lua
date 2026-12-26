@@ -4,6 +4,7 @@ local Painter = require("gui.Painter")
 local Policy = require("ui.Policy")
 local Button = require("ui.views.Button")
 local Slider = require("ui.views.Slider")
+local Switch = require("ui.views.Switch")
 local Colors = require("ui.Colors")
 local ScrollView = require("gui.ScrollView")
 
@@ -19,6 +20,7 @@ local ScrollView = require("gui.ScrollView")
 ---@field samples ui.Text.Batch[]
 ---@field buttons ui.Button[]
 ---@field sliders ui.Slider[]
+---@field switches ui.views.Switch[]
 ---@field scroll gui.ScrollView
 ---@field last_action string
 local TestScreen = Stub + {}
@@ -26,8 +28,8 @@ local TestScreen = Stub + {}
 TestScreen.title = "Test screen"
 
 local LEFT = 300
-local CONTENT_HEIGHT = 1700
-local FONT_SAMPLES_Y = 930
+local CONTENT_HEIGHT = 1870
+local FONT_SAMPLES_Y = 1100
 local SLIDER_Y = 458
 local SLIDER_STEP = 92
 local SLIDER_WIDTH = 620
@@ -99,6 +101,24 @@ function TestScreen:new(ui)
 	addSlider("Scroll speed", Slider(1, 40, 1, 28, nil, "info"), function(n) return ("%dx"):format(n) end, Colors.cyan, 46)
 	addSlider("Background dim", Slider(0, 1, 0.01, 0.85, nil, "amber"), function(n) return ("%d%%"):format(math.floor(n * 100 + 0.5)) end, Colors.amber)
 
+	self.switches = {
+		Switch({
+			{label = "4K", width = 56}, {label = "5K", width = 56},
+			{label = "6K", width = 56}, {label = "7K", width = 56},
+		}, 1, "primary"):place(LEFT, 882),
+	}
+	local key_count = self.switches[1]
+	local quality = Switch({
+		{label = "Low", width = 59}, {label = "Default", width = 82}, {label = "Custom", width = 84},
+	}, 2, "info"):place(key_count.x + key_count.width + 32, 882)
+	local leaderboard = Switch({
+		{label = "Overall", width = 79}, {label = "Speed", width = 74}, {label = "Stamina", width = 88},
+	}, 1, "amber"):place(quality.x + quality.width + 32, 882)
+	self.switches[2], self.switches[3] = quality, leaderboard
+	for _, switch in ipairs(self.switches) do
+		content:add(switch)
+	end
+
 	content:setDraw(function()
 		Painter.setColorTable(Colors.ink_strong)
 		Text.print("Bold", 42, "UI Test screen", LEFT, 40)
@@ -121,7 +141,8 @@ function TestScreen:new(ui)
 		Painter.setColorTable(Colors.ink_muted)
 		Text.print("Regular", 16, "Click the track or drag the grip", LEFT, 746)
 		Painter.setColorTable(Colors.ink_strong)
-		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 852)
+		Text.print("Bold", 32, "Sliding glassy switches", LEFT, 824)
+		Text.print("Bold", 36, "Pixel-native fonts", LEFT, 1022)
 		Painter.setColorTable(Colors.ink_muted)
 		labels:draw()
 		Painter.setColorTable(Colors.ink_strong)
