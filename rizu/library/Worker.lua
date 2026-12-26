@@ -166,34 +166,77 @@ function Worker:getChartplaysForChartmeta(chartmeta_key)
 	return repo:getChartplaysForChartmeta(chartmeta_key)
 end
 
+---Fields returned to the local profile score list, including chart metadata.
+---@class rizu.library.Worker.ProfileScore
+---@field id integer
+---@field hash string
+---@field index integer
+---@field title string
+---@field artist string
+---@field chart_name string
+---@field chartdiff_inputmode string
+---@field mode string
+---@field pass boolean
+---@field accuracy number
+---@field rate number
+---@field modifiers table[]
+---@field created_at integer
+---@field rating_rizu number
+---@field rating_speed number?
+---@field rating_stamina number?
+---@field rating_jacks number?
+---@field rating_technical number?
+
+---@param inputmode string?
+local function passedPlays(inputmode)
+	return {user_id = 1, pass = true, mode = inputmode and "mania", chartdiff_inputmode = inputmode}
+end
+
+---@param models rdb.Models
+---@param column "rating_pp"|"rating_rizu"|sea.TotalRating.SkillColumn
+---@param limit integer
+---@param inputmode string?
+---@param offset integer?
+---@return sea.Chartplayview[]
+local function bestPlays(models, column, limit, inputmode, offset)
+	local model = inputmode and models.chartplays_list or models.chartplays
+	return model:select(passedPlays(inputmode), {
+		group = {"hash", "`index`"},
+		order = {column .. " DESC"},
+		columns = {"*", ("MAX(%s) AS _rating"):format(column)},
+		limit = limit,
+		offset = offset,
+	})
+end
+
 ---The local player's Rizu rating uses the same overall and per-skillset top 20s as the leaderboard.
 ---shortcut: plays the last recompute could not play again (chart or replay gone) keep the ratings
 ---of their time, add a per-play compute version if they must be left out.
----@param repo sea.ChartsRepo
+---@param models rdb.Models
 ---@param inputmode string?
 ---@return sea.TotalRating
-local function getRizuRating(repo, inputmode)
+local function getRizuRating(models, inputmode)
 	local rizu = TotalRating()
 	---@type sea.Chartplay[]
 	local skillset_plays = {}
 	for _, skill in ipairs(TotalRating.skills) do
-		for _, cp in ipairs(repo:getBestChartplaysByRating(1, skill.column, TotalRating.avg_count, inputmode)) do
+		for _, cp in ipairs(bestPlays(models, skill.column, TotalRating.avg_count, inputmode)) do
 			table.insert(skillset_plays, cp)
 		end
 	end
-	local overall = repo:getBestChartplaysByRating(1, "rating_rizu", TotalRating.avg_count, inputmode)
+	local overall = bestPlays(models, "rating_rizu", TotalRating.avg_count, inputmode)
 	if #overall > 0 then
-		rizu:calc(overall --[[@as sea.Chartplayview[] ]], skillset_plays)
+		rizu:calc(overall, skillset_plays)
 	end
 	return rizu
 end
 
 ---@return {pp: number, rizu: number}
 function Worker:getTotalRatings()
-	local repo = ChartsRepo(self.db.models)
-	local rizu = getRizuRating(repo)
+	local models = self.db.models
+	local rizu = getRizuRating(models)
 	local pp = TotalRating()
-	pp:calc(repo:getBestChartplaysByRating(1, "rating_pp", 100) --[[@as sea.Chartplayview[] ]])
+	pp:calc(bestPlays(models, "rating_pp", 100))
 	return {pp = pp.rating_pp, rizu = rizu.rating_rizu}
 end
 
@@ -201,7 +244,7 @@ end
 ---@return rizu.api.Scores.LocalProfile
 function Worker:getLocalProfile(inputmode)
 	local models = self.db.models
-	local rating = getRizuRating(ChartsRepo(models), inputmode)
+	local rating = getRizuRating(models, inputmode)
 	local stats = models.chartplays_list:select({
 		user_id = 1, mode = "mania", chartdiff_inputmode = inputmode,
 	}, {
@@ -236,24 +279,31 @@ local local_profile_sort_columns = {
 ---@param mode rizu.api.Scores.ProfileMode?
 ---@return rizu.api.Scores.ProfileScoresPage
 function Worker:getLocalProfileScores(inputmode, sort_key, page, page_size, mode)
-	local repo = ChartsRepo(self.db.models)
+	local models = self.db.models
 	local column = local_profile_sort_columns[sort_key] or "rating_rizu"
 	mode = mode == "recent" and "recent" or "top"
 	page_size = page_size or 6
 	local total ---@type integer
 	if mode == "recent" then
-		total = repo:getLocalProfileRecentScoresCount(1, inputmode)
+		total = models.chartplays_list:count(passedPlays(inputmode))
 	else
-		total = repo:getLocalProfileScoresCount(1, inputmode)
+		total = #models.chartplays_list:select(passedPlays(inputmode), {
+			group = {"hash", "`index`"},
+			columns = {"COUNT(*) AS _n"},
+		})
 	end
 	local max_page = math.max(1, math.ceil(total / page_size))
 	page = math.max(1, math.min(page or 1, max_page))
 	local offset = (page - 1) * page_size
-	local items ---@type sea.Chartplayview.LocalProfileScore[]
+	local items ---@type rizu.library.Worker.ProfileScore[]
 	if mode == "recent" then
-		items = repo:getLocalProfileRecentScores(1, page_size, offset, inputmode)
+		items = models.chartplays_list:select(passedPlays(inputmode), {
+			order = {"created_at DESC", "id DESC"},
+			limit = page_size,
+			offset = offset,
+		})
 	else
-		items = repo:getLocalProfileScores(1, column, page_size, offset, inputmode)
+		items = bestPlays(models, column, page_size, inputmode, offset)
 	end
 	return {
 		items = items,

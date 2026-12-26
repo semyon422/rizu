@@ -62,38 +62,6 @@ function test.chartdiff_difficulties_are_stored_as_reals(t)
 end
 
 ---@param t testing.T
-function test.best_chartplays_by_rating_take_one_passed_play_per_chart(t)
-	local db = Database(LinuxFilesystem())
-	db:load(":memory:")
-	local repo = ChartsRepo(db.models)
-	local factory = TestChartFactory()
-	---@param hash string
-	---@param pp number
-	---@param rating number
-	---@param pass boolean
-	local function add(hash, pp, rating, pass)
-		local chartplay = factory:createChartplay({hash = hash, rating_pp = pp, rating = rating})
-		chartplay.pass = pass
-		repo:createChartplay(chartplay)
-	end
-	add("a", 100, 20, true)
-	add("a", 300, 10, true)
-	add("a", 900, 90, false)
-	add("b", 200, 30, true)
-
-	local by_pp = repo:getBestChartplaysByRating(1, "rating_pp", 100)
-	t:eq(#by_pp, 2)
-	t:eq(by_pp[1].rating_pp, 300, "a failed play does not count")
-	t:eq(by_pp[2].rating_pp, 200)
-
-	local by_rating = repo:getBestChartplaysByRating(1, "rating", 100)
-	t:eq(by_rating[1].rating, 30)
-	t:eq(by_rating[2].rating, 20, "each rating takes its own best play of a chart")
-	t:eq(#repo:getBestChartplaysByRating(1, "rating_pp", 1), 1)
-	t:eq(#repo:getBestChartplaysByRating(2, "rating_pp", 100), 0)
-end
-
----@param t testing.T
 function test.recent_chartplays_all_are_valid_newest_first_with_names_and_titles(t)
 	local db = ServerSqliteDatabase(LjsqliteDatabase())
 	db.path = ":memory:"

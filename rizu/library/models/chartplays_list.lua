@@ -9,6 +9,9 @@ SELECT
 chartplays.id AS chartplay_id,
 chartplays.*,
 chartmetas.id AS chartmeta_id,
+COALESCE(chartmetas.title, chartplays.hash) AS title,
+COALESCE(chartmetas.artist, '') AS artist,
+COALESCE(chartmetas.name, '') AS chart_name,
 chartdiffs.id AS chartdiff_id,
 chartdiffs.enps_diff AS difficulty,
 ]]

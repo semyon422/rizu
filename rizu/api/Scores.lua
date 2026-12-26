@@ -46,7 +46,7 @@ The list follows the selected chart by itself.
 ---@alias rizu.api.Scores.ProfileRatingColumn "rating_rizu"|"rating_speed"|"rating_stamina"|"rating_jacks"|"rating_technical"
 
 ---@class rizu.api.Scores.ProfileScoresPage
----@field items sea.Chartplayview.LocalProfileScore[]
+---@field items rizu.library.Worker.ProfileScore[]
 ---@field total integer
 ---@field page integer
 ---@field page_size integer

@@ -90,7 +90,7 @@ function FakeScores:getLocalProfileScores(inputmode, sort_key, page, page_size, 
 		technical = "rating_technical",
 	}
 	local column = columns[sort_key] or "rating_rizu"
-	---@type sea.Chartplayview.LocalProfileScore[]
+	---@type rizu.library.Worker.ProfileScore[]
 	local rows = {}
 	for i = 1, mode == "recent" and 24 or 12 do
 		local chart = (i - 1) % 12 + 1
@@ -119,7 +119,7 @@ function FakeScores:getLocalProfileScores(inputmode, sort_key, page, page_size, 
 	local total = #rows
 	local max_page = math.max(1, math.ceil(total / page_size))
 	page = math.max(1, math.min(page, max_page))
-	---@type sea.Chartplayview.LocalProfileScore[]
+	---@type rizu.library.Worker.ProfileScore[]
 	local items = {}
 	for i = (page - 1) * page_size + 1, math.min(page * page_size, total) do
 		items[#items + 1] = rows[i]

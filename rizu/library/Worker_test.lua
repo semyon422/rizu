@@ -104,6 +104,22 @@ function test.local_profile_by_played_inputmode(t)
 		inputmode = "7key", play_count = 0, play_time = 0, rating = 0, accuracy = 0,
 		skills = {speed = 0, stamina = 0, jacks = 0, technical = 0},
 	})
+
+	local meta = factory:createChartmeta({hash = "a"})
+	meta.name = "Hard"
+	models.chartmetas:create(meta)
+	models.chartdiffs:create(factory:createChartdiff({hash = "b", rate = 1}))
+	models.chartplays:create(factory:createChartplay({id = 6, hash = "b", rate = 1, rating_rizu = 35}))
+	local first = worker:getLocalProfileScores("4key", "overall", 1, 1)
+	t:eq(first.total, 2)
+	t:eq(#first.items, 1)
+	t:eq(first.items[1].title, "b")
+	local second = worker:getLocalProfileScores("4key", "overall", 2, 1)
+	t:eq(second.items[1].id, 1)
+	t:eq(second.items[1].title, "Test Title")
+	t:eq(second.items[1].artist, "Test Artist")
+	t:eq(second.items[1].chart_name, "Hard")
+	t:eq(worker:getLocalProfileScores("4key", "stamina").items[1].id, 2)
 end
 
 ---@param t testing.T
