@@ -6,23 +6,13 @@
 local rizucalc = require("chart.scoring.rizucalc")
 local rizucalc_ln = require("chart.scoring.rizucalc_ln")
 
----Rizu Difficulty: short-note difficulty of 4K-10K charts on the MSD scale, a port of calc/rizu_difficulty.py.
----It runs rizucalc's engine with parameters tuned against MinaCalc (4K) and Prism (8K) by calc/tune_msd.py, and maps
----the raw rating linearly onto their scale. 5K is ordered against Star-Rating-Rebirth and displayed by a MinaCalc
----0.74.0 fit. 9K and 10K are tuned against SRR, bridged onto the 7K scale. 7K+1 is ordered against SRR by
----calc/tune_7k1s.py and displayed on Prism's MSD scale, by the same 7K fit that bridges 9K and 10K. 7K rates as 7K+1
----with an empty scratch, 6K also without the middle key.
----14K+2 is on its own scale, the IIDX DP levels and DP tables of calc/tune_14k.py: 1..12 are IIDX levels, 13..23 are
----DP sl0..sl10 and 24..30 are DP st0..st6. 11K-14K rate as 14K+2 without scratches, 15K-18K as 18K+2 and 19K-36K as 36K+2 (14K+2 upscaled by Automap, same scale), 3K as the first three 4K
----columns, 2K as 4K with each key's notes alternating between two fingers, and 1K as 4K with its notes alternating
----between the four keys.
----That short-note rating reads long notes as taps and is the "rice" value. The LN level ("ln", calc/ln_difficulty.py,
----through chart.scoring.rizucalc_ln) is the work long notes add, tuned against mania-tracker's headline on 4K charts
----and the same charts under FullLongNote 3, and against the BMS LN table (◆) on 7K+1, which 6K and 7K share. The
----other keymodes take the older 7K LN level, tuned against mania-tracker on the MSD scale. The headline joins the two as a power sum, and is the short-note
----rating for charts without long notes.
+---Each family shares short-note parameters, display scale and long-note settings.
+---1K–5K use 4K's SRR fit and MSD scale. 6K–10K and 7K+1 use the BMS scale
+---from 7k_model.json (Starlight 1–12, Satellite 13–25, Stella 26–38).
+---11K–36K and double play use the 14K+2 fit (IIDX 1–12, DP sl0–12, DP st0–6).
+---The short-note rating counts holds as taps. The LN level adds hold difficulty.
 ---@class rizu.library.RizuDifficulty
-local RizuDifficulty = {version = 15}
+local RizuDifficulty = {version = 18}
 
 ---@param a number
 ---@param b number
@@ -59,47 +49,24 @@ local function piecewise(xs, ys)
 	end
 end
 
--- Printed by `python3 -m calc.rizu_difficulty`; groups and cross are calc/rizucalc.py's LAYOUTS.
+-- Parameters, groups and cross follow diff_calc/rizucalc.py's LAYOUTS.
 ---@type {[string]: chart.scoring.rizucalc.Layout}
 RizuDifficulty.layouts = {
 	["4key"] = {
 		groups = {1, 1, 2, 2},
 		cross = {0.125, 0.125, 0.125},
-		params = {window = 1, min_dt = 0.08, chord = 0, jack = 1.5, tech = 0.05, bins = 24, max_dt = 0.25, power = 8, tau = 2, stamina = 0.3, long_tau = 480, long_stamina = 0.1, reference_nps = 20, speed_exp = 1, pattern = 0, cross = 2, anchor = 0.25, density = 1.5, short_notes = 30, group_power = 2, delay = 0.03, bracket = 0, roll = 0},
+		params = {window = 1, min_dt = 0.1, chord = 0, jack = 1.5, tech = 0.05, bins = 24, max_dt = 0.25, power = 8, tau = 2, stamina = 0.3, long_tau = 480, long_stamina = 0.1, reference_nps = 20, speed_exp = 1, pattern = 0, cross = 2, anchor = 0.25, density = 1.5, short_notes = 30, group_power = 2, delay = 0.03, bracket = 0, roll = 0, burst = 0.1},
 		map = linear(0.769675, 2.58084),
-	},
-	-- D F thumb J K
-	["5key"] = {
-		groups = {1, 1, 3, 2, 2},
-		cross = {0.25, 0.225, 0.225, 0.25},
-		params = {window = 1, min_dt = 0.08, chord = 0, jack = 0.5, tech = 0, bins = 24, max_dt = 0.5, power = 6, tau = 0.5, stamina = 1, long_tau = 1920, long_stamina = 0.1, reference_nps = 20, speed_exp = 0.7, pattern = 0.1, cross = 2, anchor = 0.5, density = 1, short_notes = 60, group_power = 16, delay = 0.03, bracket = 0, roll = 0},
-		map = linear(0.775038, 2.173565),
 	},
 	-- scratch, S D F, thumb, J K L: the scratch is on the left hand
 	["7key1scratch"] = {
 		groups = {1, 1, 1, 1, 3, 2, 2, 2},
 		cross = {0.35, 0.35, 0.25, 0.225, 0.225, 0.25, 0.35},
-		params = {window = 0.25, min_dt = 0.1, chord = 0, jack = 0.4, tech = 0, bins = 12, max_dt = 0.25, power = 6, tau = 1, stamina = 8, long_tau = 60, long_stamina = 0.1, reference_nps = 20, speed_exp = 0.7, pattern = 0.1, cross = 0.25, anchor = 0, density = 0.5, short_notes = 120, group_power = 64, delay = 0.06, bracket = -0.6, roll = 0.9},
-		map = linear(0.271574, 3.855868),
-	},
-	["8key"] = {
-		groups = {1, 1, 1, 1, 2, 2, 2, 2},
-		cross = {0.45, 0.35, 0.25, 0.05, 0.25, 0.35, 0.45},
-		params = {window = 0.25, min_dt = 0.06, chord = -0.5, jack = 1, tech = 0, bins = 24, max_dt = 0.5, power = 4, tau = 1, stamina = 2, long_tau = 240, long_stamina = 0, reference_nps = 20, speed_exp = 0.7, pattern = 0, cross = 4, anchor = 0.25, density = 0.5, short_notes = 0, group_power = 8, delay = 0, bracket = 0, roll = 0},
-		map = linear(0.384708, -0.506417),
-	},
-	-- two hands of four and the middle key as a thumb group, like 7K
-	["9key"] = {
-		groups = {1, 1, 1, 1, 3, 2, 2, 2, 2},
-		cross = {0.45, 0.35, 0.25, 0.275, 0.275, 0.25, 0.35, 0.45},
-		params = {window = 1, min_dt = 0.12, chord = -0.5, jack = 0, tech = 0.05, bins = 6, max_dt = 1.0, power = 4, tau = 1, stamina = 2, long_tau = 480, long_stamina = 0, reference_nps = 20, speed_exp = 0.85, pattern = 0.1, cross = 4, anchor = 0.5, density = 1.5, short_notes = 30, group_power = 4, delay = 0.045, bracket = 0.25, roll = 0},
-		map = linear(0.419967, 0.385109),
-	},
-	["10key"] = {
-		groups = {1, 1, 1, 1, 1, 2, 2, 2, 2, 2},
-		cross = {0.55, 0.45, 0.35, 0.25, 0.05, 0.25, 0.35, 0.45, 0.55},
-		params = {window = 1, min_dt = 0.08, chord = 0, jack = 0, tech = 0, bins = 24, max_dt = 0.5, power = 6, tau = 1, stamina = 2, long_tau = 240, long_stamina = 0, reference_nps = 20, speed_exp = 0.7, pattern = 0, cross = 4, anchor = 0, density = 0.5, short_notes = 30, group_power = 4, delay = 0.06, bracket = 0.5, roll = 0},
-		map = linear(0.502956, 1.80104),
+		params = {window = 0.25, min_dt = 0.1, chord = 0, jack = 0.5, tech = 0.025, bins = 12, max_dt = 0.25, power = 6, tau = 1, stamina = 8, long_tau = 120, long_stamina = 0.1, reference_nps = 20, speed_exp = 0.7, pattern = 0.1, cross = 0, anchor = 0, density = 0.5, short_notes = 240, group_power = 64, delay = 0.06, bracket = -0.6, roll = 0.9, burst = 0.25},
+		map = piecewise(
+			{2.290063221079439, 18.196213696297207, 39.16710474378702, 62.16293944339016, 83.49534761616287, 116.12517594251591, 183.59566204897544},
+			{1.3655738202922145, 7.377901106755238, 13.489430666336403, 18.73132496309306, 25.88616084884083, 31.20004014095244, 37.17160906066282}
+		),
 	},
 	-- one hand per side: key1-key7 and scratch1, key8-key14 and scratch2
 	["14key2scratch"] = {
@@ -110,28 +77,6 @@ RizuDifficulty.layouts = {
 	},
 }
 
----A DP layout: keys / 2 keys per side, then scratch1 and scratch2, one hand per side.
----@param keys integer
----@param params chart.scoring.rizucalc.Params
----@param map fun(raw: number): number
----@return chart.scoring.rizucalc.Layout
-local function dp_layout(keys, params, map)
-	local half = math.floor(keys / 2)
-	---@type integer[], number[]
-	local groups, cross = {}, {}
-	for i = 1, keys do
-		groups[i] = i <= half and 1 or 2
-		cross[i] = (i == half or i == keys) and 0 or 1
-	end
-	groups[keys + 1], groups[keys + 2] = 1, 2
-	cross[keys + 1] = 0
-	return {groups = groups, cross = cross, params = params, map = map}
-end
-
--- 14K+2 upscaled by Automap, calc/tune_14k.py with the caches 14key2scratch_am18 and _am36
-RizuDifficulty.layouts["18key2scratch"] = dp_layout(18, {window = 8, min_dt = 0.05, chord = 1, jack = 0.5, tech = 0.05, bins = 24, max_dt = 0.5, power = 4, tau = 5, stamina = 5, long_tau = 480, long_stamina = 1.6, reference_nps = 20, speed_exp = 1, pattern = 1, cross = 0, anchor = 0, density = 1, short_notes = 240, group_power = 4, delay = 0, bracket = 0, roll = 0}, sqrt_linear(0.831409, 1.247408))
-RizuDifficulty.layouts["36key2scratch"] = dp_layout(36, {window = 8, min_dt = 0.05, chord = 1, jack = 0.5, tech = 0, bins = 24, max_dt = 0.5, power = 4, tau = 2, stamina = 5, long_tau = 960, long_stamina = 0.8, reference_nps = 20, speed_exp = 1, pattern = 2, cross = 0, anchor = 0, density = 1, short_notes = 240, group_power = 4, delay = 0, bracket = 0, roll = 0}, sqrt_linear(0.648829, 1.025547))
-
 -- Printed by `python3 -m calc.ln_difficulty`: the LN level's parameters, calc/ln_difficulty.py's PARAMS and SCALES.
 ---@type {[string]: chart.scoring.rizucalc_ln.Params}
 RizuDifficulty.ln = {
@@ -140,10 +85,43 @@ RizuDifficulty.ln = {
 	["7key"] = {min_hold = 0.2, held = 4, repress = 0, repress_window = 0.2, window = 0.25, group_power = 16, power = 4, curve = 0.7, combine = 3, long_release = 1, long_full = 0.7, scale = 2.102133},
 }
 
--- shortcut: only 4K, 7K+1 (with 6K and 7K) and the MSD-scale 7K LN are tuned, 3K, 2K and 1K take 4K's below and
--- every other keymode the MSD-scale 7K's; tune one if people play LN in it
-for inputmode, layout in pairs(RizuDifficulty.layouts) do
-	layout.ln = RizuDifficulty.ln[inputmode] or RizuDifficulty.ln["7key"]
+local layout_4k = RizuDifficulty.layouts["4key"]
+local layout_7k1s = RizuDifficulty.layouts["7key1scratch"]
+local dp = RizuDifficulty.layouts["14key2scratch"]
+layout_4k.ln = RizuDifficulty.ln["4key"]
+layout_7k1s.ln = RizuDifficulty.ln["7key1scratch"]
+-- Keep the existing MSD-scale LN fit until DP has its own hold reference.
+dp.ln = RizuDifficulty.ln["7key"]
+
+---@param base chart.scoring.rizucalc.Layout
+---@param groups integer[]
+---@param cross number[]
+---@return chart.scoring.rizucalc.Layout
+local function with_groups(base, groups, cross)
+	return {groups = groups, cross = cross, params = base.params, map = base.map, ln = base.ln}
+end
+
+-- Odd key counts here give the middle key its own thumb group.
+RizuDifficulty.layouts["5key"] = with_groups(layout_4k, {1, 1, 3, 2, 2}, {0.25, 0.225, 0.225, 0.25})
+RizuDifficulty.layouts["8key"] = with_groups(layout_7k1s,
+	{1, 1, 1, 1, 2, 2, 2, 2}, {0.45, 0.35, 0.25, 0.05, 0.25, 0.35, 0.45})
+RizuDifficulty.layouts["9key"] = with_groups(layout_7k1s,
+	{1, 1, 1, 1, 3, 2, 2, 2, 2}, {0.45, 0.35, 0.25, 0.275, 0.275, 0.25, 0.35, 0.45})
+RizuDifficulty.layouts["10key"] = with_groups(layout_7k1s,
+	{1, 1, 1, 1, 1, 2, 2, 2, 2, 2}, {0.55, 0.45, 0.35, 0.25, 0.05, 0.25, 0.35, 0.45, 0.55})
+
+-- One hand per side, followed by the left and right scratches.
+for _, keys in ipairs({18, 36}) do
+	local half = keys / 2
+	---@type integer[], number[]
+	local groups, cross = {}, {}
+	for i = 1, keys do
+		groups[i] = i <= half and 1 or 2
+		cross[i] = (i == half or i == keys) and 0 or 1
+	end
+	groups[keys + 1], groups[keys + 2] = 1, 2
+	cross[keys + 1] = 0
+	RizuDifficulty.layouts[keys .. "key2scratch"] = with_groups(dp, groups, cross)
 end
 
 ---A layout that rates its keymode as another one, through the columns its notes go to.
@@ -154,7 +132,6 @@ local function mapped(layout, columns)
 	return {groups = layout.groups, cross = layout.cross, params = layout.params, map = layout.map, ln = layout.ln, columns = columns}
 end
 
-local layout_7k1s = RizuDifficulty.layouts["7key1scratch"]
 -- scratch1 is 7K+1's last column and the layout's first
 layout_7k1s.columns = {{2}, {3}, {4}, {5}, {6}, {7}, {8}, {1}}
 RizuDifficulty.layouts["7key"] = mapped(layout_7k1s, {{2}, {3}, {4}, {5}, {6}, {7}, {8}})
@@ -162,11 +139,11 @@ RizuDifficulty.layouts["7key"] = mapped(layout_7k1s, {{2}, {3}, {4}, {5}, {6}, {
 RizuDifficulty.layouts["6key"] = mapped(layout_7k1s, {{2}, {3}, {4}, {6}, {7}, {8}})
 
 -- 3K on the first three 4K columns
-RizuDifficulty.layouts["3key"] = mapped(RizuDifficulty.layouts["4key"], {{1}, {2}, {3}})
+RizuDifficulty.layouts["3key"] = mapped(layout_4k, {{1}, {2}, {3}})
 -- 2K is played as 4K with two fingers per key in turn
-RizuDifficulty.layouts["2key"] = mapped(RizuDifficulty.layouts["4key"], {{1, 2}, {3, 4}})
+RizuDifficulty.layouts["2key"] = mapped(layout_4k, {{1, 2}, {3, 4}})
 -- 1K is played as 4K with one key's notes going through the four fingers in turn
-RizuDifficulty.layouts["1key"] = mapped(RizuDifficulty.layouts["4key"], {{1, 2, 3, 4}})
+RizuDifficulty.layouts["1key"] = mapped(layout_4k, {{1, 2, 3, 4}})
 -- 11K-14K on the 14K+2 keys without scratches, 15K-18K on 18K+2 and 19K-36K on 36K+2: the left half, the larger one,
 -- from the first key, the right half from the layout's middle
 for keys = 11, 36 do
@@ -295,11 +272,8 @@ end
 -- shortcut: under 10 labelled charts per dan below 3rd and above zeta, refit when players send more labels
 RizuDifficulty.dans_4k = {12.85, 14.12, 15.12, 16.88, 18.05, 19.73, 20.75, 23.35, 23.56, 24.48, 24.9, 27.09, 27.89, 29.54, 31.63, 35.51, 38.49, 42.49, 46.04}
 
--- The 7K rating on the MSD scale at the four-chart averages of Jinjin's Regular Dan courses, 0th (intro) to Zenith, plus
--- 0.5. Found by rating each chart of the courses apart (split at the 3 longest breaks) and taking the mean per course,
--- with the version 13 parameters.
--- shortcut: one mapper's course set, not player labels; refit on labelled 7K charts when there are some
-RizuDifficulty.dans_7k = {13.36, 15.11, 17.76, 19.58, 20.3, 22.28, 23.59, 25.04, 27.34, 28.93, 31.25, 35.35, 38.49, 43.84}
+-- Mean BMS rating of each Regular Dan course's four charts (split at the three longest breaks), plus 0.5.
+RizuDifficulty.dans_7k = {11.29, 13.2, 15.51, 16.96, 17.91, 20.13, 21.51, 23.13, 25.78, 27.2, 28.77, 31.21, 32.7, 34.89}
 
 ---Knots and names of the dans a keymode shows. The first knot is dan 0, below the first name.
 ---@type {[string]: {knots: number[], names: string[]}}

@@ -21,24 +21,51 @@ local function keys_of(inputmode)
 	return layout.columns and #layout.columns or #layout.groups
 end
 
--- expected values from `python3 -m calc.rizu_difficulty`
+function test.calculator_families(t)
+	local layouts = RizuDifficulty.layouts
+	for keys = 1, 36 do
+		local layout = layouts[keys .. "key"]
+		local base = keys <= 5 and layouts["4key"] or keys <= 10 and layouts["7key1scratch"] or layouts["14key2scratch"]
+		t:eq(layout.params, base.params)
+		t:eq(layout.map, base.map)
+		t:eq(layout.ln, base.ln)
+	end
+end
+
+-- Python ratings with each family's parameters and game display mapping.
 function test.matches_python(t)
 	local expected = {
-		["4key"] = 20.68494197276502,
-		["5key"] = 26.96830878290761,
-		["6key"] = 15.682691450732062,
-		["7key"] = 13.387284525767953,
-		["7key1scratch"] = 14.404614806082574,
-		["8key"] = 15.465923152275414,
-		["9key"] = 16.814820611106764,
-		["10key"] = 19.796414202091725,
+		["4key"] = 19.228664474224384,
+		["5key"] = 30.06070696590295,
+		["6key"] = 12.658554988792897,
+		["7key"] = 10.492363855095823,
+		["7key1scratch"] = 11.513458889137713,
+		["8key"] = 11.821973451394165,
+		["9key"] = 9.388482684462952,
+		["10key"] = 13.8203914702873,
 		["14key2scratch"] = 10.618113628813708,
-		["18key2scratch"] = 11.161294937305538,
-		["36key2scratch"] = 12.73592349012305,
+		["18key2scratch"] = 10.749470106456242,
+		["36key2scratch"] = 11.123075242856633,
 	}
 	for inputmode, value in pairs(expected) do
 		t:aeq(RizuDifficulty.rate(pattern(keys_of(inputmode)), inputmode), value, 1e-9)
 	end
+end
+
+-- Two simultaneous stairs at 50 ms. Hand rows merge, but each chord is one burst onset.
+function test.burst_stairs(t)
+	local notes = {}
+	local expected = {[3] = 0.553504662950323, [4] = 0.6743122495494885, [12] = 2.654670859302214, [13] = 3.01542107158012}
+	for i = 0, 12 do
+		table.insert(notes, {time = i * 0.05, column = 1 + i % 3})
+		table.insert(notes, {time = i * 0.05, column = 5 + i % 3})
+		if expected[i + 1] then
+			t:aeq(RizuDifficulty.rate(notes, "7key"), expected[i + 1], 1e-9)
+		end
+	end
+	local curve = assert(RizuDifficulty.rateCurve(notes, "7key"))
+	t:aeq(curve[1].rice, 1.3330063296794652, 1e-9)
+	t:aeq(curve[3].rice, 3.3450955407869483, 1e-9)
 end
 
 ---The pattern of calc/ln_difficulty.py's pattern(): every even note held until 50 ms before the next note of its column.
@@ -59,7 +86,7 @@ end
 
 -- expected rating, short-note rating and LN level from `python3 -m calc.ln_difficulty`
 function test.matches_python_ln(t)
-	local expected = {['4key'] = {27.67744991360159, 20.68494197276502, 18.389519006849213}, ['6key'] = {26.58788783983258, 15.682691450732062, 24.62825400249627}, ['7key'] = {21.143744982921934, 13.387284525767953, 19.177667177119492}}
+	local expected = {['4key'] = {26.606689887424317, 19.228664474224384, 18.389519006849213}, ['6key'] = {25.696007842254676, 12.658554988792897, 24.62825400249627}, ['7key'] = {20.172114238191835, 10.492363855095823, 19.177667177119492}}
 	for inputmode, values in pairs(expected) do
 		local total, rice, ln = RizuDifficulty.rate(ln_pattern(keys_of(inputmode)), inputmode)
 		t:aeq(total, values[1], 1e-9)
@@ -115,7 +142,7 @@ function test.mapped_columns(t)
 	local notes = pattern(12)
 	local as_14k = remap(notes, function(c) return c <= 6 and c or c + 1 end)
 	t:aeq(RizuDifficulty.rate(notes, "12key"), RizuDifficulty.rate(as_14k, "14key2scratch"), 1e-9)
-	local as_18k = remap(pattern(15), function(c) return c <= 8 and c or c + 2 end)
+	local as_18k = remap(pattern(15), function(c) return c <= 8 and c or c + 1 end)
 	t:aeq(RizuDifficulty.rate(pattern(15), "15key"), RizuDifficulty.rate(as_18k, "18key2scratch"), 1e-9)
 	local as_36k = remap(pattern(20), function(c) return c <= 10 and c or c + 8 end)
 	t:aeq(RizuDifficulty.rate(pattern(20), "20key"), RizuDifficulty.rate(as_36k, "36key2scratch"), 1e-9)

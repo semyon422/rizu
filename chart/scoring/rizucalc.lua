@@ -36,6 +36,7 @@ local MOTION_MAX_DT = 0.25 -- seconds between the rows of a bracket or roll, Pri
 ---@field group_power number power mean of group speeds
 ---@field delay number seconds: a note this close to its group's row start joins that row
 ---@field bracket number group row strain multiplier is 1 + bracket for the last row of an A-B-A bracket
+---@field burst number? weight of rapid runs across distinct note times
 ---@field roll number group row strain multiplier is 1 - roll for a one-finger step continuing a roll
 
 ---@class chart.scoring.rizucalc.Layout
@@ -206,6 +207,23 @@ local function step(a, b)
 	return 0
 end
 
+--- The slowest gap limits each run, even when the hand model merges the notes.
+---@param gaps integer[] milliseconds between distinct onsets
+---@param length integer
+---@return number
+local function burst_pressure(gaps, length)
+	local sum = 0
+	for i = length, #gaps do
+		local slowest = 30
+		for j = i - length + 1, i do
+			slowest = math.max(slowest, gaps[j])
+		end
+		local excess = math.max(1000 / slowest - 14, 0) / 20
+		sum = sum + excess * excess
+	end
+	return math.sqrt(sum / (#gaps + 1))
+end
+
 --- Raw rating of notes sorted by time then column.
 ---@param times number[] seconds
 ---@param cols integer[] 1-based
@@ -340,11 +358,16 @@ function rizucalc.rate(times, cols, layout, curve)
 	local tech_w, tech_q, tech_f, mask_w, masks = {}, {}, {}, {}, {}
 	---@type integer?
 	local prev_ms
+	---@type integer[]
+	local gaps = {}
 	for i = 1, n do
 		local m = ms[i]
 		if m ~= prev_ms then
 			local k = math.floor((m / 1000 - t0) / window) + 1
 			if prev_ms then
+				if p.burst then
+					gaps[#gaps + 1] = m - prev_ms
+				end
 				local d = (m - prev_ms) / 1000
 				if d <= p.max_dt then
 					-- a delta counts toward its two nearest bins by distance, so a rate change moves the entropy smoothly
@@ -367,6 +390,10 @@ function rizucalc.rate(times, cols, layout, curve)
 		if math.floor(masks[#masks] / bit_value) % 2 == 0 then
 			masks[#masks] = masks[#masks] + bit_value
 		end
+	end
+	local burst = 1
+	if p.burst then
+		burst = 1 + p.burst * (0.25 * burst_pressure(gaps, 3) + 0.75 * burst_pressure(gaps, 12))
 	end
 	local tech = window_entropy(tech_w, tech_q, nw, tech_f)
 	local pattern = window_entropy(mask_w, masks, nw)
@@ -391,7 +418,7 @@ function rizucalc.rate(times, cols, layout, curve)
 		---@type number
 		local speed = (group_sum / ng) ^ (1 / p.group_power)
 		---@type number
-		local diff = speed * (1 + p.tech * tech[k] + p.pattern * pattern[k])
+		local diff = speed * (1 + p.tech * tech[k] + p.pattern * pattern[k]) * burst
 		if p.anchor ~= 0 then
 			diff = diff * math.max(1 + p.anchor * anchor(col_counts[k]), 0)
 		end
