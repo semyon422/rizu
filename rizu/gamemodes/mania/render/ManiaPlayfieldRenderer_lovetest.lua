@@ -13,7 +13,7 @@ function test.exposes_receptor_and_playfield_properties(t)
 	local config = SkinConfig()
 	local renderer = Renderer({fs = FakeFilesystem()}, "4key", "preview", config, "userdata/dlc/skins_rizu/base/skin-config.json")
 	local properties = renderer:getProperties()
-	t:eq(#properties, 8)
+	t:eq(#properties, 9)
 	t:eq(properties[1].key, "receptor.y")
 	t:eq(properties[2].key, "playfield.x_offset")
 	t:eq(properties[3].key, "bga.brightness")
@@ -22,6 +22,8 @@ function test.exposes_receptor_and_playfield_properties(t)
 	t:eq(properties[6].key, "column.lines")
 	t:eq(properties[7].key, "hold.end_offset")
 	t:eq(properties[8].key, "note.shape")
+	t:eq(properties[9].key, "notes.disable_mines")
+	t:eq(properties[9].get(), false)
 	t:eq(renderer:getHoldEndOffset(), 0)
 	t:eq(renderer:getColumnGap(), 4)
 	t:eq(renderer:getColumnLines(), true)
@@ -180,13 +182,13 @@ for _, shape in ipairs({"rectangle_long", "rectangle_medium", "rectangle_short",
 	Renderer.note_images[shape] = {getDimensions = function() return 88, 60 end}
 end
 
----@return number[][] drawn notes as {x, y, rotation, scale}
+---@return number[][] drawn notes as {x, y, rotation, scale, r, g, b, a}
 local function capture_note_rectangles(draw)
 	local previous_draw, previous_rectangle = love.graphics.draw, love.graphics.rectangle
 	local note_rectangles = {}
 	love.graphics.rectangle = function() end
 	love.graphics.draw = function(_, x, y, rotation, scale)
-		note_rectangles[#note_rectangles + 1] = {x, y, rotation, scale}
+		note_rectangles[#note_rectangles + 1] = {x, y, rotation, scale, love.graphics.getColor()}
 	end
 	local ok, err = xpcall(draw, debug.traceback)
 	love.graphics.draw, love.graphics.rectangle = previous_draw, previous_rectangle
@@ -222,6 +224,37 @@ function test.gameplay_notes_continue_below_the_receptor_after_their_absolute_ti
 	end)
 	t:eq(#note_rectangles, 1)
 	t:assert(note_rectangles[1][2] > renderer:getReceptorY())
+end
+
+---@param t testing.T
+function test.mines_are_dark_red_and_can_be_hidden(t)
+	local function note(kind)
+		return {
+			linked_note = {getType = function() return kind end},
+			getState = function() return "clear" end,
+			getColumn = function() return "key1" end,
+			start_dt = -0.1,
+		}
+	end
+	local renderer = Renderer({
+		fs = FakeFilesystem(),
+		rhythm_engine = {
+			visual_engine = {visible_notes = {note("mine"), note("tap")}},
+			isColumnPressed = function() return false end,
+		},
+	}, "4key", "gameplay", SkinConfig(), "config.json")
+	local function draw()
+		renderer:draw(640, 480, love.math.newTransform())
+	end
+	local drawn = capture_note_rectangles(draw)
+	t:eq(#drawn, 2)
+	t:assert(drawn[1][5] > 0 and drawn[1][5] < 0.75)
+	t:eq(drawn[1][6], 0)
+	t:eq(drawn[1][7], 0)
+	renderer:getProperties()[9].set(true)
+	drawn = capture_note_rectangles(draw)
+	t:eq(#drawn, 1)
+	t:eq(drawn[1][6], 1)
 end
 
 ---@param t testing.T
