@@ -64,6 +64,7 @@ local function get_note_image(shape)
 end
 
 local note_colors = {
+	mine = {0.6, 0, 0},
 	white = {1, 1, 1},
 	pink = {0.2, 0.75, 0.9},
 	yellow = {1, 0.87, 0.24},
@@ -322,6 +323,17 @@ function ManiaPlayfieldRenderer:setColumnLines(value)
 	self.config:set("mania", self.input_mode, "column.lines", value)
 end
 
+---@return boolean
+function ManiaPlayfieldRenderer:getDisableMines()
+	return self.config:get("mania", self.input_mode, "notes.disable_mines", false) == true
+end
+
+---@param value boolean
+function ManiaPlayfieldRenderer:setDisableMines(value)
+	assert(type(value) == "boolean", "disable mines must be a boolean")
+	self.config:set("mania", self.input_mode, "notes.disable_mines", value)
+end
+
 ---@return string[]
 function ManiaPlayfieldRenderer:getNoteShapes()
 	local shapes = {"rectangle_long", "rectangle_medium", "rectangle_short", "circle", "ellipse"}
@@ -387,6 +399,9 @@ function ManiaPlayfieldRenderer:getProperties()
 			format = function(value) return note_shape_labels[value] end,
 			get = function() return self:getNoteShape() end,
 			set = function(value) self:setNoteShape(value) end},
+		{key = "notes.disable_mines", label = "Disable mines", type = "checkbox",
+			get = function() return self:getDisableMines() end,
+			set = function(value) self:setDisableMines(value) end},
 	}
 end
 
@@ -686,14 +701,16 @@ function ManiaPlayfieldRenderer:draw(width, height, transform)
 		end
 	end
 
+	local disable_mines = self:getDisableMines()
 	for _, note in ipairs(visual_engine.visible_notes) do
 		local state = note:getState()
-		if state ~= "passed" and state ~= "endPassed" then
+		local mine = note.linked_note and note.linked_note:getType() == "mine"
+		if state ~= "passed" and state ~= "endPassed" and not (mine and disable_mines) then
 			local column = get_note_column(self, note)
 			if column and column >= 1 and column <= columns then
 				local x = field_left + (column - 0.5) * lane_width
 				local y = clamp_held_note_y(note, receptor_y + note.start_dt * FIELD_HEIGHT, receptor_y)
-				draw_note(note_shape, x, y, note_width, column, colors[column])
+				draw_note(note_shape, x, y, note_width, column, mine and "mine" or colors[column])
 			end
 		end
 	end
