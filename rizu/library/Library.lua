@@ -1,4 +1,5 @@
 local thread = require("thread")
+local RizuDifficulty = require("rizu.library.RizuDifficulty")
 local class = require("class")
 local Observable = require("Observable")
 local ThreadRemote = require("threadremote.ThreadRemote")
@@ -29,7 +30,8 @@ local DifficultyModel = require("chart.difficulty.DifficultyModel")
 
 ---The top skillset and up to two patterns. Keymodes without a pattern network still have a skillset.
 ---@class rizu.library.ChartPatterns
----@field skillset string
+---@field skillset chart.scoring.Skillset
+---@field dan string? Estimated dan for this skillset, available for rated 4K and 7K charts.
 ---@field patterns rizu.library.ChartPattern[] most significant first, at most two
 
 ---@class rizu.library.LibraryTask
@@ -519,7 +521,11 @@ function Library:getChartPatterns(chartdiff_id)
 			patterns[2] = {rank = 2, pattern = chartdiff.pattern_2, share = chartdiff.pattern_share_2, bpm = chartdiff.pattern_bpm_2}
 		end
 	end
-	return {skillset = chartdiff.skillset, patterns = patterns}
+	return {
+		skillset = chartdiff.skillset,
+		dan = chartdiff.rizu_diff and RizuDifficulty.dan(chartdiff.rizu_diff, chartdiff.inputmode, chartdiff.skillset),
+		patterns = patterns,
+	}
 end
 
 ---@param chartdiff_key sea.ChartdiffKey

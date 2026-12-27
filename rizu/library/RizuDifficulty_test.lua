@@ -35,8 +35,8 @@ end
 -- Python ratings with each family's parameters and game display mapping.
 function test.matches_python(t)
 	local expected = {
-		["4key"] = 19.228664474224384,
-		["5key"] = 30.06070696590295,
+		["4key"] = 17.484126101513173,
+		["5key"] = 28.90064920280899,
 		["6key"] = 12.658554988792897,
 		["7key"] = 10.492363855095823,
 		["7key1scratch"] = 11.513458889137713,
@@ -86,7 +86,7 @@ end
 
 -- expected rating, short-note rating and LN level from `python3 -m calc.ln_difficulty`
 function test.matches_python_ln(t)
-	local expected = {['4key'] = {26.606689887424317, 19.228664474224384, 18.389519006849213}, ['6key'] = {25.696007842254676, 12.658554988792897, 24.62825400249627}, ['7key'] = {20.172114238191835, 10.492363855095823, 19.177667177119492}}
+	local expected = {['4key'] = {25.37457536269095, 17.484126101513173, 18.389519006849213}, ['6key'] = {25.696007842254676, 12.658554988792897, 24.62825400249627}, ['7key'] = {20.172114238191835, 10.492363855095823, 19.177667177119492}}
 	for inputmode, values in pairs(expected) do
 		local total, rice, ln = RizuDifficulty.rate(ln_pattern(keys_of(inputmode)), inputmode)
 		t:aeq(total, values[1], 1e-9)
@@ -175,32 +175,24 @@ function test.unrated(t)
 end
 
 function test.dan(t)
-	local knots = RizuDifficulty.dans_4k
-	t:eq(RizuDifficulty.dan(0), "Intro")
-	t:eq(RizuDifficulty.dan(knots[2]), "1st")
-	t:eq(RizuDifficulty.dan(knots[12]), "Alpha")
-	-- nearest dan, and the third of it: 10.4 is 10th+, 10.6 is alpha-
-	t:eq(RizuDifficulty.dan(knots[11] + (knots[12] - knots[11]) * 0.4), "10th+")
-	t:eq(RizuDifficulty.dan(knots[11] + (knots[12] - knots[11]) * 0.6), "Alpha-")
-	t:eq(RizuDifficulty.dan(knots[11] + (knots[12] - knots[11]) * 0.1), "10th")
-	t:eq(RizuDifficulty.dan(knots[19]), "Theta")
-	t:eq(RizuDifficulty.dan(100), "Theta+")
-	for i = 2, #knots do
-		t:assert(knots[i] > knots[i - 1], "dan ratings must rise")
-	end
-end
-
-function test.dan_7k(t)
-	local knots = RizuDifficulty.dans_7k
-	t:eq(RizuDifficulty.dan(knots[1] - 5, "7key"), "Intro")
-	t:eq(RizuDifficulty.dan(knots[2], "7key"), "1st")
-	t:eq(RizuDifficulty.dan(knots[11], "7key"), "10th")
-	t:eq(RizuDifficulty.dan(knots[14], "7key"), "Zenith")
-	t:eq(RizuDifficulty.dan(100, "7key"), "Zenith+")
-	t:eq(RizuDifficulty.dan(20, "37key"), nil)
-	for i = 2, #knots do
-		t:assert(knots[i] > knots[i - 1], "dan ratings must rise")
-	end
+	local dan = RizuDifficulty.dan
+	t:eq(dan(21.65, "4key", "jacks"), "6th")
+	t:eq(dan(20.67, "4key", "technical"), "6th")
+	t:eq(dan(22.38, "4key", "speed"), "6th")
+	t:eq(dan(22.79, "4key", "stamina"), "6th")
+	t:eq(dan(21.70, "7key", "speed"), "7th")
+	t:eq(dan(21.70, "7key", "jacks"), "6th-")
+	t:eq(dan(10.51, "7key", "jacks"), "0th")
+	t:eq(dan(11.34, "7key", "jacks"), "1st")
+	t:eq(dan(29, "7key", "speed"), "10th+")
+	t:eq(dan(29.4, "7key", "speed"), "Gamma-")
+	t:eq(dan(0, "4key", "technical"), "Intro")
+	t:eq(dan(36.19, "4key", "technical"), "Zeta")
+	t:eq(dan(41.71, "4key", "stamina"), "Eta")
+	t:eq(dan(100, "4key", "stamina"), "Eta+")
+	t:eq(dan(100, "7key", "stamina"), "Zenith+")
+	t:eq(dan(20, "37key", "speed"), nil)
+	t:eq(dan(20, "4key", nil), nil)
 end
 
 return test

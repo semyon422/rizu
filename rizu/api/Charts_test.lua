@@ -85,9 +85,12 @@ function test.selected_patterns(t)
 	t:eq(charts:getSelectedPatterns(), nil, "nothing until the chart is analyzed")
 
 	-- A chart can have a skillset without any named patterns.
-	library.database.models.chartdiffs:update({skillset = "speed"}, {id = 2})
+	library.database.models.chartdiffs:update({skillset = "speed", rizu_diff = 21.70}, {id = 2})
 	local skillset_only = assert(charts:getSelectedPatterns())
 	t:eq(skillset_only.skillset, "speed")
+	t:eq(skillset_only.dan, "7th")
+	t:eq(charts:estimateDan(21.70, "7key", skillset_only.skillset), "7th")
+	t:eq(charts:estimateDan(nil, "7key", "speed"), nil)
 	t:eq(#skillset_only.patterns, 0, "no patterns without a pattern_1")
 
 	library.database.models.chartdiffs:update({
@@ -96,6 +99,7 @@ function test.selected_patterns(t)
 	}, {id = 2})
 	local patterns = assert(charts:getSelectedPatterns())
 	t:eq(patterns.skillset, "jacks")
+	t:eq(patterns.dan, "6th-")
 	t:eq(#patterns.patterns, 2)
 	t:eq(patterns.patterns[1].pattern, "stream")
 	t:eq(patterns.patterns[2].rank, 2)

@@ -7,20 +7,17 @@ local rizucalc = require("chart.scoring.rizucalc")
 local rizucalc_ln = require("chart.scoring.rizucalc_ln")
 
 ---Each family shares short-note parameters, display scale and long-note settings.
----1K–5K use 4K's SRR fit and MSD scale. 6K–10K and 7K+1 use the BMS scale
+---1K–5K use raw ratings from the 4K Dan and SRR fit. 6K–10K and 7K+1 use the BMS scale
 ---from 7k_model.json (Starlight 1–12, Satellite 13–25, Stella 26–38).
 ---11K–36K and double play use the 14K+2 fit (IIDX 1–12, DP sl0–12, DP st0–6).
 ---The short-note rating counts holds as taps. The LN level adds hold difficulty.
 ---@class rizu.library.RizuDifficulty
-local RizuDifficulty = {version = 18}
+local RizuDifficulty = {version = 20}
 
----@param a number
----@param b number
----@return fun(raw: number): number
-local function linear(a, b)
-	return function(raw)
-		return raw > 0 and math.max(a * raw + b, 0) or 0
-	end
+---@param raw number
+---@return number
+local function identity(raw)
+	return raw
 end
 
 ---@param a number
@@ -55,8 +52,8 @@ RizuDifficulty.layouts = {
 	["4key"] = {
 		groups = {1, 1, 2, 2},
 		cross = {0.125, 0.125, 0.125},
-		params = {window = 1, min_dt = 0.1, chord = 0, jack = 1.5, tech = 0.05, bins = 24, max_dt = 0.25, power = 8, tau = 2, stamina = 0.3, long_tau = 480, long_stamina = 0.1, reference_nps = 20, speed_exp = 1, pattern = 0, cross = 2, anchor = 0.25, density = 1.5, short_notes = 30, group_power = 2, delay = 0.03, bracket = 0, roll = 0, burst = 0.1},
-		map = linear(0.769675, 2.58084),
+		params = {window = 0.1, min_dt = 0.08, chord = 0, jack = 2, tech = 0, bins = 24, max_dt = 0.25, power = 6, tau = 5, stamina = 0.1, long_tau = 1920, long_stamina = 0.1, reference_nps = 20, speed_exp = 1, pattern = 0, cross = 1, anchor = 0, density = 1.5, short_notes = 60, group_power = 4, delay = 0.03, bracket = 0, roll = 0, burst = 0.1},
+		map = identity,
 	},
 	-- scratch, S D F, thumb, J K L: the scratch is on the left hand
 	["7key1scratch"] = {
@@ -267,49 +264,83 @@ function RizuDifficulty.rateCurve(notes, inputmode)
 	return curve
 end
 
--- Printed by `python3 -m calc.tune_dan dans`: the 4K rating at REFORM dans 0 (intro 3rd) to 18 (theta), fitted on
--- players' dan labels of short-note charts.
--- shortcut: under 10 labelled charts per dan below 3rd and above zeta, refit when players send more labels
-RizuDifficulty.dans_4k = {12.85, 14.12, 15.12, 16.88, 18.05, 19.73, 20.75, 23.35, 23.56, 24.48, 24.9, 27.09, 27.89, 29.54, 31.63, 35.51, 38.49, 42.49, 46.04}
-
--- Mean BMS rating of each Regular Dan course's four charts (split at the three longest breaks), plus 0.5.
-RizuDifficulty.dans_7k = {11.29, 13.2, 15.51, 16.96, 17.91, 20.13, 21.51, 23.13, 25.78, 27.2, 28.77, 31.21, 32.7, 34.89}
-
----Knots and names of the dans a keymode shows. The first knot is dan 0, below the first name.
----@type {[string]: {knots: number[], names: string[]}}
+-- REFORM at 1x from diff_calc/score_4k_courses.py, raw short-note ratings. Use Pack 2 6th, Zeta Sample v2 and Final Eta.
+-- Each row is the Rizu difficulty of jacks, technical, speed and stamina, in course order.
+---@type {[string]: table<string, number[]>}
 RizuDifficulty.dan_tables = {
-	["4key"] = {knots = RizuDifficulty.dans_4k, names = {"1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th",
-		"Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta"}},
-	["7key"] = {knots = RizuDifficulty.dans_7k, names = {"1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th",
-		"Gamma", "Azimuth", "Zenith"}},
+	["4key"] = {
+		["1st"] = {13.02, 11.66, 13.55, 13.59},
+		["2nd"] = {14.21, 14.28, 14.47, 14.55},
+		["3rd"] = {15.37, 15.59, 15.75, 15.02},
+		["4th"] = {16.16, 16.36, 18.37, 19.21},
+		["5th"] = {19.89, 18.12, 20.85, 21.05},
+		["6th"] = {21.65, 20.67, 21.38, 22.79},
+		["7th"] = {22.50, 22.70, 22.42, 23.78},
+		["8th"] = {23.55, 23.50, 23.46, 24.09},
+		["9th"] = {24.50, 24.29, 24.82, 25.44},
+		["10th"] = {25.50, 26.53, 25.71, 26.34},
+		Alpha = {27.32, 27.00, 26.56, 27.35},
+		Beta = {28.18, 27.99, 27.42, 28.00},
+		Gamma = {29.00, 29.00, 29.77, 29.03},
+		Delta = {32.92, 31.36, 31.92, 32.75},
+		Epsilon = {35.85, 35.77, 35.8, 35.69},
+		Zeta = {36.71, 36.19, 36.87, 37.90},
+		Eta = {38.48, 38.39, 40.35, 41.71},
+	},
+	["7key"] = {
+		["0th"] = {10.51, 9.93, 10.77, 11.03},
+		["1st"] = {11.34, 12.68, 13.76, 13.09},
+		["2nd"] = {14.16, 13.98, 15.68, 14.20},
+		["3rd"] = {16.39, 16.37, 16.74, 16.32},
+		["4th"] = {17.08, 17.39, 16.98, 17.85},
+		["5th"] = {19.5, 19.88, 17.75, 19.13},
+		["6th"] = {22.41, 21.07, 18.25, 22.28},
+		["7th"] = {23.0, 21.80, 21.69, 23.53},
+		["8th"] = {23.63, 24.27, 26.27, 26.88},
+		["9th"] = {25.39, 26.31, 26.87, 28.19},
+		["10th"] = {28.08, 27.33, 28.20, 29.53},
+		Gamma = {31.51, 29.64, 30.14, 31.52},
+		Azimuth = {32.01, 31.84, 32.29, 32.59},
+		Zenith = {35.52, 33.54, 33.59, 34.80},
+	},
 }
 
----The dan nearest to a short-note rating, with "-" or "+" in its lower or upper third: "Intro" below 1st dan, "Theta+"
----past the last one. Thirds match the fit's ~0.3 dan error, so neighbors read as "Beta+" and "Gamma-". Nil for
----keymodes without dans.
+local dan_columns = {jacks = 1, technical = 2, speed = 3, stamina = 4}
+
+---Find the nearest course for the chart's top skillset. Individual skills can dip between dans.
 ---@param rating number
----@param inputmode string? default "4key", the REFORM dans
+---@param inputmode string
+---@param skillset chart.scoring.Skillset?
 ---@return string?
-function RizuDifficulty.dan(rating, inputmode)
-	local dans = RizuDifficulty.dan_tables[inputmode or "4key"]
-	if not dans then
+function RizuDifficulty.dan(rating, inputmode, skillset)
+	local rows = RizuDifficulty.dan_tables[inputmode]
+	local column = skillset and dan_columns[skillset]
+	if not rows or not column then
 		return
 	end
-	local knots, names = dans.knots, dans.names
-	local i = 2
-	while i < #knots and rating > knots[i] do
-		i = i + 1
+	local low, high = -math.huge, math.huge
+	---@type string?, string?
+	local lower, upper
+	for name, row in pairs(rows) do
+		local value = row[column]
+		if value == rating then
+			return name
+		elseif value < rating and value > low then
+			low, lower = value, name
+		elseif value > rating and value < high then
+			high, upper = value, name
+		end
 	end
-	-- dans 0.. sit at knots 1..; outside them the nearest segment's slope carries on
-	local dan = i - 2 + (rating - knots[i - 1]) / (knots[i] - knots[i - 1])
-	local d = math.floor(dan + 0.5)
-	if d < 1 then
+	if not lower then
 		return "Intro"
-	elseif d > #names then
-		return names[#names] .. "+"
+	elseif not upper then
+		return lower .. "+"
 	end
-	local third = dan - d
-	return names[d] .. (third < -1 / 6 and "-" or third > 1 / 6 and "+" or "")
+	local fraction = (rating - low) / (high - low)
+	if fraction < 0.5 then
+		return lower .. (fraction > 1 / 6 and "+" or "")
+	end
+	return upper .. (fraction < 5 / 6 and "-" or "")
 end
 
 return RizuDifficulty

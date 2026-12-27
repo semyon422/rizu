@@ -1,3 +1,4 @@
+local RizuDifficulty = require("rizu.library.RizuDifficulty")
 local Timings = require("sea.chart.Timings")
 local Events = require("rizu.api.Events")
 
@@ -189,10 +190,15 @@ end
 function FakeCharts:moveChart(offset) self:selectChart(self.chart_index + offset) end
 function FakeCharts:getSelectedChart() return self:getChart(self.chart_index) end
 
----@return rizu.library.ChartPatterns
+FakeCharts.estimateDan = require("rizu.api.Charts").estimateDan
+
+---@return rizu.library.ChartPatterns?
 function FakeCharts:getSelectedPatterns()
+	local chart = self:getSelectedChart()
+	if not chart then return end
 	return {
 		skillset = "jacks",
+		dan = chart.rizu_diff and RizuDifficulty.dan(chart.rizu_diff, chart.inputmode, "jacks"),
 		patterns = {
 			{rank = 1, pattern = "stream", share = 0.8, bpm = 180},
 			{rank = 2, pattern = "jumpstream", share = 0.4, bpm = 170},

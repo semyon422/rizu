@@ -1,4 +1,5 @@
 local thread = require("thread")
+local RizuDifficulty = require("rizu.library.RizuDifficulty")
 local Settings = require("rizu.config.Settings")
 local Events = require("rizu.api.Events")
 
@@ -237,8 +238,17 @@ function Charts:moveChart(offset) self.selector:scrollLevel(2, offset) end
 ---@return rizu.api.Chart? chart The chart that Play would start.
 function Charts:getSelectedChart() return self.selector.chartview --[[@as rizu.api.Chart?]] end
 
----The selected chart's top skillset and patterns: what the chart is made of. Nil until the difficulty task
----has analyzed the chart.
+---Estimate a dan from the Rizu difficulty, effective input mode and top skillset.
+---Returns nil for unsupported modes or missing analysis.
+---@param rating number?
+---@param inputmode string
+---@param skillset chart.scoring.Skillset?
+---@return string?
+function Charts:estimateDan(rating, inputmode, skillset)
+	return rating and RizuDifficulty.dan(rating, inputmode, skillset)
+end
+
+---The selected chart's top skillset, estimated dan and patterns. Nil until analyzed.
 ---@return rizu.library.ChartPatterns?
 function Charts:getSelectedPatterns()
 	local chartview = self.selector.chartview
