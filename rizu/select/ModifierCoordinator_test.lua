@@ -2,6 +2,7 @@ local ReplayBase = require("sea.replays.ReplayBase")
 local ReplayBaseConfigurator = require("rizu.gameplay.ReplayBaseConfigurator")
 local Settings = require("rizu.config.Settings")
 local FakeFilesystem = require("fs.FakeFilesystem")
+local TimeRateModel = require("sphere.models.TimeRateModel")
 local ModifierCoordinator = require("rizu.select.ModifierCoordinator")
 
 local test = {}
@@ -64,7 +65,7 @@ local function createCoordinator(chartview, calls, is_changed, candidateReplayBa
 		modifierSelectModel,
 		modifierConfigPersistence,
 		multiplayerModel,
-		configurator,
+		TimeRateModel(configurator),
 		previewModel
 	)
 end

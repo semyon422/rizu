@@ -61,21 +61,20 @@ The list follows the selected chart by itself.
 ---@operator call: rizu.api.Scores
 ---@field on fun(self: rizu.api.Scores, event: rizu.api.Scores.Event, f: function): fun()
 ---@field private selector rizu.select.ScoreSelector
----@field private chart_selector rizu.select.ChartSelector
+---@field private coordinator rizu.select.SelectionCoordinator
 ---@field private result_controller sphere.ResultController
 ---@field private session_start integer
 local Scores = Events + {}
 
----@param selector rizu.select.ScoreSelector
+---@param coordinator rizu.select.SelectionCoordinator
 ---@param result_controller sphere.ResultController
----@param chart_selector rizu.select.ChartSelector
-function Scores:new(selector, result_controller, chart_selector)
+function Scores:new(coordinator, result_controller)
 	Events.new(self)
-	self.selector = selector
-	self.chart_selector = chart_selector
+	self.coordinator = coordinator
+	self.selector = coordinator.scoreSelector
 	self.result_controller = result_controller
 	self.session_start = os.time()
-	selector:onChanged(function(event)
+	self.selector:onChanged(function(event)
 		if event.type == "score_items_changed" then
 			self:emit("scores_changed", event.loading and true or false)
 		end
@@ -116,24 +115,7 @@ function Scores:getSelected() return self.selector.chartplay --[[@as rizu.api.Sc
 ---@return boolean ok
 ---@return string? err
 function Scores:delete(score)
-	local store = self.selector.store
-	local index = store:getItemIndex(score.id)
-	if self:getSource() ~= "local" or store.itemsSource ~= "local" or not score.id or self:get(index) ~= score then
-		return false, "Expected a current local score"
-	end
-	local library = self.selector.library
-	local ok, deleted = pcall(library.deleteChartplay, library, score)
-	if not ok then
-		return false, tostring(deleted)
-	end
-	if not deleted then
-		self:refresh()
-		return false, "Score no longer exists"
-	end
-	store:remove(index)
-	-- Play rows, lamps and played filters also depend on this score.
-	self.chart_selector:noDebounceRefresh()
-	return true
+	return self.coordinator:deleteScore(score --[[@as sea.Chartplay]])
 end
 
 -- Accuracy

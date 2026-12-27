@@ -3,6 +3,7 @@ local Scores = require("rizu.api.Scores")
 local Settings = require("rizu.config.Settings")
 local Timings = require("sea.chart.Timings")
 local ScoreSelector = require("rizu.select.ScoreSelector")
+local SelectionCoordinator = require("rizu.select.SelectionCoordinator")
 local SelectionState = require("rizu.select.SelectionState")
 local TestLibraryFactory = require("rizu.select.TestLibraryFactory")
 
@@ -27,7 +28,7 @@ local function createScores()
 		chartview = {chartmeta_mode = "mania", format = "osu", chartmeta_timings = Timings("sphere")},
 		settings = Settings.createConfig(FakeFilesystem()),
 	}
-	return Scores(selector --[[@as any]], {}, {}), selector, listener
+	return Scores({scoreSelector = selector} --[[@as any]], {}), selector, listener
 end
 
 ---@param t testing.T
@@ -40,7 +41,9 @@ function test.delete_only_current_local_score(t)
 	local config = {configs = {select = {}, filters = {score = {{name = "No filter"}}}}}
 	local selector = ScoreSelector(config, settings, library, {}, {}, SelectionState())
 	local refreshed = false
-	local scores = Scores(selector, {}, {noDebounceRefresh = function() refreshed = true end})
+	local charts = {onChanged = function() end, noDebounceRefresh = function() refreshed = true end}
+	local coordinator = SelectionCoordinator(charts, selector, {onChanged = function() end}, {}, {})
+	local scores = Scores(coordinator, {})
 	local chart = {hash = "a", index = 1}
 	selector:setChart(chart)
 	local score = assert(scores:get(1))
@@ -56,6 +59,12 @@ function test.delete_only_current_local_score(t)
 	t:eq(scores:delete(current), false)
 	settings:setChoice(Settings.keys.select.score_source, "local")
 	t:eq(library.database.models.chartplays:count(), 2)
+	local delete = library.deleteChartplay
+	library.deleteChartplay = function() error("write failed", 0) end
+	t:tdeq({scores:delete(current)}, {false, "write failed"})
+	t:eq(scores:get(1), current)
+	t:eq(refreshed, false)
+	library.deleteChartplay = delete
 	t:assert(scores:delete(current))
 	t:eq(refreshed, true)
 	t:eq(scores:getCount(), 1)
@@ -84,7 +93,8 @@ function test.pending_local_scores_cannot_be_deleted_or_restore_a_cleared_list(t
 		deleteChartplay = function() return true end,
 	}
 	local selector = ScoreSelector(config, settings, library, {}, {}, SelectionState())
-	local scores = Scores(selector, {}, {})
+	local coordinator = SelectionCoordinator({onChanged = function() end}, selector, {onChanged = function() end}, {}, {})
+	local scores = Scores(coordinator, {})
 	local a, b = {hash = "a", index = 1}, {hash = "b", index = 1}
 	selector:setChart(a)
 	local old = assert(scores:get(1))
@@ -123,9 +133,9 @@ function test.load_selected_result_reports_why_it_failed(t)
 	t:tdeq(result, {false})
 
 	selector.chartplay = {id = 1}
-	local scores_with_controller = Scores(selector --[[@as any]], {
+	local scores_with_controller = Scores({scoreSelector = selector} --[[@as any]], {
 		replayNoteChartAsync = function() error("replay is gone") end,
-	} --[[@as any]], {})
+	} --[[@as any]])
 	scores_with_controller:loadSelectedResult(function(ok, err) result = {ok, err} end)
 	t:eq(result[1], false)
 	t:assert(tostring(result[2]):find("replay is gone", 1, true))

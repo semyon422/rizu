@@ -54,6 +54,31 @@ function SelectionCoordinator:syncOnline()
 	return location_id ~= nil, err
 end
 
+---@param score sea.Chartplay
+---@return boolean ok
+---@return string? err
+function SelectionCoordinator:deleteScore(score)
+	local selector = self.scoreSelector
+	local store = selector.store
+	local index = store:getItemIndex(score.id)
+	if selector:getScoreSource() ~= "local" or store.itemsSource ~= "local" or not score.id or store:get(index) ~= score then
+		return false, "Expected a current local score"
+	end
+	local library = selector.library
+	local ok, deleted = pcall(library.deleteChartplay, library, score)
+	if not ok then
+		return false, tostring(deleted)
+	end
+	if not deleted then
+		selector:pullScore()
+		return false, "Score no longer exists"
+	end
+	store:remove(index)
+	-- Play rows, lamps and played filters also depend on this score.
+	self.chartSelector:noDebounceRefresh()
+	return true
+end
+
 ---Starts the previews of the selected chart, which then follow the selection. Does nothing while they play.
 ---The user interface decides when: the game only stops them, when a chart is loaded to be played.
 function SelectionCoordinator:startPreview()

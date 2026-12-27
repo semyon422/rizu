@@ -10,6 +10,7 @@ local OnlineClient = require("rizu.online.OnlineClient")
 local MultiplayerClient = require("sea.multi.MultiplayerClient")
 local ChatClient = require("sea.chat.ChatClient")
 local TimeRateModel = require("sphere.models.TimeRateModel")
+local ModifierCoordinator = require("rizu.select.ModifierCoordinator")
 local ModifierSelectModel = require("sphere.models.ModifierSelectModel")
 local GameApi = require("rizu.api.GameApi")
 local ScoringSettings = require("rizu.gamemodes.mania.ScoringSettings")
@@ -218,6 +219,7 @@ local function createPlay()
 		chartSelector = {},
 		settings = settings,
 	}
+	game.modifierCoordinator = ModifierCoordinator(game.chartSelector, {}, select_model, {}, {}, time_rate_model, {})
 	return Play(game --[[@as any]]), game, function() return changed end
 end
 
@@ -225,7 +227,7 @@ end
 function test.copy_score_settings(t)
 	local play, game = createPlay()
 	game.chartSelector.chartview = {inputmode = "4key"}
-	game.modifierCoordinator = {state = {inputMode = require("chart.core.InputMode")("4key")}}
+	game.modifierCoordinator.state = ModifierCoordinator.getModifierMeta("4key", {})
 	local score = require("sea.chart.Chartplay")()
 	score.rate, score.rate_type = 2, "exp"
 	score.const, score.tap_only, score.custom = true, true, true
@@ -265,7 +267,6 @@ end
 ---@param t testing.T
 function test.copy_replay_base_validates_before_changing_settings(t)
 	local play, game = createPlay()
-	game.modifierCoordinator = {}
 	game.chartSelector.chartview = {inputmode = "4key"}
 	local score = require("sea.chart.Chartplay")()
 	score.rate = 1.5
@@ -273,10 +274,14 @@ function test.copy_replay_base_validates_before_changing_settings(t)
 	score.subtimings = require("sea.chart.Subtimings").decode(1103)
 	local row = score --[[@as rizu.api.Score]]
 	play:setToggle("mirror_all", true)
-	t:eq(play:copyReplayBase(row), false)
+	local events = {}
+	play:on("rate_changed", function() table.insert(events, "rate") end)
+	play:on("mods_changed", function() table.insert(events, "mods") end)
+	t:tdeq({play:copyReplayBase(row)}, {false, "Unsupported score subtimings"})
 	score.subtimings = nil
 	score.columns_order = {2, 1}
 	t:eq(play:copyReplayBase(row), false)
+	t:tdeq(events, {})
 	t:eq(play:getRate(), 1)
 	t:eq(play:getToggle("mirror_all"), true)
 	t:eq(play:getToggle("auto_timings"), true)
@@ -284,6 +289,8 @@ function test.copy_replay_base_validates_before_changing_settings(t)
 	-- Automap changes the number of columns before the recorded order applies.
 	score.modifiers = {{id = 11, version = 1, value = 2}}
 	t:assert(play:copyReplayBase(row))
+	t:tdeq(events, {"rate", "mods"})
+	t:eq(play:getMutatorPosition(), 2)
 	t:eq(play:getRate(), 1.5)
 	t:tdeq(play:getColumnOrder(), {2, 1})
 end

@@ -56,7 +56,16 @@ A UI that wants these still has `ui.game`, which is the whole `GameController` a
 - The command registry (`rizu/commands/`). Commands take `game`.
 - The editor.
 
-The weak parts of the area that are covered are in `REVIEW.md` ("Status") and as `TODO: weak spot` in the code.
+Known limitations are marked with `TODO: weak spot` in the code.
+
+## Where changes belong
+
+The API translates UI calls, return values and events. Keep the rules for changing game state in the game so
+commands and other callers can use them too. For example, `ChartSelector` updates the playlist filter and
+refreshes the chart list. `Charts` forwards its `playlists_changed` event to the UI.
+
+`SelectionCoordinator` checks the current leaderboard row before deleting a local score and refreshing charts.
+`ModifierCoordinator` copies a score's play settings, with `ScoringSettings` handling mania hit windows and gauges.
 
 ## Writing the fake
 

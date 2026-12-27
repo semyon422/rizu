@@ -194,7 +194,7 @@ function GameController:new(network)
 		self.modifierSelectModel,
 		ModifierConfigPersistence(self.configModel),
 		self.multiplayerModel,
-		self.replayBaseConfigurator,
+		self.timeRateModel,
 		self.previewModel
 	)
 	self.chartExporter = ChartExporter(self.library)

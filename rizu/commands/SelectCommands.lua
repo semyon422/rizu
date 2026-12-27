@@ -250,7 +250,7 @@ return function(game)
 					prompt = "Select playlist:",
 					choices = function()
 						local choices = {{title = "No playlist filter"}}
-						for _, item in ipairs(game.api.charts:getPlaylists()) do
+						for _, item in ipairs(game.chartSelector.playlists) do
 							table.insert(choices, {title = ("%s (%s)"):format(item.name, item.count), value = item.id})
 						end
 						return choices
@@ -258,7 +258,7 @@ return function(game)
 				},
 			},
 			callback = function(args)
-				game.api.charts:selectPlaylist(args.playlist_id)
+				game.chartSelector:selectPlaylist(args.playlist_id)
 			end,
 		},
 		{

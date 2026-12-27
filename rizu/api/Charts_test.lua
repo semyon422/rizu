@@ -332,7 +332,9 @@ function test.playlists_and_folder_collections(t)
 	t:eq(charts:getPlaylists()[1].count, 1)
 
 	-- The folder and playlist have the same name but no chart difficulties in common.
+	selector:selectPlaylist(id)
 	charts:selectPlaylist(id)
+	t:eq(changes, 3, "a game selection reaches the UI once, even if the UI selects it again")
 	t:eq(charts:getSetCount(), 0)
 	t:eq(assert(charts:getSelectedCollection()).path, "packs/one")
 	charts:selectPlaylist(nil)

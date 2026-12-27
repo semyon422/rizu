@@ -1,7 +1,6 @@
 local thread = require("thread")
 local Settings = require("rizu.config.Settings")
 local Events = require("rizu.api.Events")
-local Playlists = require("rizu.library.Playlists")
 
 --[[
 The chart library as the song select screen sees it: a list of sets, and the charts of the selected set.
@@ -425,43 +424,12 @@ end
 function Charts:getPlaylists() return self.selector.playlists end
 
 ---@return rizu.api.Playlist? playlist Nil when no playlist filter is active.
-function Charts:getSelectedPlaylist()
-	local config = self.selector.config
-	return self.selector:getPlaylist(config and config.playlist_id)
-end
+function Charts:getSelectedPlaylist() return self.selector:getSelectedPlaylist() end
 
 ---Filters the current collection by playlist membership. Pass nil to clear just this filter.
 ---@param playlist_id integer?
 function Charts:selectPlaylist(playlist_id)
-	local selector = self.selector
-	local item = selector:getPlaylist(playlist_id)
-	local id = item and item.id
-	if not selector.config or selector.config.playlist_id == id then return end
-	selector.config.playlist_id = id
-	self:emit("playlists_changed")
-	selector:noDebounceRefresh()
-end
-
----@generic T: integer|boolean|nil
----@param selector rizu.select.ChartSelector
----@param action fun(playlists: rizu.library.Playlists, ...: any): T, string?
----@param id_or_name integer|string
----@param ... any
----@return T|false result
----@return string? err
-local function editPlaylist(selector, action, id_or_name, ...)
-	local ok, result, err = pcall(function(...)
-		---@type integer|boolean|nil, string?
-		local value, message = action(selector.library.playlists, id_or_name, ...)
-		if value then
-			local selected = selector.config and selector.config.playlist_id
-			selector:loadPlaylists()
-			if selected == id_or_name then selector:noDebounceRefresh() end
-		end
-		return value, message
-	end, ...)
-	if not ok then return false, tostring(result) end
-	return result, err
+	self.selector:selectPlaylist(playlist_id)
 end
 
 ---Creates an empty playlist. Use its id to edit it.
@@ -469,15 +437,14 @@ end
 ---@return integer? playlist_id
 ---@return string? err
 function Charts:createPlaylist(name)
-	local id, err = editPlaylist(self.selector, Playlists.create, name)
-	return id or nil, err
+	return self.selector:createPlaylist(name)
 end
 
 ---@param playlist_id integer
 ---@return boolean ok
 ---@return string? err
 function Charts:removePlaylist(playlist_id)
-	return editPlaylist(self.selector, Playlists.remove, playlist_id)
+	return self.selector:removePlaylist(playlist_id)
 end
 
 ---@param playlist_id integer
@@ -485,7 +452,7 @@ end
 ---@return boolean ok
 ---@return string? err
 function Charts:addChartdiffToPlaylist(playlist_id, chartdiff_id)
-	return editPlaylist(self.selector, Playlists.addChartdiff, playlist_id, chartdiff_id)
+	return self.selector:addChartdiffToPlaylist(playlist_id, chartdiff_id)
 end
 
 ---@param playlist_id integer
@@ -493,7 +460,7 @@ end
 ---@return boolean ok
 ---@return string? err
 function Charts:removeChartdiffFromPlaylist(playlist_id, chartdiff_id)
-	return editPlaylist(self.selector, Playlists.removeChartdiff, playlist_id, chartdiff_id)
+	return self.selector:removeChartdiffFromPlaylist(playlist_id, chartdiff_id)
 end
 
 -- Source

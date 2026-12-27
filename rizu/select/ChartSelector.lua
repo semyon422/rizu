@@ -13,6 +13,7 @@ local TaskRunner = require("rizu.select.tasks.TaskRunner")
 local thread = require("thread")
 local table_util = require("table_util")
 local ChartfileReader = require("rizu.library.ChartfileReader")
+local Playlists = require("rizu.library.Playlists")
 local Settings = require("rizu.config.Settings")
 
 ---@class rizu.select.ChartSelector
@@ -201,6 +202,74 @@ function ChartSelector:loadPlaylists()
 		config.playlist_id = nil
 	end
 	self:emitChanged({type = "playlists_changed"})
+end
+
+---@return rizu.library.Playlist?
+function ChartSelector:getSelectedPlaylist()
+	return self:getPlaylist(self.config and self.config.playlist_id)
+end
+
+---@param playlist_id integer?
+function ChartSelector:selectPlaylist(playlist_id)
+	local item = self:getPlaylist(playlist_id)
+	local id = item and item.id
+	if not self.config or self.config.playlist_id == id then return end
+	self.config.playlist_id = id
+	self:emitChanged({type = "playlists_changed"})
+	self:noDebounceRefresh()
+end
+
+---@generic T: integer|boolean|nil
+---@param selector rizu.select.ChartSelector
+---@param action fun(playlists: rizu.library.Playlists, ...: any): T, string?
+---@param id_or_name integer|string
+---@param ... any
+---@return T|false result
+---@return string? err
+local function editPlaylist(selector, action, id_or_name, ...)
+	local ok, result, err = pcall(function(...)
+		---@type integer|boolean|nil, string?
+		local value, message = action(selector.library.playlists, id_or_name, ...)
+		if value then
+			local selected = selector.config and selector.config.playlist_id
+			selector:loadPlaylists()
+			if selected == id_or_name then selector:noDebounceRefresh() end
+		end
+		return value, message
+	end, ...)
+	if not ok then return false, tostring(result) end
+	return result, err
+end
+
+---@param name string
+---@return integer? playlist_id
+---@return string? err
+function ChartSelector:createPlaylist(name)
+	local id, err = editPlaylist(self, Playlists.create, name)
+	return id or nil, err
+end
+
+---@param playlist_id integer
+---@return boolean ok
+---@return string? err
+function ChartSelector:removePlaylist(playlist_id)
+	return editPlaylist(self, Playlists.remove, playlist_id)
+end
+
+---@param playlist_id integer
+---@param chartdiff_id integer
+---@return boolean ok
+---@return string? err
+function ChartSelector:addChartdiffToPlaylist(playlist_id, chartdiff_id)
+	return editPlaylist(self, Playlists.addChartdiff, playlist_id, chartdiff_id)
+end
+
+---@param playlist_id integer
+---@param chartdiff_id integer
+---@return boolean ok
+---@return string? err
+function ChartSelector:removeChartdiffFromPlaylist(playlist_id, chartdiff_id)
+	return editPlaylist(self, Playlists.removeChartdiff, playlist_id, chartdiff_id)
 end
 
 ---@private
