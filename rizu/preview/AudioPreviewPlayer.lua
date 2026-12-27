@@ -229,10 +229,11 @@ function AudioPreviewPlayer:getRange()
 	return self.min_time or 0, self.max_time or 0
 end
 
+---@param mixed boolean?
 ---@return number
-function AudioPreviewPlayer:getPosition()
+function AudioPreviewPlayer:getPosition(mixed)
 	if self.audio_source then
-		return self.audio_source:getPosition()
+		return self.audio_source:getPosition(mixed)
 	end
 	return self.pending_seek or 0
 end

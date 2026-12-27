@@ -39,7 +39,7 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 ---@field serial integer
 ---@field has_music boolean
 ---@field ui_voices integer
----@field preview {id: integer, start: number, finish: number, position: number, serial: integer, fft: string?, error: string?}?
+---@field preview {id: integer, start: number, finish: number, position: number, rate: number, serial: integer, fft: string?, error: string?}?
 ---@field position number
 ---@field timestamp number
 ---@field rate number
@@ -50,6 +50,7 @@ local OutputConfig = require("rizu.engine.audio.OutputConfig")
 local commands, snapshots, config, device = ...
 local engine = Engine()
 local playing = false
+local native_bass = false
 local generation = -1
 local rate = 1
 local serial = 0
@@ -89,16 +90,18 @@ local function previewState()
 		last_fft = fft and ffi.string(fft, preview.fft_size * 2) or nil
 		next_fft = now + 1 / 60
 	end
+	local mixed = attached and native_bass
 	return {
 		id = preview_id, serial = preview_serial, start = start, finish = finish,
-		position = preview:getPosition(),
+		position = preview:getPosition(mixed), rate = mixed and preview.rate or 0,
 		fft = last_fft, error = preview_error,
 	}
 end
 
 local function publish()
 	local status = OutputConfig.getRuntimeStatus()
-	local position = engine:getPosition() or 0
+	-- Native BASS advances the decoder in blocks. Only the playing mixer tracks audible time.
+	local position = engine:getPosition(playing and native_bass) or 0
 	if status and playing then
 		position = output:getPosition(position, rate)
 	end
@@ -139,6 +142,13 @@ local function handle(command)
 		if command.fft then preview:setFFTSize(command.fft) end
 	elseif command.id then
 		if command.id ~= preview_id then return end
+		-- Reattach in updatePreview with fresh position history and frequency.
+		local seek = command.op == "preview_seek" and native_bass
+		local change_rate = command.op == "preview_rate" and preview.rate ~= command.rate
+		if attached and (seek or change_rate) then
+			output:attach(preview.audio_source, false)
+			attached = false
+		end
 		if command.op == "preview_stop" then
 			preview:stop()
 			preview_id, attached = 0, false
@@ -152,11 +162,6 @@ local function handle(command)
 		elseif command.op == "preview_volume" then
 			preview:setVolume(command.volume or 1)
 		elseif command.op == "preview_rate" then
-			-- Reattach in updatePreview so BASSmix starts with a fresh buffer at the new frequency.
-			if attached and preview.rate ~= command.rate then
-				output:attach(preview.audio_source, false)
-				attached = false
-			end
 			preview:setRate(command.rate)
 		elseif command.op == "preview_fft" then
 			preview:setFFTSize(command.size)
@@ -195,12 +200,19 @@ local function handle(command)
 		output:attach(engine.foregroundSource, false)
 		engine:pause()
 		playing = false
-	elseif command.op == "seek" then
-		serial = command.serial or serial + 1
-		engine:setPosition(command.position)
-		if playing then output:clear() end
-	elseif command.op == "offset" then
-		engine:setOffset(command.offset)
+	elseif command.op == "seek" or command.op == "offset" then
+		if command.op == "offset" and command.offset == engine.offset then return end
+		-- Discard the mixer's old position history before rebasing the music stream.
+		local reattach = playing and native_bass
+		if reattach then output:attach(engine.source, false) end
+		if command.op == "seek" then
+			serial = command.serial or serial + 1
+			engine:setPosition(command.position)
+			if playing then output:clear() end
+		else
+			engine:setOffset(command.offset)
+		end
+		if reattach then output:attach(engine.source, true) end
 	elseif command.op == "volume" then
 		engine:setVolume(command.music, command.keysounds)
 	elseif command.op == "rate" then
@@ -232,6 +244,7 @@ local function run()
 		output = Output({ui}, config)
 	else
 		output = Master({ui})
+		native_bass = true
 	end
 	output:play()
 	publish()

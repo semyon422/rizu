@@ -178,15 +178,31 @@ function test.bass_worker_uses_initialized_device(t)
 	local previous = OutputConfig.get()
 	OutputConfig.set({backend = "bass_default", period = 5, buffer = 20})
 	Playback.start(bass.BASS_GetDevice())
+	local player = ThreadedPlayer(Settings.createConfig(FakeFilesystem()))
+	local wave = Wave()
+	wave:initBuffer(2, 44100)
+	player:setRate(1.5)
+	assert(player:load(wave:encode()))
+	player:resume()
 	local deadline = love.timer.getTime() + 3
 	repeat
 		Playback.poll()
 		love.timer.sleep(0.001)
-	until Playback.state or Playback.error or love.timer.getTime() > deadline
+	until (Playback.state and Playback.state.preview and Playback.state.preview.position > 0.05)
+		or Playback.error or love.timer.getTime() > deadline
 	local state = Playback.state
+	local before = love.timer.getTime()
+	local position = player:getPosition()
+	local after = love.timer.getTime()
+	player:seek(0.25)
+	t:eq(player:getPosition(), 0.25)
 	Playback.stop()
 	OutputConfig.set(previous)
-	t:assert(state ~= nil, Playback.error)
+	assert(state, Playback.error)
+	local preview = assert(state.preview)
+	t:assert(preview.position > 0.05)
+	t:le(preview.position + (before - state.timestamp) * 1.5, position)
+	t:le(position, preview.position + (after - state.timestamp) * 1.5)
 end
 
 ---@param t testing.T

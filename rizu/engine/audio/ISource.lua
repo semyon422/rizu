@@ -18,8 +18,9 @@ function ISource:isPlaying() return false end
 ---@param rate number
 function ISource:setRate(rate) end
 
+---@param mixed boolean?
 ---@return number
-function ISource:getPosition() return 0 end
+function ISource:getPosition(mixed) return 0 end
 
 ---@param position number
 function ISource:setPosition(position) end

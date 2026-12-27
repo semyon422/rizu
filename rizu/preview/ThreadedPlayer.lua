@@ -111,9 +111,13 @@ end
 
 ---@return number
 function ThreadedPlayer:getPosition()
-	local preview = Playback.state and Playback.state.preview
-	if preview and preview.id == self.id and preview.serial == self.serial then return preview.position end
-	return self.position or 0
+	local state = Playback.state
+	local preview = state and state.preview
+	if not state or not preview or preview.id ~= self.id or preview.serial ~= self.serial then
+		return self.position or 0
+	end
+	if not self.playing or preview.rate == 0 then return preview.position end
+	return preview.position + (love.timer.getTime() - state.timestamp) * preview.rate
 end
 
 ---@param size integer

@@ -1,6 +1,9 @@
 local ffi = require("ffi")
 local bass = require("bass")
+local bass_mix = require("bass.mix")
 local Wave = require("audio.Wave")
+local SoftwareMixer = require("rizu.engine.audio.SoftwareMixer")
+local Source = require("rizu.engine.audio.bass.Source")
 local MixerSource = require("rizu.engine.audio.bass.MixerSource")
 local Master = require("rizu.engine.audio.bass.Master")
 local Provider = require("rizu.engine.audio.bass.Provider")
@@ -94,6 +97,34 @@ function test.master_keeps_ui_independent(t)
 	master:release()
 	ui:release()
 	hits:release()
+end
+
+---@param t testing.T
+function test.native_master_clock_preserves_seek_and_audio_offset(t)
+	assert(bass.initNoSound())
+	local engine = Engine()
+	local source = Source(SoftwareMixer({}, {}, "float32"), true, true)
+	engine.source = source
+	engine:setOffset(0.025)
+	engine:setPosition(-1)
+	local master = Master({source})
+	master:play()
+	require("socket").sleep(0.05)
+	---@return number
+	local function mixerTime()
+		local bytes = bass_mix.BASS_Mixer_ChannelGetPosition(source.channel, 0)
+		return bass.BASS_ChannelBytes2Seconds(source.channel, bytes) - 1
+	end
+	local before = mixerTime()
+	local position = assert(engine:getPosition(true))
+	local after = mixerTime()
+	t:le(before - 1e-9, position)
+	t:le(position, after + 1e-9)
+	master:attach(source, false)
+	engine:setPosition(2)
+	t:aeq(engine:getPosition(), 2, 1e-9)
+	master:release()
+	engine:unload()
 end
 
 ---@param t testing.T

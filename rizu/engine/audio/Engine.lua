@@ -182,9 +182,10 @@ function Engine:renderWave()
 	return wave
 end
 
+---@param mixed boolean?
 ---@return number?
-function Engine:getPosition()
-	return self.output:getPosition(self.source:getPosition()) - self.offset
+function Engine:getPosition(mixed)
+	return self.output:getPosition(self.source:getPosition(mixed)) - self.offset
 end
 
 ---@param offset number

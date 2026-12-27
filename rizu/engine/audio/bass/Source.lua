@@ -1,6 +1,7 @@
 local ISource = require("rizu.engine.audio.ISource")
 local ffi = require("ffi")
 local bass = require("bass")
+local bass_mix = require("bass.mix")
 local bass_fx = require("bass.fx")
 local bass_assert = require("bass.assert")
 local bass_flags = require("bass.flags")
@@ -110,10 +111,11 @@ function Source:setRate(rate)
 	end
 end
 
+---@param mixed boolean?
 ---@return number
-function Source:getPosition()
-	---@type integer
-	local pos = bass.BASS_ChannelGetPosition(self.channel, bass_flags.BASS_POS_BYTE)
+function Source:getPosition(mixed)
+	local pos = mixed and bass_mix.BASS_Mixer_ChannelGetPosition(self.channel, bass_flags.BASS_POS_BYTE)
+		or bass.BASS_ChannelGetPosition(self.channel, bass_flags.BASS_POS_BYTE)
 	bass_assert(pos >= 0)
 	---@type number
 	pos = bass.BASS_ChannelBytes2Seconds(self.channel, pos)
@@ -156,8 +158,7 @@ function Source:getFFT()
 	end
 	if self.decode_output then
 		-- Reading directly from a decode channel consumes the next audio frames.
-		local mix = require("bass.mix")
-		mix.BASS_Mixer_ChannelGetData(self.channel, self.fft_buffer, self.fft_flag)
+		bass_mix.BASS_Mixer_ChannelGetData(self.channel, self.fft_buffer, self.fft_flag)
 	else
 		bass.BASS_ChannelGetData(self.channel, self.fft_buffer, self.fft_flag)
 	end
