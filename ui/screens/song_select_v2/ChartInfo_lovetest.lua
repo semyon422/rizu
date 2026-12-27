@@ -84,4 +84,28 @@ function test.number_flows_and_the_skillset_is_an_icon(t)
 	lg.present()
 end
 
+---@param t testing.T
+function test.dan_only_on_4k(t)
+	if not lg.isActive() then assert(love.window.setMode(1000, 720)) end
+	Resources.load()
+	local info = ChartInfo()
+	info:setSize(1000, ChartInfo.HEIGHT)
+	local formatter = newFormatter("26.8", {1, 1, 1, 1}) --[[@as any]]
+	local patterns = {skillset = "jacks", dan = "10th+", patterns = {}} --[[@as any]]
+	info:bind(formatter, patterns)
+	t:eq(info.dan_icon, Resources.sprites.dan_4k_reform_10)
+	t:eq(info.dan_sign, Resources.sprites.dan_plus)
+	info:draw()
+
+	patterns.dan = "Alpha-"
+	info:bind(formatter, patterns)
+	t:eq(info.dan_icon, Resources.sprites.dan_4k_reform_alpha)
+	t:eq(info.dan_sign, Resources.sprites.dan_minus)
+
+	formatter.getMode = function() return "7K" end
+	info:bind(formatter, patterns)
+	t:eq(info.dan_icon, nil)
+	t:eq(info.dan_sign, nil)
+end
+
 return test

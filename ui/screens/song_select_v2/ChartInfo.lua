@@ -18,8 +18,8 @@ local CELL_DIGITS = {NOTES = 5, BPM = 3, LN = 3}
 local CELLS_BOTTOM = 6
 local LABEL_SPACING = 0.3
 local CELL_LABEL_SPACING = 0.18
--- Gap between the skillset icon and the big number after it.
-local SKILLSET_GAP = 18
+local ICON_GAP = 18
+local DAN_HEIGHT = 52
 local NUMBER_FLOW_SPEED = 12
 -- Patterns sit in a row in the top right, above the facts: at most two, name and BPM.
 local PATTERNS_MIN_LEFT = 320
@@ -58,9 +58,12 @@ end
 ---@field cvf ui.formatters.ChartviewFormatter?
 ---@field difficulty {value: string, postfix: string, color: gui.Color}
 ---@field skillset string? The chartdiff's top skillset name; its icon is the skillset_<name> sprite
+---@field dan_icon gui.AtlasImage?
+---@field dan_sign gui.AtlasImage?
 ---@field shown_value number? The number drawn, on its way to the difficulty's. Nil for a value that is not a number.
 ---@field shown_color gui.Color
----@field cells {value: string, label: string}[]
+---@field cells {value: string, label: string, width: number?, value_width: number?}[]
+---@field cells_width number
 ---@field shown_cells {[string]: number} By label: the number drawn for a fact that is one, on its way to its value
 ---@field patterns rizu.library.ChartPattern[] Most significant first
 ---@field chart_patterns rizu.library.ChartPatterns?
@@ -137,16 +140,35 @@ function ChartInfo:bind(cvf, patterns)
 	self.patterns = patterns and patterns.patterns or {}
 	self.skillset = patterns and patterns.skillset or nil
 
+	self.dan_icon, self.dan_sign = nil, nil
+	local dan = patterns and patterns.dan
+	if dan and cvf:getMode() == "4K" then
+		local name = dan:match("^%d+") or dan:match("^%a+")
+		if name then
+			self.dan_icon = rawget(Resources.sprites, "dan_4k_reform_" .. name:lower())
+		end
+		local sign = dan:sub(-1)
+		if sign == "+" then
+			self.dan_sign = Resources.sprites.dan_plus
+		elseif sign == "-" then
+			self.dan_sign = Resources.sprites.dan_minus
+		end
+	end
+
 	-- A number flows to the new one; anything else, like "—", is shown at once.
 	if not (tonumber(self.difficulty.value) and self.shown_value) then
 		self.shown_value = tonumber(self.difficulty.value)
 		for i = 1, 4 do self.shown_color[i] = self.difficulty.color[i] or 1 end
 	end
 
+	self.cells_width = 0
 	local shown = {} ---@type {[string]: number}
 	for _, cell in ipairs(self.cells) do
 		local number = ChartInfo.parseCell(cell.value)
 		shown[cell.label] = number and (self.shown_cells[cell.label] or number)
+		cell.value_width = self:printTabular((self:getCellText(cell, true)))
+		cell.width = math.max(cell.value_width, spacedWidth(self.cell_label_font, cell.label, CELL_LABEL_SPACING))
+		self.cells_width = self.cells_width + cell.width
 	end
 	self.shown_cells = shown
 end
@@ -291,15 +313,27 @@ function ChartInfo:draw()
 	if self.skillset and Resources.sprites then
 		icon = rawget(Resources.sprites, "skillset_" .. self.skillset)
 	end
-	local scale = icon and self.big_font:getHeight() / icon:getHeight() or 0
-	local number_x = PADDING_X - 3 + (icon and icon:getWidth() * scale + SKILLSET_GAP or 0)
+	local number_x = PADDING_X - 3
+	Painter.setColorRgb(1, 1, 1)
+	if self.dan_icon then
+		local scale = DAN_HEIGHT / self.dan_icon:getHeight()
+		local y = big_y + (self.big_font:getHeight() - DAN_HEIGHT) / 2 + 3
+		self.dan_icon:draw(number_x, y, 0, scale)
+		number_x = number_x + self.dan_icon:getWidth() * scale
+		if self.dan_sign then
+			self.dan_sign:draw(number_x + 2, y, 0, scale * 0.75)
+		end
+		number_x = number_x + ICON_GAP
+	end
+	if icon then
+		local scale = self.big_font:getHeight() / icon:getHeight()
+		icon:draw(number_x, big_y + 3, 0, scale)
+		number_x = number_x + icon:getWidth() * scale + ICON_GAP
+	end
 	Painter.setColorTable(self.shown_color)
 	lg.setFont(self.big_font)
-	lg.print(self.shown_value and ("%0.01f"):format(self.shown_value) or self.difficulty.value, number_x, big_y)
-	if icon then
-		Painter.setColorRgb(1, 1, 1)
-		icon:draw(PADDING_X - 3, big_y + 3, 0, scale, scale)
-	end
+	local value = self.shown_value and ("%0.01f"):format(self.shown_value) or self.difficulty.value
+	lg.print(value, number_x, big_y)
 
 	-- Patterns, up to two, right aligned in a row above the facts: the name, then its BPM.
 	local right = self.width - PADDING_X
@@ -348,22 +382,25 @@ function ChartInfo:draw()
 
 	-- Facts, right aligned: value over caption.
 	local cells_right = self.width - PADDING_X
+	local cell_gap = CELL_GAP ---@type number
+	if self.dan_icon then
+		local space = cells_right - number_x - self.big_font:getWidth(value) - ICON_GAP
+		cell_gap = math.max(8, math.min(CELL_GAP, math.floor((space - self.cells_width) / (#self.cells - 1))))
+	end
 	local label_height = self.cell_label_font:getHeight()
 	local label_y = self.height - CELLS_BOTTOM - label_height
 	local value_y = label_y - 2 - self.value_font:getHeight() * 1.0
 	for i = #self.cells, 1, -1 do
 		local cell = self.cells[i]
 		local label_width = spacedWidth(self.cell_label_font, cell.label, CELL_LABEL_SPACING)
-		local value_width = self:printTabular((self:getCellText(cell, true)))
-		local width = math.max(value_width, label_width)
-		local left = cells_right - width
+		local left = cells_right - cell.width ---@type number
 		lg.setFont(self.value_font)
 		local text, gray = self:getCellText(cell)
-		self:printTabular(text, cells_right - value_width, value_y, gray)
+		self:printTabular(text, cells_right - cell.value_width, value_y, gray)
 		lg.setFont(self.cell_label_font)
 		Painter.setColorTable(Colors.muted)
 		printSpaced(self.cell_label_font, cell.label, cells_right - label_width, label_y, CELL_LABEL_SPACING)
-		cells_right = left - CELL_GAP
+		cells_right = left - cell_gap
 	end
 	Painter.setColorRgb(1, 1, 1)
 end
