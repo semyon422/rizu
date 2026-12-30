@@ -12,7 +12,7 @@ local rizucalc_ln = require("chart.scoring.rizucalc_ln")
 ---11K–36K and double play use the 14K+2 fit (IIDX 1–12, DP sl0–12, DP st0–6).
 ---The short-note rating counts holds as taps. The LN level adds hold difficulty.
 ---@class rizu.library.RizuDifficulty
-local RizuDifficulty = {version = 20}
+local RizuDifficulty = {version = 21}
 
 ---@param raw number
 ---@return number
@@ -50,6 +50,7 @@ end
 ---@type {[string]: chart.scoring.rizucalc.Layout}
 RizuDifficulty.layouts = {
 	["4key"] = {
+		chordjacks = {overlap = 0.15, repeats = 0.05},
 		groups = {1, 1, 2, 2},
 		cross = {0.125, 0.125, 0.125},
 		params = {window = 0.1, min_dt = 0.08, chord = 0, jack = 2, tech = 0, bins = 24, max_dt = 0.25, power = 6, tau = 5, stamina = 0.1, long_tau = 1920, long_stamina = 0.1, reference_nps = 20, speed_exp = 1, pattern = 0, cross = 1, anchor = 0, density = 1.5, short_notes = 60, group_power = 4, delay = 0.03, bracket = 0, roll = 0, burst = 0.1},
@@ -264,28 +265,28 @@ function RizuDifficulty.rateCurve(notes, inputmode)
 	return curve
 end
 
--- REFORM at 1x from diff_calc/score_4k_courses.py, raw short-note ratings. Use Pack 2 6th, Zeta Sample v2 and Final Eta.
--- Each row is the Rizu difficulty of jacks, technical, speed and stamina, in course order.
+-- REFORM at 1x, tuned short-note ratings from diff_calc/experiments/4k/dan-review.csv.
+-- Use Pack 2 6th, Zeta Sample v2 and Final Eta. Columns are jacks, technical, speed, stamina.
 ---@type {[string]: table<string, number[]>}
 RizuDifficulty.dan_tables = {
 	["4key"] = {
-		["1st"] = {13.02, 11.66, 13.55, 13.59},
-		["2nd"] = {14.21, 14.28, 14.47, 14.55},
-		["3rd"] = {15.37, 15.59, 15.75, 15.02},
-		["4th"] = {16.16, 16.36, 18.37, 19.21},
-		["5th"] = {19.89, 18.12, 20.85, 21.05},
-		["6th"] = {21.65, 20.67, 21.38, 22.79},
-		["7th"] = {22.50, 22.70, 22.42, 23.78},
-		["8th"] = {23.55, 23.50, 23.46, 24.09},
-		["9th"] = {24.50, 24.29, 24.82, 25.44},
-		["10th"] = {25.50, 26.53, 25.71, 26.34},
-		Alpha = {27.32, 27.00, 26.56, 27.35},
-		Beta = {28.18, 27.99, 27.42, 28.00},
-		Gamma = {29.00, 29.00, 29.77, 29.03},
-		Delta = {32.92, 31.36, 31.92, 32.75},
-		Epsilon = {35.85, 35.77, 35.8, 35.69},
-		Zeta = {36.71, 36.19, 36.87, 37.90},
-		Eta = {38.48, 38.39, 40.35, 41.71},
+		["1st"] = {13.00, 11.66, 13.54, 13.59},
+		["2nd"] = {15.20, 14.28, 14.45, 14.55},
+		["3rd"] = {16.38, 15.55, 15.74, 16.01},
+		["4th"] = {18.20, 18.31, 18.37, 18.21},
+		["5th"] = {19.78, 19.00, 20.83, 20.05},
+		["6th"] = {20.50, 20.66, 21.33, 22.77},
+		["7th"] = {21.39, 22.47, 22.44, 23.72},
+		["8th"] = {23.55, 23.01, 23.43, 24.90},
+		["9th"] = {24.50, 24.25, 24.82, 25.45},
+		["10th"] = {25.56, 25.42, 25.72, 26.27},
+		Alpha = {26.54, 26.98, 26.56, 27.30},
+		Beta = {28.17, 27.59, 27.45, 27.90},
+		Gamma = {28.90, 28.83, 29.79, 29.00},
+		Delta = {31.64, 31.26, 31.92, 32.75},
+		Epsilon = {34.97, 35.15, 36.15, 35.66},
+		Zeta = {37.05, 36.30, 35.76, 37.89},
+		Eta = {38.13, 37.92, 40.31, 41.71},
 	},
 	["7key"] = {
 		["0th"] = {10.51, 9.93, 10.77, 11.03},

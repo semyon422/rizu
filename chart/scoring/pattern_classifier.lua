@@ -477,6 +477,7 @@ end
 ---@class chart.scoring.pattern_classifier.SkillSection
 ---@field time number
 ---@field skillsets {[string]: number}
+---@field nps number
 
 ---@param notes {time: number, column: integer, end_time: number?}[]
 ---@param inputmode string
@@ -497,7 +498,7 @@ function pattern_classifier.analyzeSkills(notes, inputmode)
 		for i, label in ipairs(model.labels) do
 			skillsets[label] = y[i]
 		end
-		table.insert(sections, {time = start, skillsets = skillsets})
+		table.insert(sections, {time = start, skillsets = skillsets, nps = x[feature_index.nps]})
 	end)
 	return sections, window
 end

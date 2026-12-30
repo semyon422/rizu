@@ -14,11 +14,11 @@ local types = require("sea.shared.types")
 ---@field pass boolean
 ---@field rating number enps normalscore 32
 ---@field rating_pp number
----@field rating_rizu number Rizu Difficulty times osu!mania V2 accuracy
----@field rating_speed number? speed difficulty times the accuracy multiplier
----@field rating_stamina number? stamina difficulty times the accuracy multiplier
----@field rating_jacks number? jacks difficulty times the accuracy multiplier
----@field rating_technical number? technical difficulty times the accuracy multiplier
+---@field rating_rizu number Estimated skill at 96% osu!mania V2 OD8.5
+---@field rating_speed number?
+---@field rating_stamina number?
+---@field rating_jacks number?
+---@field rating_technical number?
 local ChartplayComputed = class()
 
 function ChartplayComputed:new()

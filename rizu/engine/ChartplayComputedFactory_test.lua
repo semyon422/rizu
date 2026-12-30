@@ -4,19 +4,21 @@ local Timings = require("sea.chart.Timings")
 local osu_pp = require("chart.scoring.osu_pp")
 local rizu_play_rating = require("chart.scoring.rizu_play_rating")
 
+local TestChartFactory = require("sea.chart.TestChartFactory")
+
 local test = {}
 
 ---@param chart_timings sea.Timings?
 ---@return sea.ChartplayComputed
 ---@return rizu.ScoreEngine
 local function compute(chart_timings)
-	local chartdiff = {notes_count = 2, judges_count = 2, enps_diff = 10, osu_diff = 3, rizu_diff = 20} --[[@as sea.Chartdiff]]
+	local chartdiff = TestChartFactory():createChartdiff({notes_count = 2, judges_count = 2, enps_diff = 10, osu_diff = 3, rizu_diff = 20})
 	local se = ScoreEngine()
 	se:load(chartdiff)
 	-- Judged with Etterna windows: the PP still counts osu!mania accuracy.
 	se:createByTimings(Timings("etternaj", 4), nil, true)
-	se:receive({index = 1, column = 1, type = "tap", time = 1, delta_time = 0, old_state = "clear", new_state = "passed"})
-	se:receive({index = 2, column = 1, type = "tap", time = 2, delta_time = 0.045, old_state = "clear", new_state = "passed"})
+	se:receive({index = 1, column = "key1", type = "tap", time = 1, delta_time = 0, old_state = "clear", new_state = "passed"})
+	se:receive({index = 2, column = "key1", type = "tap", time = 2, delta_time = 0.045, old_state = "clear", new_state = "passed"})
 	return ChartplayComputedFactory(chartdiff, se, chart_timings):getChartplayComputed(), se
 end
 

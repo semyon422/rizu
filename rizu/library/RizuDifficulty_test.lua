@@ -52,6 +52,20 @@ function test.matches_python(t)
 	end
 end
 
+-- 400 two-key chords at 100 ms, cycling through 12, 23, 34, 41.
+---@param t testing.T
+function test.chordjacks(t)
+	local notes = {}
+	for i = 0, 399 do
+		for c = 1, 4 do
+			if c == i % 4 + 1 or c == (i + 1) % 4 + 1 then
+				table.insert(notes, {time = i / 10, column = c})
+			end
+		end
+	end
+	t:aeq(RizuDifficulty.rate(notes, "4key"), 23.476726048177603, 1e-9)
+end
+
 -- Two simultaneous stairs at 50 ms. Hand rows merge, but each chord is one burst onset.
 function test.burst_stairs(t)
 	local notes = {}
@@ -176,10 +190,10 @@ end
 
 function test.dan(t)
 	local dan = RizuDifficulty.dan
-	t:eq(dan(21.65, "4key", "jacks"), "6th")
-	t:eq(dan(20.67, "4key", "technical"), "6th")
-	t:eq(dan(22.38, "4key", "speed"), "6th")
-	t:eq(dan(22.79, "4key", "stamina"), "6th")
+	t:eq(dan(21.15, "4key", "jacks"), "6th")
+	t:eq(dan(20.66, "4key", "technical"), "6th")
+	t:eq(dan(22.33, "4key", "speed"), "6th")
+	t:eq(dan(22.77, "4key", "stamina"), "6th")
 	t:eq(dan(21.70, "7key", "speed"), "7th")
 	t:eq(dan(21.70, "7key", "jacks"), "6th-")
 	t:eq(dan(10.51, "7key", "jacks"), "0th")
@@ -187,7 +201,7 @@ function test.dan(t)
 	t:eq(dan(29, "7key", "speed"), "10th+")
 	t:eq(dan(29.4, "7key", "speed"), "Gamma-")
 	t:eq(dan(0, "4key", "technical"), "Intro")
-	t:eq(dan(36.19, "4key", "technical"), "Zeta")
+	t:eq(dan(36.30, "4key", "technical"), "Zeta")
 	t:eq(dan(41.71, "4key", "stamina"), "Eta")
 	t:eq(dan(100, "4key", "stamina"), "Eta+")
 	t:eq(dan(100, "7key", "stamina"), "Zenith+")

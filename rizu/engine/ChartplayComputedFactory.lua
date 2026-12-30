@@ -15,18 +15,6 @@ local note_types = {"tap", "hold", "laser"}
 
 ---@param chartdiff sea.Chartdiff
 ---@param score_engine rizu.ScoreEngine
----@return {[string]: number}
-local function getSkillsetDifficulties(chartdiff, score_engine)
-	local chart = score_engine.chart_info and score_engine.chart_info.chart
-	if not chart then
-		return {}
-	end
-	local notes = simplify_notechart(chart, note_types, chartdiff.rate)
-	return PatternDiffcalc.skillsetDifficulties(notes, chartdiff.inputmode, chartdiff.rizu_diff)
-end
-
----@param chartdiff sea.Chartdiff
----@param score_engine rizu.ScoreEngine
 ---@param chart_timings sea.Timings? The chart's own, whose OD the osu! PP takes.
 function ChartplayComputedFactory:new(chartdiff, score_engine, chart_timings)
 	self.chartdiff = chartdiff
@@ -59,12 +47,14 @@ function ChartplayComputedFactory:getChartplayComputed()
 	c.rating = ns_score * chartdiff.enps_diff
 	c.rating_pp = osu_pp.calc(osu:getAccuracy(), chartdiff.osu_diff, chartdiff.notes_count, od)
 	local accuracy = mania_v2:getAccuracy()
-	local skillsets = getSkillsetDifficulties(chartdiff, score_engine)
+	local chart = score_engine.chart_info.chart
+	local notes = chart and simplify_notechart(chart, note_types, chartdiff.rate) or {}
+	local skills = PatternDiffcalc.skillsetDifficulties(notes, chartdiff.inputmode, chartdiff.rizu_diff)
 	c.rating_rizu = rizu_play_rating.rate(accuracy, chartdiff.rizu_diff)
-	c.rating_speed = rizu_play_rating.rate(accuracy, skillsets.speed)
-	c.rating_stamina = rizu_play_rating.rate(accuracy, skillsets.stamina)
-	c.rating_jacks = rizu_play_rating.rate(accuracy, skillsets.jacks)
-	c.rating_technical = rizu_play_rating.rate(accuracy, skillsets.technical)
+	c.rating_speed = rizu_play_rating.rate(accuracy, skills.speed)
+	c.rating_stamina = rizu_play_rating.rate(accuracy, skills.stamina)
+	c.rating_jacks = rizu_play_rating.rate(accuracy, skills.jacks)
+	c.rating_technical = rizu_play_rating.rate(accuracy, skills.technical)
 
 	return c
 end

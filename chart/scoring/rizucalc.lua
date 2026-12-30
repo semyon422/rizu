@@ -41,6 +41,7 @@ local MOTION_MAX_DT = 0.25 -- seconds between the rows of a bracket or roll, Pri
 
 ---@class chart.scoring.rizucalc.Layout
 ---@field params chart.scoring.rizucalc.Params
+---@field chordjacks {overlap: number, repeats: number}? Fitted on 4K only
 ---@field groups integer[] group of each column
 ---@field cross number[] cross[i] is the weight of columns i and i + 1
 ---@field columns integer[][]? the notes of column i go to the columns columns[i], one after another in turn
@@ -224,6 +225,27 @@ local function burst_pressure(gaps, length)
 	return math.sqrt(sum / (#gaps + 1))
 end
 
+---Chart-wide 4K adjustment fitted on the distinct onsets in ai_player/tune_jacks.py.
+---@param masks integer[]
+---@param gaps integer[]
+---@param params {overlap: number, repeats: number}
+---@return number
+local function chordjack_factor(masks, gaps, params)
+	local overlap, repeats, previous = 0, 0, 0
+	for i, gap in ipairs(gaps) do
+		local a, b = masks[i], masks[i + 1]
+		local shared = bit.band(a, b)
+		local weight = shared ~= 0 and math.min(1, math.max(0, (180 - gap) / 45)) or 0
+		if popcount(shared) == 1 and popcount(a) > 1 and popcount(b) > 1 then
+			overlap = overlap + weight
+		end
+		-- The repeated lane can change between the two transitions.
+		repeats = repeats + math.min(previous, weight)
+		previous = weight
+	end
+	return 1 - params.overlap * overlap / #masks + params.repeats * repeats / #masks
+end
+
 --- Raw rating of notes sorted by time then column.
 ---@param times number[] seconds
 ---@param cols integer[] 1-based
@@ -365,7 +387,7 @@ function rizucalc.rate(times, cols, layout, curve)
 		if m ~= prev_ms then
 			local k = math.floor((m / 1000 - t0) / window) + 1
 			if prev_ms then
-				if p.burst then
+				if p.burst or layout.chordjacks then
 					gaps[#gaps + 1] = m - prev_ms
 				end
 				local d = (m - prev_ms) / 1000
@@ -391,9 +413,12 @@ function rizucalc.rate(times, cols, layout, curve)
 			masks[#masks] = masks[#masks] + bit_value
 		end
 	end
-	local burst = 1
+	local factor = 1
 	if p.burst then
-		burst = 1 + p.burst * (0.25 * burst_pressure(gaps, 3) + 0.75 * burst_pressure(gaps, 12))
+		factor = 1 + p.burst * (0.25 * burst_pressure(gaps, 3) + 0.75 * burst_pressure(gaps, 12))
+	end
+	if layout.chordjacks then
+		factor = factor * chordjack_factor(masks, gaps, layout.chordjacks)
 	end
 	local tech = window_entropy(tech_w, tech_q, nw, tech_f)
 	local pattern = window_entropy(mask_w, masks, nw)
@@ -418,7 +443,7 @@ function rizucalc.rate(times, cols, layout, curve)
 		---@type number
 		local speed = (group_sum / ng) ^ (1 / p.group_power)
 		---@type number
-		local diff = speed * (1 + p.tech * tech[k] + p.pattern * pattern[k]) * burst
+		local diff = speed * (1 + p.tech * tech[k] + p.pattern * pattern[k]) * factor
 		if p.anchor ~= 0 then
 			diff = diff * math.max(1 + p.anchor * anchor(col_counts[k]), 0)
 		end

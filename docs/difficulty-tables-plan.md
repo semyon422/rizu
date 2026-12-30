@@ -12,9 +12,13 @@ The calculators are fixed parts of the game, `chart.EnpsDiffcalc`, `chart.OsuDif
 
 ## Play ratings
 
-When saving or replaying a score, `rizu.engine.ChartplayComputedFactory` rescores the events with osu!mania V2 at OD8.5. The multiplier in `chart.scoring.rizu_play_rating` reaches 1 at 96% and 1.10 at 100%. It applies to both the overall chart difficulty (`chartdiffs.rizu_diff`) and each skillset difficulty.
+When saving or replaying a score, `rizu.engine.ChartplayComputedFactory` rescores the events with osu!mania V2 at OD8.5 in every keymode. This counts hold releases. At 96% a play earns the chart's Rizu difficulty.
 
-`PatternDiffcalc.skillsetDifficulties` weights each skillset's mean section difficulty by `share / (share + 0.05)`. It scales the strongest result to the overall chart difficulty and the others proportionally. Absent skills score zero.
+`PatternDiffcalc.skillsetDifficulties` weights each skillset's mean section difficulty by `share / (share + 0.05)`. It scales the strongest result to the overall chart difficulty and the others proportionally. Absent skills score zero. It also groups the sections by their strongest skillset.
+
+For the overall difficulty and each present skill, `chart.scoring.rizu_play_rating` adds `4 * ln(4.1 / (100.1 - accuracy_percent))` using the same whole-play V2 accuracy. Both losses include 0.1 percentage points. The rating has a floor of zero and a maximum gain of two points, so scores from about 97.61% through 100% earn the same bonus.
+
+The 4K short-note calculator discounts adjacent chords sharing exactly one lane and rewards two successive transitions with repeated keys. The weights taper from full at 135 ms to zero at 180 ms. The same factor scales the short-note curve before combining it with the unchanged LN component. Dan estimates use the 1× REFORM section ratings in `RizuDifficulty.dan_tables`, independent of course OD.
 
 The player's Rizu rating gives half its weight to the average of the best 20 `rating_rizu` scores. The other half comes from the mean of the independent top 20 averages for `rating_speed`, `rating_stamina`, `rating_jacks` and `rating_technical`. Each list counts one best play per chart and fills missing slots with zeros.
 

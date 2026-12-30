@@ -78,7 +78,7 @@ end
 ---@return number[]
 local function section_difficulties(sections, curve, window)
 	local difficulties = {} ---@type number[]
-	local first = 1
+	local first = 1 ---@type integer
 	for i, sec in ipairs(sections) do
 		while curve and curve[first] and curve[first].end_time <= sec.time do
 			first = first + 1
@@ -88,11 +88,16 @@ local function section_difficulties(sections, curve, window)
 	return difficulties
 end
 
+---@class chart.PatternDiffcalc.Interval
+---@field difficulty number
+---@field nps number
+
 ---Sections vote for their highest-scoring skillset.
 ---@param sections chart.scoring.pattern_classifier.SkillSection[]
 ---@param difficulties number[]
+---@param profiles {[string]: chart.PatternDiffcalc.Interval[]}?
 ---@return {[string]: {share: number, difficulty: number, hardness: number, bpm: number?}}
-local function skillset_stats(sections, difficulties)
+local function skillset_stats(sections, difficulties, profiles)
 	---@type {[string]: integer}, {[string]: number}
 	local count, difficulty_sum = {}, {}
 	for i, sec in ipairs(sections) do
@@ -104,6 +109,12 @@ local function skillset_stats(sections, difficulties)
 			end
 		end
 		if best then
+			if profiles then
+				local interval = {difficulty = difficulties[i], nps = sec.nps}
+				profiles[best] = profiles[best] or {}
+				table.insert(profiles[best], interval)
+				table.insert(profiles.overall, interval)
+			end
 			count[best] = (count[best] or 0) + 1
 			difficulty_sum[best] = (difficulty_sum[best] or 0) + difficulties[i]
 		end
@@ -116,17 +127,21 @@ end
 ---@param inputmode string
 ---@param difficulty number? Overall Rizu difficulty
 ---@return {[string]: number}
+---@return {[string]: chart.PatternDiffcalc.Interval[]} profiles
+---@return number window
 function PatternDiffcalc.skillsetDifficulties(notes, inputmode, difficulty)
-	if not difficulty or difficulty <= 0 then
-		return {}
+	if not difficulty or difficulty <= 0 or #notes == 0 then
+		return {}, {}, 0
 	end
 	local sections, window = pattern_classifier.analyzeSkills(notes, inputmode)
 	if #sections == 0 then
-		return {}
+		return {}, {}, 0
 	end
-	local stats = skillset_stats(sections, section_difficulties(sections, RizuDifficulty.rateCurve(notes, inputmode), window))
+	local profiles = {overall = {}} ---@type {[string]: chart.PatternDiffcalc.Interval[]}
+	local curve = RizuDifficulty.rateCurve(notes, inputmode)
+	local stats = skillset_stats(sections, section_difficulties(sections, curve, window), profiles)
 	-- Curve values are relative within a chart. Anchor the strongest skill to its overall difficulty.
-	local peak = 0
+	local peak = 0 ---@type number
 	for _, stat in pairs(stats) do
 		peak = math.max(peak, stat.hardness)
 	end
@@ -134,7 +149,7 @@ function PatternDiffcalc.skillsetDifficulties(notes, inputmode, difficulty)
 	for _, label in ipairs(pattern_classifier.SKILLSETS) do
 		result[label] = peak > 0 and stats[label] and difficulty * (stats[label].hardness / peak) or 0
 	end
-	return result
+	return result, profiles, window
 end
 
 ---@param sections chart.scoring.pattern_classifier.Section[]
