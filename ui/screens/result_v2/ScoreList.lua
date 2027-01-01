@@ -114,9 +114,11 @@ function ScoreList:reload()
 		local username = type(v.user_name) == "string" and v.user_name ~= "" and v.user_name
 			or (is_local and local_username or fallback_username)
 		local grade, scoring = self.scores:getGrade(v)
+		local rating = v.rating_rizu or 0
 		table.insert(self.items, {
 			label = self.localization:get("song_select.score_username", {index = i, username = username}),
 			accuracy = self.scores:getAccuracy(v) or "-",
+			rating = rating,
 			time_ago = time_util.time_ago_in_words(v.created_at or 0),
 			mods = table.concat(mods_sb, " "),
 			color = ScoreSystemFormatter.getScoringGradeColor(scoring, grade),
@@ -301,6 +303,16 @@ function ScoreList:drawItem(item, index, y)
 	setColor(item.color, p)
 	cs[2] = item.accuracy
 	self.text_batch24:addf(cs, self.width, "right", -TEXT_RIGHT, y + 8)
+
+	-- Rating (overall rizu) drawn to the left of the accuracy percentage.
+	if item.rating and item.rating > 0 and self.scores:getSource() == "local" then
+		local acc_width = self.font24:getWidth(item.accuracy)
+		local rating_text = ("%.2f"):format(item.rating)
+		local rating_x_right = self.width - TEXT_RIGHT - acc_width - 16
+		setColor(item.color, p)
+		cs[2] = rating_text
+		self.text_batch24:addf(cs, rating_x_right, "right", 0, y + 8)
+	end
 
 	setColor(Colors.muted, p)
 	cs[2] = item.time_ago
