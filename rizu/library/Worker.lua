@@ -57,6 +57,16 @@ function Worker:load()
 	end
 end
 
+---@param previous rizu.ai_player.Parameters?
+---@return string
+function Worker:trainPlayer(previous)
+	local function progress(stage, current, total)
+		self.library:updateProgress({stage = stage, current = current, total = total, errorCount = 0}, {})
+		if self.needStop then error("AI Player training stopped", 0) end
+	end
+	return require("rizu.ai_player.Training").run(self.db, previous, progress)
+end
+
 function Worker:unload()
 	self.db:unload()
 end

@@ -215,4 +215,15 @@ function Library:getLocationScan(location) return self.game.library:getLocationS
 ---@return rizu.api.CacheStatus
 function Library:getCacheStatus() return toCacheStatus(self.game.library.status) end
 
+function Library:trainPlayer()
+	self.game.library:trainPlayer(false)
+end
+
+---@return boolean running
+---@return integer? verified_passes
+function Library:getPlayerTraining()
+	local library = self.game.library
+	return library.training_player == true, library.player_model and library.player_model.count
+end
+
 return Library

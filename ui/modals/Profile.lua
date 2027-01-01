@@ -1,3 +1,6 @@
+local Button = require("ui.views.Button")
+local Label = require("ui.views.Label")
+local View = require("gui.View")
 local ModalView = require("ui.ModalView")
 local LocalProfile = require("ui.views.LocalProfile")
 local ModalFooter = require("ui.views.ModalFooter")
@@ -19,7 +22,31 @@ function Profile:new(api, localization, on_close)
 	self:add(Panel({color = Colors.panel})):anchorFill(0, 0, 0, 0)
 	self.profile = self:add(LocalProfile(api, localization))
 	self.profile:anchorFill(0, 0, 0, 92)
-	self:add(ModalFooter(on_close, localization:get("settings.close")))
+	local footer = self:add(ModalFooter(on_close, localization:get("settings.close")))
+	local training = footer:add(View()):anchorFill(0, 0, 48, 0)
+	local button = training:add(Button(localization:get("player.train"), function()
+		api.library:trainPlayer()
+	end, {variant = "primary", font_size = 20}))
+	button:setSize(240, 52):setAlignment(1, .5)
+	local status = training:add(Label({font_name = "medium", font_size = 20}))
+	footer:setUpdate(function()
+		training:setVisible(self.profile.source == "local")
+		local running, count = api.library:getPlayerTraining()
+		local text = count and localization:get("player.ready", {count = count}) or localization:get("player.requirements")
+		if running then
+			local task = api.library:getCacheStatus()
+			text = localization:get("player.queued")
+			if task.stage == "player_features" or task.stage == "player_fit" then
+				text = localization:get("player." .. task.stage, {current = task.current, total = task.total})
+			end
+		end
+		button.handles_mouse_input = not running
+		button:setOpacity(running and .5 or 1)
+		if status:getText() ~= text then
+			status:setText(text)
+			status:setAlignment(1, .5):addPosition(-264, 0)
+		end
+	end)
 end
 
 function Profile:show()

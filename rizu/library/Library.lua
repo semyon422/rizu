@@ -1,3 +1,4 @@
+local PlayerModel = require("rizu.ai_player.Model")
 local thread = require("thread")
 local RizuDifficulty = require("rizu.library.RizuDifficulty")
 local class = require("class")
@@ -62,6 +63,9 @@ end
 ---@field onLocationScanned util.Observable A location scan ended. Sends {location_id: integer, stopped: boolean, failed: boolean}.
 ---@field onTaskFailed util.Observable A task threw. Sends {location_id: integer?, error: string}.
 ---@field task rizu.library.LibraryTask? The running task.
+---@field player_model rizu.ai_player.Parameters?
+---@field training_player boolean?
+---@field private refit_pending boolean?
 local Library = class()
 
 ---@param fs fs.IFilesystem
@@ -131,6 +135,7 @@ end
 
 ---@param db_path string?
 function Library:load(db_path)
+	self.player_model = PlayerModel.decode(self.fs:read(PlayerModel.path))
 	self.database:load(db_path)
 	self.statusUpdate:update()
 
@@ -396,6 +401,29 @@ function Library:updateHits(settings)
 		if self.worker:computeMissingHits() then
 			settings:setNumber(key, version)
 		end
+	end)
+end
+
+---Manual training tunes the model. A score saved during a run gets one follow-up fit.
+---@param refit boolean
+function Library:trainPlayer(refit)
+	if self.training_player then
+		if refit then self.refit_pending = true end
+		return
+	end
+	if refit and not self.player_model then return end
+	self.training_player = true
+	self:addTask(function()
+		local ok, data = pcall(function()
+			return self.worker:trainPlayer(refit and self.player_model or nil)
+		end)
+		self.training_player = false
+		local pending = self.refit_pending
+		self.refit_pending = false
+		if not ok then error(data, 0) end
+		self.player_model = assert(PlayerModel.decode(data))
+		self:updateProgress({stage = "idle", current = 0, total = 0, errorCount = 0}, {})
+		if pending then self:trainPlayer(true) end
 	end)
 end
 

@@ -42,6 +42,7 @@ userdata/ui.json
 userdata/mapperatorinator.json
 userdata/llm_chart.lua
 userdata/ai.lua
+userdata/ai_player/
 userdata/ai_auth.lua
 userdata/ai_proxy.lua
 userdata/zai_proxy.lua

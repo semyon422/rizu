@@ -9,6 +9,8 @@ local stage_titles = {
 	difficulty = "Computing difficulty",
 	patterns = "Computing patterns",
 	scores = "Updating scores",
+	player_features = "Caching AI Player features",
+	player_fit = "Training AI Player",
 	hits = "Preparing scores for rescoring",
 }
 

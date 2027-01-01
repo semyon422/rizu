@@ -1,6 +1,6 @@
 local class = require("class")
 
----@alias rizu.library.TaskStage "idle"|"scanning"|"hashing"|"difficulty"|"patterns"|"scores"|"hits"
+---@alias rizu.library.TaskStage "idle"|"scanning"|"hashing"|"difficulty"|"patterns"|"scores"|"hits"|"player_features"|"player_fit"
 
 ---@class rizu.library.TaskStatus
 ---@field stage rizu.library.TaskStage

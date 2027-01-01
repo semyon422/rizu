@@ -174,6 +174,25 @@ function SongSelectV2:createScores()
 	local head = scores:add(View(), SCORES_HEADER_HEIGHT)
 	self.leaderboard_title = head:add(Label({font_name = "bold", font_size = 20, color = Colors.muted}))
 	self.leaderboard_title:setAlignment(0, 0.5)
+	local prediction = head:add(Label({font_name = "medium", font_size = 20, color = Colors.muted}))
+	local last_title, last_system, last_accuracy ---@type string?, string?, string?
+	head:setUpdate(function()
+		if ui.screen_manager.input_screen ~= self then return end
+		local system, accuracy ---@type string?, string?
+		if scores_api:getSource() == "local" then
+			local _
+			_, system, accuracy = ui.api.play:getPredictedAccuracy()
+		end
+		local title = self.leaderboard_title:getText()
+		if title == last_title and system == last_system and accuracy == last_accuracy then return end
+		last_title, last_system, last_accuracy = title, system, accuracy
+		prediction:setVisible(accuracy ~= nil and system ~= nil)
+		if accuracy and system then
+			local text = ui.localization:get("player.predicted", {accuracy = accuracy})
+			prediction:setText(system == title and text or system .. " " .. text)
+			prediction:setAlignment(0, 0.5):addPosition(self.leaderboard_title:getAuthoredWidth() + 6, 0)
+		end
+	end)
 	head:add(ScoreSourceToggle(scores_api, ui.localization)):setHeight(SCORES_HEADER_HEIGHT):setAlignment(1, 0.5)
 
 	self.score_list = scores:add(ScoreList(scores_api, ui.localization, ui.api.online), "*")
