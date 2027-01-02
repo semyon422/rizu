@@ -1,3 +1,4 @@
+local FakeGameApi = require("rizu.api.fake.FakeGameApi")
 local ChartInfo = require("ui.screens.song_select_v2.ChartInfo")
 local Resources = require("ui.Resources")
 
@@ -23,7 +24,7 @@ end
 function test.facts_flow_too(t)
 	if not lg.isActive() then assert(love.window.setMode(1000, 720)) end
 	Resources.load()
-	local info = ChartInfo()
+	local info = ChartInfo(FakeGameApi().charts --[[@as rizu.api.Charts]])
 	info:setSize(800, ChartInfo.HEIGHT)
 	local function cells(notes, duration)
 		local formatter = newFormatter("10.0", {1, 1, 1, 1})
@@ -53,7 +54,7 @@ end
 function test.number_flows_and_the_skillset_is_an_icon(t)
 	if not lg.isActive() then assert(love.window.setMode(1000, 720)) end
 	Resources.load()
-	local info = ChartInfo()
+	local info = ChartInfo(FakeGameApi().charts --[[@as rizu.api.Charts]])
 	info:setSize(800, ChartInfo.HEIGHT)
 	local patterns = {skillset = "jacks", patterns = {{rank = 1, pattern = "jack", share = 0.5, bpm = 180}}} --[[@as any]]
 
@@ -67,6 +68,13 @@ function test.number_flows_and_the_skillset_is_an_icon(t)
 	info:update(1 / 60)
 	t:assert(info.shown_value > 10 and info.shown_value < 30, "on its way")
 	t:assert(info.shown_color[1] < 1 and info.shown_color[3] > 0, "the color flows too")
+	local value, red = info.shown_value, info.shown_color[1]
+	local formatter = assert(info.cvf)
+	formatter.difficulty_pending = true
+	info:update(1)
+	t:eq(info.shown_value, value)
+	t:eq(info.shown_color[1], red)
+	formatter.difficulty_pending = false
 	lg.clear()
 	info:draw()
 	lg.present()
@@ -85,10 +93,59 @@ function test.number_flows_and_the_skillset_is_an_icon(t)
 end
 
 ---@param t testing.T
+function test.wait_for_selected_chart_difficulty(t)
+	if not lg.isActive() then assert(love.window.setMode(1000, 720)) end
+	Resources.load()
+	local charts = FakeGameApi().charts
+	function charts:estimateDan(rating, mode, skillset)
+		t:eq(mode, "4key")
+		t:eq(skillset, "jacks")
+		return rating == 28 and "Beta+" or "Alpha-"
+	end
+	local info = ChartInfo(charts --[[@as rizu.api.Charts]])
+	local patterns = {skillset = "jacks", dan = "10th", patterns = {}} --[[@as any]]
+	local function chart(index)
+		local row = charts.sets[index][1]
+		row.chartdiff_inputmode = "4key"
+		return row
+	end
+	local formatter = require("ui.formatters.ChartviewFormatter")(chart(1), {
+		getChoice = function() return "rizu_diff" end,
+		subscribeChoice = function() end,
+	} --[[@as any]])
+	formatter:setTimeRate(1.2, 28)
+	info:bind(formatter, patterns)
+	local red = info.shown_color[1]
+	for i = 2, 3 do
+		formatter:setChartview(chart(i))
+		formatter:setTimeRate(1.2, nil, true)
+		info:bind(formatter, patterns)
+		info:update(1)
+		t:eq(info.dan_icon, Resources.sprites.dan_4k_reform_beta)
+		t:eq(info.dan_sign, Resources.sprites.dan_plus)
+		t:eq(info.shown_value, 28)
+		t:eq(info.shown_color[1], red)
+	end
+	formatter:setTimeRate(1.2, 21)
+	info:bind(formatter, patterns)
+	info:update(1)
+	t:eq(info.shown_value, 21)
+	t:eq(info.dan_icon, Resources.sprites.dan_4k_reform_alpha)
+	t:eq(info.dan_sign, Resources.sprites.dan_minus)
+	formatter:setTimeRate(1.3, nil, true)
+	info:bind(formatter, patterns)
+	t:eq(info.dan_sign, Resources.sprites.dan_minus)
+	formatter:setTimeRate(1.3, 28)
+	info:bind(formatter, patterns)
+	t:eq(info.dan_sign, Resources.sprites.dan_plus)
+	t:eq(patterns.dan, "10th")
+end
+
+---@param t testing.T
 function test.dan_only_on_4k(t)
 	if not lg.isActive() then assert(love.window.setMode(1000, 720)) end
 	Resources.load()
-	local info = ChartInfo()
+	local info = ChartInfo(FakeGameApi().charts --[[@as rizu.api.Charts]])
 	info:setSize(1000, ChartInfo.HEIGHT)
 	local formatter = newFormatter("26.8", {1, 1, 1, 1}) --[[@as any]]
 	local patterns = {skillset = "jacks", dan = "10th+", patterns = {}} --[[@as any]]

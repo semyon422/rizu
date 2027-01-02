@@ -129,7 +129,10 @@ function test.curve(t)
 	t:eq(RizuDifficulty.rateCurve(pattern(4), "37key"), nil)
 	t:eq(#assert(RizuDifficulty.rateCurve({}, "4key")), 0)
 
-	local ln_curve = assert(RizuDifficulty.rateCurve(ln_pattern(4), "4key"))
+	local ln_curve, rice = RizuDifficulty.rateCurve(ln_pattern(4), "4key")
+	local _, expected = RizuDifficulty.rate(ln_pattern(4), "4key")
+	t:eq(rice, expected)
+	assert(ln_curve)
 	local has_ln = false
 	for _, point in ipairs(ln_curve) do
 		if point.ln > 0 then has_ln = true end

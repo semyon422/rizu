@@ -60,7 +60,10 @@ function FakeLibrary:getLocationScan(location) return nil end
 
 function FakeLibrary:getCacheStatus() return {stage = "idle", current = 0, total = 0} end
 
-function FakeLibrary:trainPlayer() self.player_count = 120 end
+function FakeLibrary:trainPlayer()
+	self.player_count = 120
+	self:emit("player_training_changed")
+end
 function FakeLibrary:getPlayerTraining() return false, self.player_count end
 
 return FakeLibrary

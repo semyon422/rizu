@@ -119,9 +119,20 @@ function PreviewLoader:loadPreview()
 	if model.chartview and self.repaired_notes[get_notes_key(model.chartview)] then
 		model.chartview.notes_preview = self.repaired_notes[get_notes_key(model.chartview)]
 	end
-	local notes_valid = model.chartPreview:setChartview(model.chartview --[[@as rizu.library.Chartview?]])
 	model:applyPreparedMedia(media, path, preview_time, mode, chartview)
 	if generation ~= self.media_generation or chartview ~= model.chartview or not model.active then return end
+
+	local notes_valid ---@type boolean?
+	if chartview and chartview.chartdiff_inputmode and (not chartview.chartmeta_mode or chartview.chartmeta_mode == "mania") then
+		local analysis = self.game.chartAnalysis
+		local function ready()
+			return generation ~= self.media_generation or chartview ~= model.chartview or not model.active
+				or analysis.chart == chartview and analysis.data == (chartview.notes_preview or "") and analysis.result ~= nil
+		end
+		if not ready() then delay.wait(ready) end
+		if generation ~= self.media_generation or chartview ~= model.chartview or not model.active then return end
+		notes_valid = model.chartPreview:setChartview(chartview, analysis.notes)
+	end
 
 	if chartview and media and (not media.audio_exists or not media.bga_exists or notes_valid == false) then
 		local hash = chartview.hash

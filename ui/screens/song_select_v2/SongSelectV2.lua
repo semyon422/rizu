@@ -174,25 +174,7 @@ function SongSelectV2:createScores()
 	local head = scores:add(View(), SCORES_HEADER_HEIGHT)
 	self.leaderboard_title = head:add(Label({font_name = "bold", font_size = 20, color = Colors.muted}))
 	self.leaderboard_title:setAlignment(0, 0.5)
-	local prediction = head:add(Label({font_name = "medium", font_size = 20, color = Colors.muted}))
-	local last_title, last_system, last_accuracy ---@type string?, string?, string?
-	head:setUpdate(function()
-		if ui.screen_manager.input_screen ~= self then return end
-		local system, accuracy ---@type string?, string?
-		if scores_api:getSource() == "local" then
-			local _
-			_, system, accuracy = ui.api.play:getPredictedAccuracy()
-		end
-		local title = self.leaderboard_title:getText()
-		if title == last_title and system == last_system and accuracy == last_accuracy then return end
-		last_title, last_system, last_accuracy = title, system, accuracy
-		prediction:setVisible(accuracy ~= nil and system ~= nil)
-		if accuracy and system then
-			local text = ui.localization:get("player.predicted", {accuracy = accuracy})
-			prediction:setText(system == title and text or system .. " " .. text)
-			prediction:setAlignment(0, 0.5):addPosition(self.leaderboard_title:getAuthoredWidth() + 6, 0)
-		end
-	end)
+	self.prediction = head:add(Label({font_name = "medium", font_size = 20, color = Colors.muted}))
 	head:add(ScoreSourceToggle(scores_api, ui.localization)):setHeight(SCORES_HEADER_HEIGHT):setAlignment(1, 0.5)
 
 	self.score_list = scores:add(ScoreList(scores_api, ui.localization, ui.api.online), "*")
@@ -239,13 +221,11 @@ function SongSelectV2:enter()
 			end
 		end),
 		api.play:on("mods_changed", updateFooter),
+		api.play:on("analysis_changed", function()
+			self:updateAnalysis()
+		end),
 		api.play:on("rate_changed", function()
-			local chart = api.charts:getSelectedChart()
-			if chart then
-				self.chartview_formatter:setTimeRate(api.play:getRate())
-				local info = self.chart_browser.chart_info
-				info:bind(self.chartview_formatter, info.chart_patterns)
-			end
+			self:updateAnalysis()
 			updateFooter()
 		end),
 	}
@@ -300,7 +280,7 @@ end
 ---@param chartview rizu.api.Chart?
 function SongSelectV2:bindChartview(chartview)
 	self.chartview_formatter:setChartview(chartview)
-	self.chartview_formatter:setTimeRate(self.ui.api.play:getRate())
+	self.chartview_formatter:setTimeRate(self.ui.api.play:getRate(), self.ui.api.play:getRateDifficulty())
 	if chartview then
 		self.selected_song_panel:bind(self.chartview_formatter)
 		self.chart_browser.chart_info:bind(self.chartview_formatter, self.ui.api.charts:getSelectedPatterns())
@@ -309,9 +289,28 @@ function SongSelectV2:bindChartview(chartview)
 end
 
 ---@private
+function SongSelectV2:updateAnalysis()
+	local api = self.ui.api
+	if api.charts:getSelectedChart() then
+		self.chartview_formatter:setTimeRate(api.play:getRate(), api.play:getRateDifficulty())
+		local info = self.chart_browser.chart_info
+		info:bind(self.chartview_formatter, info.chart_patterns)
+	end
+	self:updateLeaderboardTitle()
+end
+
+---@private
 function SongSelectV2:updateLeaderboardTitle()
 	local scoring = self.ui.api.scores:getAccuracySystem()
-	self.leaderboard_title:setText(scoring and scoring:getName() or self.ui.localization:get("song_select.leaderboard"))
+	local title = scoring and scoring:getName() or self.ui.localization:get("song_select.leaderboard")
+	self.leaderboard_title:setText(title)
+	local _, system, accuracy = self.ui.api.play:getPredictedAccuracy()
+	self.prediction:setVisible(self.ui.api.scores:getSource() == "local" and accuracy ~= nil and system ~= nil)
+	if accuracy and system then
+		local text = self.ui.localization:get("player.predicted", {accuracy = accuracy})
+		self.prediction:setText(system == title and text or system .. " " .. text)
+		self.prediction:setAlignment(0, 0.5):addPosition(self.leaderboard_title:getAuthoredWidth() + 6, 0)
+	end
 end
 
 function SongSelectV2:updateModifiers()

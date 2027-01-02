@@ -18,10 +18,12 @@ end
 ---@return number sd
 ---@return number median
 ---@return number[] skills
+---@return number rice
 local function profile(notes, diff)
 	local skills = Pattern.skillsetDifficulties(notes, "4key", diff)
 	local sections = classifier.analyzeSkills(notes, "4key")
-	local curve = assert(Difficulty.rateCurve(notes, "4key"))
+	local curve, rice = Difficulty.rateCurve(notes, "4key")
+	assert(curve and rice, "4K curve unavailable")
 	local k, j, sum, sq = 1, 1, 0, 0 ---@type integer, integer, number, number
 	local strain, counts = {}, {} ---@type number[], {[string]: integer}
 	for i, note in ipairs(notes) do
@@ -45,7 +47,7 @@ local function profile(notes, diff)
 		table.insert(values, six((counts[label] or 0) / n))
 	end
 	local mean = sum / n
-	return six(mean), six(math.sqrt(math.max(0, sq / n - mean * mean))), six(strain[math.ceil(n / 2)]), values
+	return six(mean), six(math.sqrt(math.max(0, sq / n - mean * mean))), six(strain[math.ceil(n / 2)]), values, rice
 end
 
 ---@param a number[]
@@ -81,8 +83,9 @@ local function finite(x)
 end
 
 ---@param notes rizu.ai_player.Note[]
+---@param diff number?
 ---@return number[] features
-local function features(notes)
+local function features(notes, diff)
 	local n = #notes
 	assert(n > 0, "empty chart")
 	local times, ends, columns, sizes = {}, {}, {}, {} ---@type number[], number[], integer[], {[number]: integer}
@@ -105,9 +108,8 @@ local function features(notes)
 		end
 	end
 	for _, a in ipairs(tails) do table.sort(a) end
-	local diff, rice = Difficulty.rate(notes, "4key")
-	assert(diff and rice, "4K difficulty unavailable")
-	local mean, sd, median, skills = profile(notes, diff)
+	diff = diff or assert(Difficulty.rate(notes, "4key"))
+	local mean, sd, median, skills, rice = profile(notes, diff)
 	diff, rice = six(diff), six(rice)
 	local duration = math.max(1, last_end - times[1])
 	local last_lane, previous, occupied, chords = {}, {}, {}, {} ---@type integer[], number[], boolean[], integer[]

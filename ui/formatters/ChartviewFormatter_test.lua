@@ -103,6 +103,16 @@ function test.difficulty_value_comes_from_the_chosen_column(t)
 	t:eq(formatter:getDifficulty().value, "7.5")
 	column = "rizu_diff"
 	t:eq(formatter:getDifficulty().value, "20.0")
+	formatter:setTimeRate(1.5, 28)
+	t:eq(formatter:getDifficulty().value, "28.0")
+	formatter:setTimeRate(1.6, nil, true)
+	t:eq(formatter:getDifficulty().value, "28.0")
+	t:assert(formatter.difficulty_pending)
+	formatter:setTimeRate(1.6, 30)
+	t:assert(not formatter.difficulty_pending)
+	t:eq(formatter:getDifficulty().value, "30.0")
+	formatter:setChartview({rizu_diff = 12})
+	t:eq(formatter:getDifficulty().value, "12.0")
 end
 
 ---@param t testing.T

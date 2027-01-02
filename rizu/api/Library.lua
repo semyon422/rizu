@@ -22,6 +22,7 @@ Scans run one at a time, the others wait in a queue: see getLocationScan().
 ]]
 
 ---@alias rizu.api.Library.Event
+---| "player_training_changed" # Training queued or finished. See getPlayerTraining().
 ---| "locations_changed" # A location was added, changed or deleted. No arguments.
 ---| "cache_status_changed" # The scan moved on, was queued, started, cancelled or ended. Arguments: status, a rizu.api.CacheStatus.
 
@@ -75,6 +76,9 @@ local Library = Events + {}
 function Library:new(game)
 	Events.new(self)
 	self.game = game
+	game.library.onPlayerTrainingChanged:add(function()
+		self:emit("player_training_changed")
+	end)
 	game.library.onStatusChanged:add(function(status)
 		self:emit("cache_status_changed", toCacheStatus(status))
 	end)

@@ -231,6 +231,7 @@ end
 ---@param notes {time: number, column: integer, input: chart.Column?, end_time: number?}[]
 ---@param inputmode string
 ---@return {time: number, end_time: number, difficulty: number, rice: number, ln: number}[]?
+---@return number? rice Overall short-note rating.
 function RizuDifficulty.rateCurve(notes, inputmode)
 	local layout = RizuDifficulty.layouts[inputmode]
 	if not layout then
@@ -239,11 +240,11 @@ function RizuDifficulty.rateCurve(notes, inputmode)
 	local times, cols, ends = to_columns(notes, layout)
 	local n = #times
 	if n == 0 then
-		return {}
+		return {}, 0
 	end
 	---@type {time: number, value: number}[], {time: number, value: number}[]
 	local rice_curve, ln_curve = {}, {}
-	rizucalc.rate(times, cols, layout, rice_curve)
+	local raw_rice = rizucalc.rate(times, cols, layout, rice_curve)
 	local p = assert(layout.ln, "layout without LN parameters")
 	rizucalc_ln.raw(times, cols, ends, layout.groups, p, ln_curve)
 	local short = n / (n + layout.params.short_notes)
@@ -262,7 +263,7 @@ function RizuDifficulty.rateCurve(notes, inputmode)
 			difficulty = (rice ^ p.combine + ln ^ p.combine) ^ (1 / p.combine),
 		}
 	end
-	return curve
+	return curve, layout.map(raw_rice)
 end
 
 -- REFORM at 1x, tuned short-note ratings from diff_calc/experiments/4k/dan-review.csv.

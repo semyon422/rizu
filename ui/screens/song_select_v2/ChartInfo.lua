@@ -54,7 +54,7 @@ end
 
 ---The difficulty, its patterns and the chart facts above the difficulty tabs.
 ---@class ui.screens.song_select_v2.ChartInfo : gui.View
----@operator call: ui.screens.song_select_v2.ChartInfo
+---@overload fun(charts: rizu.api.Charts): ui.screens.song_select_v2.ChartInfo
 ---@field cvf ui.formatters.ChartviewFormatter?
 ---@field difficulty {value: string, postfix: string, color: gui.Color}
 ---@field skillset string? The chartdiff's top skillset name; its icon is the skillset_<name> sprite
@@ -105,8 +105,10 @@ function ChartInfo.fitText(font, text, width)
 	return table.concat(chars) .. "…"
 end
 
-function ChartInfo:new()
+---@param charts rizu.api.Charts
+function ChartInfo:new(charts)
 	View.new(self)
+	self.charts = charts
 	self.label_font = Resources.getFont("bold", 20)
 	self.postfix_font = Resources.getFont("medium", 24)
 	self.big_font = Resources.getFont("bold", 76)
@@ -125,24 +127,17 @@ function ChartInfo:new()
 	self.patterns = {}
 end
 
+---@private
 ---@param cvf ui.formatters.ChartviewFormatter
 ---@param patterns rizu.library.ChartPatterns?
-function ChartInfo:bind(cvf, patterns)
-	if not self.cvf then
-		-- The difficulty column decides the number, its name and its colour.
-		cvf.settings:subscribeChoice(Settings.keys.select.diff_column, function()
-			self:bind(cvf, self.chart_patterns)
-		end)
-	end
-	self.cvf = cvf
-	self.difficulty, self.cells = ChartInfo.collect(cvf)
-	self.chart_patterns = patterns
-	self.patterns = patterns and patterns.patterns or {}
-	self.skillset = patterns and patterns.skillset or nil
-
+function ChartInfo:bindDan(cvf, patterns)
 	self.dan_icon, self.dan_sign = nil, nil
-	local dan = patterns and patterns.dan
-	if dan and cvf:getMode() == "4K" then
+	if not patterns or cvf:getMode() ~= "4K" then return end
+	local dan = patterns.dan
+	if cvf.rate_difficulty then
+		dan = self.charts:estimateDan(cvf.rate_difficulty, "4key", patterns.skillset)
+	end
+	if dan then
 		local name = dan:match("^%d+") or dan:match("^%a+")
 		if name then
 			self.dan_icon = rawget(Resources.sprites, "dan_4k_reform_" .. name:lower())
@@ -153,6 +148,30 @@ function ChartInfo:bind(cvf, patterns)
 		elseif sign == "-" then
 			self.dan_sign = Resources.sprites.dan_minus
 		end
+	end
+end
+
+---@param cvf ui.formatters.ChartviewFormatter
+---@param patterns rizu.library.ChartPatterns?
+function ChartInfo:bind(cvf, patterns)
+	if not self.cvf then
+		-- The difficulty column decides the number, its name and its colour.
+		cvf.settings:subscribeChoice(Settings.keys.select.diff_column, function()
+			self:bind(cvf, self.chart_patterns)
+		end)
+	end
+	self.cvf = cvf
+	local difficulty, cells = ChartInfo.collect(cvf)
+	self.cells = cells
+	if not (cvf.difficulty_pending and difficulty.postfix == "RIZU" and self.difficulty.postfix == "RIZU") then
+		self.difficulty = difficulty
+	end
+	self.chart_patterns = patterns
+	self.patterns = patterns and patterns.patterns or {}
+	self.skillset = patterns and patterns.skillset or nil
+
+	if not cvf.difficulty_pending or cvf:getMode() ~= "4K" then
+		self:bindDan(cvf, patterns)
 	end
 
 	-- A number flows to the new one; anything else, like "—", is shown at once.
@@ -223,12 +242,14 @@ end
 
 ---@param dt number
 function ChartInfo:update(dt)
-	local target = tonumber(self.difficulty.value)
-	if target and self.shown_value then
-		self.shown_value = ChartInfo.approach(self.shown_value, target, dt, 0.02)
-	end
-	for i = 1, 4 do
-		self.shown_color[i] = ChartInfo.approach(self.shown_color[i], self.difficulty.color[i] or 1, dt, 0.005)
+	if not (self.cvf and self.cvf.difficulty_pending and self.difficulty.postfix == "RIZU") then
+		local target = tonumber(self.difficulty.value)
+		if target and self.shown_value then
+			self.shown_value = ChartInfo.approach(self.shown_value, target, dt, 0.02)
+		end
+		for i = 1, 4 do
+			self.shown_color[i] = ChartInfo.approach(self.shown_color[i], self.difficulty.color[i] or 1, dt, 0.005)
+		end
 	end
 	for _, cell in ipairs(self.cells) do
 		local shown = self.shown_cells[cell.label]

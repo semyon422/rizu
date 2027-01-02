@@ -21,6 +21,7 @@ How the next play will go: the music speed, the mods, the mutators, how hits are
 ]]
 
 ---@alias rizu.api.Play.Event
+---| "analysis_changed" # Selected difficulty and predicted accuracy cleared or updated. No arguments.
 ---| "rate_changed" # The music speed or the way it is counted changed. No arguments.
 ---| "mods_changed" # A toggle, a mutator or the judging changed. No arguments.
 
@@ -69,24 +70,10 @@ How the next play will go: the music speed, the mods, the mutators, how hits are
 ---@field autoplay boolean? The game plays the chart by itself.
 ---@field replay boolean? Watch the selected chart’s local replay. With path, use the last standalone result.
 
----@class rizu.api.Play.Prediction
----@field model rizu.ai_player.Parameters
----@field preview string
----@field rate number
----@field ready number
----@field outcome rizu.ai_player.Outcome|false|nil
----@field timing integer?
----@field sub integer?
----@field value number?
----@field name string?
----@field text string?
-
 ---@class rizu.api.Play : rizu.api.Events
 ---@operator call: rizu.api.Play
 ---@field on fun(self: rizu.api.Play, event: rizu.api.Play.Event, f: function): fun()
 ---@field private game rizu.game.GameController
----@field private prediction rizu.api.Play.Prediction?
----@field private predicting {request: rizu.api.Play.Prediction, future: thread.Future}?
 local Play = Events + {}
 
 ---@param game rizu.game.GameController
@@ -537,66 +524,26 @@ function Play:start(options, f)
 	end)()
 end
 
----@param mods sea.Modifier[]?
----@return boolean?
-local function fln3(mods)
-	if not mods or #mods == 0 then return false end
-	if #mods == 1 and mods[1].id == 19 and mods[1].version == 0 and mods[1].value == 3 then return true end
-end
-
-local predict = thread.future(function(model, preview, rate)
-	local ok, result = pcall(require("rizu.ai_player.Model").outcome, model, preview, rate)
-	return ok and result or false
-end)
-
----Typical completed pass in the selected gameplay accuracy system. Poll in Song Select.
+---Typical completed pass in the selected gameplay accuracy system.
 ---@return number? value Percent or milliseconds.
 ---@return string? system
 ---@return string? formatted
 function Play:getPredictedAccuracy()
-	local game = self.game
-	local model = game.library.player_model
-	if not model then return end
-	local chart = game.chartSelector.chartview
-	local base = game.replayBaseConfigurator
-	if game.chartSelector.pending_chartview or not chart or chart.loaded == false
-		or chart.chartmeta_mode ~= "mania" or chart.inputmode ~= "4key" or chart.chartdiff_inputmode ~= "4key"
-		or not chart.notes_preview or #chart.notes_preview < 3 or base.tap_only or base.columns_order or base.custom
-		or self:getToggle("random_columns") or self:getToggle("random_sides") or self:getToggle("mirror_all")
-		or self:getToggle("mirror_left") or self:getToggle("mirror_right") then return end
-	local mod = fln3(base.modifiers)
-	if mod == nil or fln3(chart.modifiers) ~= mod then return end
+	local a = self.game.chartAnalysis
+	if a:getCurrentResult() then
+		return a.value, a.system, a.text
+	end
+end
 
-	local preview, rate = chart.notes_preview, base.rate
-	local now = love.timer.getTime()
-	local request = self.prediction
-	if not request or request.model ~= model or request.preview ~= preview or request.rate ~= rate then
-		request = {model = model, preview = preview, rate = rate, ready = now + .09}
-		self.prediction = request
-	end
-	local pending = self.predicting
-	if pending and pending.future.done then
-		pending.request.outcome = thread.wait(pending.future) --[[@as rizu.ai_player.Outcome|false]]
-		self.predicting = nil
-	end
-	if request.outcome == false then return end
-	if request.outcome then
-		local t = chart.chartmeta_timings
-		local timings = t and require("sea.chart.Timings")(t.name, t.data)
-		local scoring = require("rizu.gamemodes.mania.ScoringSettings").getAccuracyScoring(game.settings, timings, chart.format)
-		local timing, sub = scoring:encode()
-		if timing ~= request.timing or sub ~= request.sub then
-			request.timing, request.sub = timing, sub
-			local value = require("rizu.ai_player.Judgements").accuracy(request.outcome, scoring)
-			request.value = value and value * (scoring:isNormalscore() and 1000 or 100)
-			request.name = scoring:getName()
-			request.text = value and scoring:formatAccuracy(value)
-		end
-		return request.value, request.name, request.text
-	end
-	if not self.predicting and now >= request.ready then
-		self.predicting = {request = request, future = predict(model, preview, rate)}
-	end
+---Rizu difficulty at the selected playback rate.
+---@return number?
+---@return boolean? pending
+function Play:getRateDifficulty()
+	local analysis = self.game.chartAnalysis
+	local stored = analysis:getStoredDifficulty()
+	if stored then return stored end
+	local result, pending = analysis:getCurrentResult()
+	return result and result.difficulty, pending
 end
 
 return Play

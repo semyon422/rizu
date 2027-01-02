@@ -83,6 +83,7 @@ function Library:new(fs, workingDirectory, timer)
 
 	self.timer = assert(timer, "timer is required")
 
+	self.onPlayerTrainingChanged = Observable()
 	self.onStatusChanged = Observable()
 	-- Emitted after chart-processing batches commit queryable data.
 	self.onChartsChanged = Observable()
@@ -413,6 +414,7 @@ function Library:trainPlayer(refit)
 	end
 	if refit and not self.player_model then return end
 	self.training_player = true
+	self.onPlayerTrainingChanged:send({})
 	self:addTask(function()
 		local ok, data = pcall(function()
 			return self.worker:trainPlayer(refit and self.player_model or nil)
@@ -420,8 +422,11 @@ function Library:trainPlayer(refit)
 		self.training_player = false
 		local pending = self.refit_pending
 		self.refit_pending = false
+		local model = ok and PlayerModel.decode(data)
+		if model then self.player_model = model end
+		self.onPlayerTrainingChanged:send({})
 		if not ok then error(data, 0) end
-		self.player_model = assert(PlayerModel.decode(data))
+		assert(model, "Invalid player model")
 		self:updateProgress({stage = "idle", current = 0, total = 0, errorCount = 0}, {})
 		if pending then self:trainPlayer(true) end
 	end)

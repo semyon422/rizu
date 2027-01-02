@@ -29,8 +29,8 @@ function Profile:new(api, localization, on_close)
 	end, {variant = "primary", font_size = 20}))
 	button:setSize(240, 52):setAlignment(1, .5)
 	local status = training:add(Label({font_name = "medium", font_size = 20}))
-	footer:setUpdate(function()
-		training:setVisible(self.profile.source == "local")
+	footer:setUpdate(function() training:setVisible(self.profile.source == "local") end)
+	local function updateTraining()
 		local running, count = api.library:getPlayerTraining()
 		local text = count and localization:get("player.ready", {count = count}) or localization:get("player.requirements")
 		if running then
@@ -46,7 +46,17 @@ function Profile:new(api, localization, on_close)
 			status:setText(text)
 			status:setAlignment(1, .5):addPosition(-264, 0)
 		end
-	end)
+	end
+	local unsubscribe_training, unsubscribe_progress ---@type fun(), fun()
+	function training:load()
+		unsubscribe_training = api.library:on("player_training_changed", updateTraining)
+		unsubscribe_progress = api.library:on("cache_status_changed", updateTraining)
+		updateTraining()
+	end
+	function training:unload()
+		unsubscribe_training()
+		unsubscribe_progress()
+	end
 end
 
 function Profile:show()

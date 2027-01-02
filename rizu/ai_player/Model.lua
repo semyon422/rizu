@@ -58,12 +58,7 @@ end
 ---@return rizu.ai_player.Note[]
 function Model.notes(preview, rate)
 	assert(rate >= .01 and rate <= 10)
-	local notes = NotesPreview.getNotes(preview, 4)
-	for _, note in ipairs(notes) do
-		note.time = note.time / rate
-		if note.end_time then note.end_time = note.end_time / rate end
-	end
-	return notes
+	return NotesPreview(preview, 4):playbackNotes(rate)
 end
 
 ---@param p rizu.ai_player.Parameters
@@ -92,14 +87,13 @@ function Model.predict(p, x, n, m)
 end
 
 ---@param p rizu.ai_player.Parameters
----@param preview string
----@param rate number
+---@param notes rizu.ai_player.Note[]
+---@param diff number?
 ---@return rizu.ai_player.Outcome
-function Model.outcome(p, preview, rate)
-	local notes = Model.notes(preview, rate)
+function Model.predictNotes(p, notes, diff)
 	local holds = 0
 	for _, note in ipairs(notes) do if note.end_time then holds = holds + 1 end end
-	return Model.predict(p, features(notes), #notes, holds)
+	return Model.predict(p, features(notes, diff), #notes, holds)
 end
 
 return Model

@@ -16,7 +16,8 @@ function test.selection_settings_and_clear(t)
 	}
 	local player = NotesPreviewPlayer(settings, {rate = 2, getTime = function() return 3 end}, {columns_order = {3, 1, 2}})
 	local cv = {chartdiff_inputmode = "3key", notes_preview = SphPreview:encode({{offset = 0, notes = {true}}, {offset = 1}})}
-	player:setChartview(cv)
+	local notes = require("rizu.preview.NotesPreview")(cv.notes_preview, 3)
+	player:setChartview(cv, notes)
 	t:eq(player.notes.columns[1][1].time, 0)
 	t:tdeq(player.column_map, {2, 3, 1})
 	player:update()
@@ -32,7 +33,7 @@ function test.selection_settings_and_clear(t)
 	player:update()
 	t:tdeq(player.column_map, {1, 2, 3})
 	enabled = false
-	player:setChartview(cv)
+	player:setChartview(cv, notes)
 	t:eq(player.notes, nil)
 	enabled = true
 	player:setChartview({chartmeta_mode = "osu", chartdiff_inputmode = "1osu", notes_preview = "bad"})

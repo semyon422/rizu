@@ -191,4 +191,18 @@ function test.remote_audio_preview_is_downloaded_not_generated(t)
 	loader:release()
 end
 
+---@param t testing.T
+function test.failed_analysis_repairs_notes_even_with_cached_media(t)
+	local loader, model = create()
+	local cv = chart("broken")
+	cv.chartdiff_inputmode, cv.notes_preview = "4key", "bad"
+	model.chartview = cv
+	model.game.chartAnalysis = {chart = cv, data = "bad", result = {}}
+	model.chartPreview.setChartview = function(_, _, notes) return notes ~= nil end
+	local repair ---@type boolean?
+	loader.generatePreview = function(_, _, regenerate) repair = regenerate end
+	loader:loadPreviewSafe()
+	t:eq(repair, true)
+end
+
 return test

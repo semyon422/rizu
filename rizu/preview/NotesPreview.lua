@@ -122,12 +122,17 @@ end
 ---@param column_count integer
 ---@return {time: number, column: integer, end_time: number?}[]
 function NotesPreview.getNotes(data, column_count)
-	local preview = NotesPreview(data, column_count)
+	return NotesPreview(data, column_count):playbackNotes(1)
+end
+
+---@param rate number
+---@return {time: number, column: integer, end_time: number?}[]
+function NotesPreview:playbackNotes(rate)
 	---@type {time: number, column: integer, end_time: number?}[]
 	local notes = {}
-	for column, list in ipairs(preview.columns) do
+	for column, list in ipairs(self.columns) do
 		for _, note in ipairs(list) do
-			table.insert(notes, {time = note.time, column = column, end_time = note.end_time > note.time and note.end_time or nil})
+			table.insert(notes, {time = note.time / rate, column = column, end_time = note.end_time > note.time and note.end_time / rate or nil})
 		end
 	end
 	table.sort(notes, function(a, b)

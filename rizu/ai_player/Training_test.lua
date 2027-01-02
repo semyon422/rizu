@@ -34,13 +34,16 @@ function test.train_cache_refit(t)
 		hits:setHits(i, {notes_count = #lines, inputmode = "4key"}, events)
 	end
 	for i = 1, 60 do add(i) end
+	local training = {} ---@type boolean[]
+	lib.onPlayerTrainingChanged:add(function() table.insert(training, lib.training_player == true) end)
 	lib:trainPlayer(true)
 	lib:trainPlayer(false)
 	t:eq(#lib.tasks, 1)
 	ctx:process()
+	t:tdeq(training, {true, false})
 	local initial = assert(Model.decode(fs:read(Model.path)))
 	t:eq(initial.count, 60)
-	t:assert(require("rizu.ai_player.Judgements").v2(Model.outcome(initial, preview, 1), 8.5) > .9999)
+	t:assert(require("rizu.ai_player.Judgements").v2(Model.predictNotes(initial, Model.notes(preview, 1)), 8.5) > .9999)
 	add(61)
 	local reads = 0 ---@type integer
 	local find = db.models.chartplay_hits.find
@@ -59,6 +62,7 @@ function test.train_cache_refit(t)
 	ctx:process()
 	t:eq(lib.training_player, false)
 	t:eq(assert(Model.decode(fs:read(Model.path))).count, 61)
+	t:tdeq(training, {true, false, true, false, true, false})
 	ctx:cleanup()
 end
 

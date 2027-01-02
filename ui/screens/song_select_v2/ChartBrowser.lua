@@ -58,7 +58,7 @@ function ChartBrowser:new(ui, charts, settings, localization, on_filters_cleared
 		gap = 10,
 	}))
 	content:anchorFill(0, 0, 0, 0)
-	self.chart_info = content:add(ChartInfo(), ChartInfo.HEIGHT)
+	self.chart_info = content:add(ChartInfo(charts), ChartInfo.HEIGHT)
 	self.content = content
 	self.charts = charts
 	self:buildList(settings, localization)

@@ -234,6 +234,7 @@ function FakePlay:hasLocalReplays() return false end
 
 function FakePlay:start(options, f) f(false, "There is no game to play in.") end
 
+function FakePlay:getRateDifficulty() return nil end
 function FakePlay:getPredictedAccuracy() return nil end
 
 return FakePlay

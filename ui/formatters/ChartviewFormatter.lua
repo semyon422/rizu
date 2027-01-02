@@ -35,11 +35,17 @@ end
 
 ---@param chartview rizu.api.Chart?
 function ChartviewFormatter:setChartview(chartview)
+	self.rate_difficulty = nil
+	self.difficulty_pending = false
 	self.chartview = chartview or {}
 end
 
 ---@param time_rate number
-function ChartviewFormatter:setTimeRate(time_rate)
+---@param rate_difficulty number?
+---@param pending boolean?
+function ChartviewFormatter:setTimeRate(time_rate, rate_difficulty, pending)
+	self.difficulty_pending = pending == true
+	if not pending then self.rate_difficulty = rate_difficulty end
 	self.time_rate = time_rate
 end
 
@@ -60,8 +66,12 @@ function ChartviewFormatter:getDifficulty(diff_column)
 	end
 	---@type string
 	local column = diff_column or self.settings:getChoice(Settings.keys.select.diff_column)
-	local calc = column:match("^(.+)_diff$") or column
+	local calc = column:match("^(.+)_diff$") or column ---@type string
 	local num = self.chartview[column] or self.chartview.difficulty ---@type number?
+	if column == "rizu_diff" then
+		if self.difficulty_pending then num = self.rate_difficulty
+		else num = self.rate_difficulty or num end
+	end
 	if not num then
 		return {value = "—", postfix = calc:upper(), color = {1, 1, 1, 1}}
 	end

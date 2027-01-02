@@ -164,11 +164,12 @@ function test.preview_column_mapping_handles_stale_and_changed_keymodes(t)
 	}
 	local player = NotesPreviewPlayer(settings, {rate = 1, getTime = function() return 0 end}, {})
 	local renderer = Renderer({fs = FakeFilesystem()}, "7key1scratch", "preview", SkinConfig(), "config.json")
+	local NotesPreview = require("rizu.preview.NotesPreview")
 	local three_key_preview = SphPreview:encode({{offset = 0, notes = {true}}, {offset = 1}})
-	player:setChartview({chartdiff_inputmode = "3key", notes_preview = three_key_preview})
+	player:setChartview({chartdiff_inputmode = "3key"}, NotesPreview(three_key_preview, 3))
 
 	t:eq(renderer:getPreviewDisplayColumn(player, 1, 8), 1)
-	player:setChartview({chartdiff_inputmode = "7key1scratch", notes_preview = three_key_preview})
+	player:setChartview({chartdiff_inputmode = "7key1scratch"}, NotesPreview(three_key_preview, 8))
 	t:eq(renderer:getPreviewDisplayColumn(player, 1, 8), 1)
 	t:eq(renderer:getPreviewDisplayColumn(player, 8, 8), 8)
 	player.column_map = {[1] = 4, [2] = 2}

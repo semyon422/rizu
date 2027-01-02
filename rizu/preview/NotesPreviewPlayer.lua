@@ -1,6 +1,4 @@
 local class = require("class")
-local InputMode = require("chart.core.InputMode")
-local NotesPreview = require("rizu.preview.NotesPreview")
 local Settings = require("rizu.config.Settings")
 
 ---@class rizu.preview.NotesPreviewPlayer
@@ -36,9 +34,10 @@ local function updateColumnMap(self)
 	self.columns_order = order
 end
 
----@param chartview rizu.library.Chartview?
+---@param chartview {chartmeta_mode: string?, chartdiff_inputmode: string?}?
+---@param notes rizu.preview.NotesPreview?
 ---@return boolean? valid
-function NotesPreviewPlayer:setChartview(chartview)
+function NotesPreviewPlayer:setChartview(chartview, notes)
 	self.notes = nil
 	self.input_mode = nil
 	self.column_map = {}
@@ -56,14 +55,10 @@ function NotesPreviewPlayer:setChartview(chartview)
 	if not inputmode then
 		return
 	end
-	local columns = InputMode(inputmode):getColumns()
-	local ok, notes = pcall(NotesPreview, chartview.notes_preview or "", columns)
-	if not ok then
-		return false
-	end
+	if not notes then return false end
 	self.notes = notes
 	self.input_mode = inputmode
-	self.columns = columns
+	self.columns = #notes.columns
 	updateColumnMap(self)
 end
 

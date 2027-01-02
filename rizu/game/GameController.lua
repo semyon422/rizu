@@ -27,6 +27,7 @@ local MultiplayerController = require("sphere.controllers.MultiplayerController"
 local EditorController = require("rizu.editor.EditorController")
 
 local BackgroundModel = require("sphere.ui.BackgroundModel")
+local ChartAnalysis = require("rizu.preview.ChartAnalysis")
 local PreviewModel = require("rizu.preview.PreviewModel")
 
 local Persistence = require("sphere.persistence.Persistence")
@@ -180,6 +181,7 @@ function GameController:new(network)
 		self
 	)
 
+	self.chartAnalysis = ChartAnalysis(self)
 	self.selectionCoordinator = SelectionCoordinator(
 		self.chartSelector,
 		self.scoreSelector,
@@ -321,6 +323,7 @@ function GameController:update(dt)
 	self.seaClient:update()
 
 	self.backgroundModel:update()
+	self.chartAnalysis:update()
 	self.previewModel:update(dt)
 	self.ui:update(dt)
 end
