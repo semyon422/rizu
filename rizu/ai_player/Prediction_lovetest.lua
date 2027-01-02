@@ -18,10 +18,10 @@ function test.prediction(t)
 	local rates = {} ---@type number[]
 	for i = 1, 24 do rates[i] = .04 end
 	local model = require("rizu.ai_player.Fit").fit({{
-		x = require("rizu.ai_player.Features")(Model.notes(chart.notes_preview, 1)),
+		x = require("rizu.ai_player.Features")(Model.notes(chart.notes_preview, 1, "4key"), "4key"),
 		stamp = 1, family = 1, outcome = {rates = {heads = rates, sphere = {.021}}, n = 80, m = 0},
 	}}, {loss = "raw", days = 180, ridge = .02})
-	local library = {player_model = assert(Model.decode(json.encode(model)))}
+	local library = {player_models = {["4key"] = assert(Model.decode(json.encode(model)))}}
 	local base = {rate = 1, tap_only = false}
 	local keys = require("rizu.config.Settings").keys
 	local system = "osuod"
@@ -72,9 +72,24 @@ function test.prediction(t)
 	chart = newChart()
 	game.chartSelector.chartview = chart
 	t:assert(waitPrediction())
+	chart.inputmode, chart.chartdiff_inputmode = "7key", "7key"
+	analysis:update()
+	t:eq(analysis.model, nil)
+	t:eq(api:getPredictedAccuracy(), nil)
+	library.player_models["7key"] = assert(Model.decode(json.encode(model)))
+	t:assert(waitPrediction())
+	t:eq(analysis.model, library.player_models["7key"])
+	base.modifiers = {{id = 19, version = 0, value = 3}}
+	analysis:update()
+	t:eq(api:getPredictedAccuracy(), nil)
+	chart.modifiers = {{id = 19, version = 0, value = 3}}
+	t:assert(waitPrediction())
+	base.modifiers, chart.modifiers = nil, nil
+	chart.inputmode, chart.chartdiff_inputmode = "4key", "4key"
+	t:assert(waitPrediction())
 	local notes = assert(analysis.notes)
 	t:eq(notes:getBeatAtTime(notes.timing_vertices[1].time), 0)
-	local data = chart.notes_preview
+	local data = chart.notes_preview ---@type string
 	chart.notes_preview = "replacing preview"
 	t:eq(api:getPredictedAccuracy(), nil)
 	local _, replacing = api:getRateDifficulty()
@@ -109,7 +124,7 @@ function test.prediction(t)
 	t:assert(calculating)
 	t:eq(api:getPredictedAccuracy(), nil)
 	for _, row in ipairs(model.models.heads.coef) do row[1] = 0 end
-	library.player_model = assert(Model.decode(json.encode(model)))
+	library.player_models["4key"] = assert(Model.decode(json.encode(model)))
 	t:eq(waitPrediction(), 100)
 	t:eq(analysis.notes, notes)
 	local rating = require("rizu.library.RizuDifficulty").rate(notes:playbackNotes(1.1), "4key")

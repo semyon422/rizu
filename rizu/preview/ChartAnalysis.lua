@@ -1,4 +1,5 @@
 local class = require("class")
+local table_util = require("table_util")
 local thread = require("thread")
 local Observable = require("Observable")
 local NotesPreview = require("rizu.preview.NotesPreview")
@@ -28,32 +29,24 @@ local calculate = thread.future(function(data, mode, rate, model, include_previe
 		result.difficulty = difficulty
 	end
 	if model then
-		local predicted, outcome = pcall(require("rizu.ai_player.Model").predictNotes, model, notes, result.difficulty)
+		local predicted, outcome = pcall(require("rizu.ai_player.Model").predictNotes, model, notes, mode, result.difficulty)
 		if predicted then result.outcome = outcome end
 	end
 	return result
 end)
-
----@param mods sea.Modifier[]?
----@return boolean?
-local function fln3(mods)
-	if not mods or #mods == 0 then return false end
-	if #mods == 1 and mods[1].id == 19 and mods[1].version == 0 and mods[1].value == 3 then return true end
-end
 
 ---@param game rizu.game.GameController
 ---@param chart rizu.library.Chartview
 ---@return rizu.ai_player.Parameters?
 local function playerModel(game, chart)
 	local base = game.replayBaseConfigurator
-	if not game.library.player_model or chart.chartmeta_mode ~= "mania" or chart.inputmode ~= "4key"
-		or chart.chartdiff_inputmode ~= "4key" or base.tap_only or base.columns_order or base.custom then return end
+	local model = game.library.player_models and game.library.player_models[chart.chartdiff_inputmode]
+	if not model or chart.chartmeta_mode ~= "mania" or base.tap_only or base.columns_order or base.custom then return end
 	local keys, settings = Settings.keys.replay_base, game.settings
 	if settings:getBoolean(keys.random_columns) or settings:getBoolean(keys.random_sides)
 		or settings:getBoolean(keys.mirror_all) or settings:getBoolean(keys.mirror_left)
 		or settings:getBoolean(keys.mirror_right) then return end
-	local mod = fln3(base.modifiers)
-	if mod ~= nil and fln3(chart.modifiers) == mod then return game.library.player_model end
+	if table_util.deepequal(base.modifiers or {}, chart.modifiers or {}) then return model end
 end
 
 ---@class rizu.preview.ChartAnalysis

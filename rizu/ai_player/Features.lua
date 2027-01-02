@@ -13,17 +13,18 @@ local function six(v)
 end
 
 ---@param notes rizu.ai_player.Note[]
+---@param mode string
 ---@param diff number
 ---@return number mean
 ---@return number sd
 ---@return number median
 ---@return number[] skills
 ---@return number rice
-local function profile(notes, diff)
-	local skills = Pattern.skillsetDifficulties(notes, "4key", diff)
-	local sections = classifier.analyzeSkills(notes, "4key")
-	local curve, rice = Difficulty.rateCurve(notes, "4key")
-	assert(curve and rice, "4K curve unavailable")
+local function profile(notes, mode, diff)
+	local skills = Pattern.skillsetDifficulties(notes, mode, diff)
+	local sections = classifier.analyzeSkills(notes, mode)
+	local curve, rice = Difficulty.rateCurve(notes, mode)
+	assert(curve and rice, "difficulty curve unavailable")
 	local k, j, sum, sq = 1, 1, 0, 0 ---@type integer, integer, number, number
 	local strain, counts = {}, {} ---@type number[], {[string]: integer}
 	for i, note in ipairs(notes) do
@@ -83,19 +84,26 @@ local function finite(x)
 end
 
 ---@param notes rizu.ai_player.Note[]
+---@param mode string
 ---@param diff number?
 ---@return number[] features
-local function features(notes, diff)
+local function features(notes, mode, diff)
 	local n = #notes
 	assert(n > 0, "empty chart")
 	local times, ends, columns, sizes = {}, {}, {}, {} ---@type number[], number[], integer[], {[number]: integer}
-	local heads, tails = {{}, {}, {}, {}}, {{}, {}, {}, {}} ---@type number[][], number[][]
+	local layout = assert(Difficulty.layouts[mode])
+	local groups = {} ---@type integer[]
+	local heads, tails = {}, {} ---@type number[][], number[][]
+	for c = 1, #(layout.columns or layout.groups) do
+		groups[c] = layout.groups[layout.columns and layout.columns[c][1] or c]
+		heads[c], tails[c] = {}, {}
+	end
 	local first = notes[1].time
 	local last_end, holds = first, 0 ---@type number, integer
 	for i, note in ipairs(notes) do
 		local t, e, c = note.time, note.end_time or note.time, note.column
-		assert(finite(t) and finite(e) and e >= t and c >= 1 and c <= 4 and c % 1 == 0
-			and (i == 1 or t >= notes[i - 1].time), "invalid 4K notes")
+		assert(finite(t) and finite(e) and e >= t and groups[c]
+			and (i == 1 or t >= notes[i - 1].time), "invalid notes")
 		assert(e - first <= 3600, "chart too long")
 		t, e = six(t), six(e)
 		times[i], ends[i], columns[i] = t, e, c
@@ -108,8 +116,8 @@ local function features(notes, diff)
 		end
 	end
 	for _, a in ipairs(tails) do table.sort(a) end
-	diff = diff or assert(Difficulty.rate(notes, "4key"))
-	local mean, sd, median, skills, rice = profile(notes, diff)
+	diff = diff or assert(Difficulty.rate(notes, mode))
+	local mean, sd, median, skills, rice = profile(notes, mode, diff)
 	diff, rice = six(diff), six(rice)
 	local duration = math.max(1, last_end - times[1])
 	local last_lane, previous, occupied, chords = {}, {}, {}, {} ---@type integer[], number[], boolean[], integer[]
@@ -132,10 +140,10 @@ local function features(notes, diff)
 		end
 		local concurrent = 0 ---@type integer
 		occupied[i] = false
-		for key = 1, 4 do
+		for key = 1, #groups do
 			local active = count_before(heads[key], t - .02) - count_before(tails[key], t + .02, true)
 			concurrent = concurrent + active
-			if key ~= c and (key <= 2) == (c <= 2) and active > 0 then occupied[i] = true end
+			if key ~= c and groups[key] == groups[c] and active > 0 then occupied[i] = true end
 		end
 		if concurrent >= 2 then overlap = overlap + 1 end
 	end
@@ -146,7 +154,7 @@ local function features(notes, diff)
 	local x = {diff, math.max(diff - 24, 0), math.max(diff - 28, 0), math.max(diff - 32, 0)}
 	for _, v in ipairs(small) do table.insert(x, v) end
 	for _, v in ipairs(small) do table.insert(x, v * (diff - 30) / 5) end
-	local hand, wrist, shares = fatigue(times, ends, columns, previous, chords, occupied, n + holds)
+	local hand, wrist, shares = fatigue(times, ends, columns, groups, previous, chords, occupied, n + holds)
 	table.insert(x, hand)
 	table.insert(x, wrist)
 	table.insert(x, shares[1])

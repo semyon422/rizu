@@ -16,15 +16,15 @@ local features = require("rizu.ai_player.Features")
 local Training = {}
 local directory = ("userdata/ai_player/v2-%d-%d"):format(Difficulty.version, Hits.hits_version)
 local query = [[
-SELECT p.id, p.hash, p."index", p.created_at, p.modifiers, p.rate, p.replay_hash, p.accuracy,
+SELECT d.inputmode, p.id, p.hash, p."index", p.created_at, p.modifiers, p.rate, p.replay_hash, p.accuracy,
        m.artist, m.title, d.notes_count, d.judges_count, CAST(d.notes_preview AS BLOB) AS preview
 FROM chartplays p
 JOIN chartdiffs d USING (hash, "index", modifiers, rate, mode)
 LEFT JOIN chartmetas m USING (hash, "index")
 JOIN chartplay_hits h ON h.chartplay_id=p.id AND h.version=?
     AND h.inputmode=d.inputmode AND h.notes_count=d.notes_count
-WHERE p.user_id=1 AND p.mode=0 AND d.inputmode='4key' AND p.pass=1 AND p.pause_count=0
-    AND p.modifiers IN ('', '{{19,0,3}}') AND p.tap_only=0 AND p.custom=0
+WHERE p.user_id=1 AND p.mode=0 AND d.inputmode=? AND p.pass=1 AND p.pause_count=0
+    AND p.tap_only=0 AND p.custom=0
     AND p.columns_order IS NULL AND d.custom_user_id IS NULL
     AND p.rate BETWEEN 10 AND 10000 AND length(CAST(d.notes_preview AS BLOB))>=3
 ORDER BY p.id
@@ -39,7 +39,7 @@ local function vibro(notes)
 		local first, current = i, 0
 		local ms = math.floor(notes[i].time * 1000 + .5)
 		repeat
-			current = bit.bor(current, bit.lshift(1, notes[i].column))
+			current = bit.bor(current, bit.lshift(1ULL, notes[i].column - 1))
 			i = i + 1
 		until not notes[i] or math.floor(notes[i].time * 1000 + .5) - math.floor(notes[i - 1].time * 1000 + .5) >= 3
 		if mask ~= current or ms - last > 90 then start, run = first, 0 end
@@ -67,13 +67,13 @@ end
 ---@param chart rizu.ai_player.Cache?
 ---@return rizu.ai_player.Cache
 local function extract(hits, row, chart)
-	local notes = Model.notes(row.preview, tonumber(row.rate) / 1000)
+	local notes = Model.notes(row.preview, tonumber(row.rate) / 1000, row.inputmode)
 	local judges = #notes
 	for _, note in ipairs(notes) do if note.end_time then judges = judges + 1 end end
 	assert(#notes == row.notes_count and judges == row.judges_count)
 	if not chart then
 		if vibro(notes) then return {excluded = true, x = {}, scores = {}} end
-		chart = {x = features(notes), scores = {}}
+		chart = {x = features(notes, row.inputmode), scores = {}}
 	end
 	local events = assert(hits:getHits(assert(tonumber(row.id))))
 	chart.scores[row.replay_hash] = J.measure(notes, events, judges, tonumber(row.accuracy))
@@ -87,13 +87,15 @@ local function normalize(value)
 end
 
 ---@param db rizu.library.Database
+---@param mode string
 ---@param previous rizu.ai_player.Parameters?
 ---@param progress fun(stage: rizu.library.TaskStage, i: integer, n: integer)
----@return string
-function Training.run(db, previous, progress)
+---@return string?
+local function train(db, mode, previous, progress)
 	local fs, hits = db.fs, Hits(db.models)
-	assert(fs:createDirectory(directory), "Cannot create AI Player cache")
-	local rows = db.db:query(query, {Hits.hits_version})
+	local dir = mode == "4key" and directory or directory .. "-" .. mode
+	assert(fs:createDirectory(dir), "Cannot create AI Player cache")
+	local rows = db.db:query(query, {Hits.hits_version, mode})
 	local plays, seen, parent = {}, {}, {} ---@type rizu.ai_player.Play[], table<string, boolean>, table<string, string>
 	local function root(key)
 		parent[key] = parent[key] or key
@@ -104,8 +106,8 @@ function Training.run(db, previous, progress)
 	for i, r in ipairs(rows) do
 		if i == 1 or i % 20 == 0 then progress("player_features", i - 1, #rows) end
 		if r.hash:match("^%x+$") and r.replay_hash and not seen[r.replay_hash] then
-			local path = ("%s/%s-%d-%d-%d-%d-%d-%08x"):format(directory, r.hash, r.index, r.rate,
-				r.modifiers == "" and 0 or 3, r.notes_count, r.judges_count, zlib.crc32(nil, r.preview))
+			local path = ("%s/%s-%d-%d-%d-%d-%d-%08x"):format(dir, r.hash, r.index, r.rate,
+				zlib.crc32(nil, r.modifiers), r.notes_count, r.judges_count, zlib.crc32(nil, r.preview))
 			local chart = cached(fs, path)
 			if not chart or not chart.excluded and not chart.scores[r.replay_hash] then
 				local ok, result = pcall(extract, hits, r, chart)
@@ -135,14 +137,34 @@ function Training.run(db, previous, progress)
 		end
 		plays[i].family = families[key]
 	end
-	if #plays < 60 or n < 10 then
-		error(("AI Player needs 60 verified 4K passes across 10 songs. Found %d passes across %d songs."):format(#plays, n), 0)
-	end
+	if #plays < 60 or n < 10 then return end
 	local model = Fit.train(plays, previous, function(i, total) progress("player_fit", i, total) end)
 	local data = json.encode(model)
 	assert(Model.decode(data), "Invalid AI Player fit")
-	assert(fs:write(Model.path, data))
+	assert(fs:write(Model.path(mode), data))
 	return data
+end
+
+---@param db rizu.library.Database
+---@param previous table<string, rizu.ai_player.Parameters>?
+---@param progress fun(stage: rizu.library.TaskStage, i: integer, n: integer)
+---@return table<string, string>
+function Training.run(db, previous, progress)
+	local results = {} ---@type table<string, string>
+	if previous then
+		for mode, model in pairs(previous) do
+			results[mode] = train(db, mode, model, progress)
+		end
+	else
+		for _, row in ipairs(db.db:query("SELECT DISTINCT inputmode FROM chartplay_hits")) do
+			local mode = row.inputmode
+			if Difficulty.layouts[mode] then results[mode] = train(db, mode, nil, progress) end
+		end
+	end
+	if not next(results) then
+		error("AI Player needs 60 verified passes across 10 songs in a single keymode.", 0)
+	end
+	return results
 end
 
 return Training

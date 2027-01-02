@@ -18,7 +18,14 @@ local J = require("rizu.ai_player.Judgements")
 ---@field count integer
 ---@field models table<string, rizu.ai_player.Regression>
 
-local Model = {path = "userdata/ai_player/windows.json"}
+local Model = {}
+
+---@param mode string
+---@return string
+function Model.path(mode)
+	-- Keep existing 4K models readable.
+	return "userdata/ai_player/windows" .. (mode == "4key" and "" or "-" .. mode) .. ".json"
+end
 
 ---@param a number[]
 ---@param size integer
@@ -55,10 +62,11 @@ end
 
 ---@param preview string
 ---@param rate number
+---@param mode string
 ---@return rizu.ai_player.Note[]
-function Model.notes(preview, rate)
+function Model.notes(preview, rate, mode)
 	assert(rate >= .01 and rate <= 10)
-	return NotesPreview(preview, 4):playbackNotes(rate)
+	return NotesPreview(preview, require("chart.core.InputMode")(mode):getColumns()):playbackNotes(rate)
 end
 
 ---@param p rizu.ai_player.Parameters
@@ -88,12 +96,13 @@ end
 
 ---@param p rizu.ai_player.Parameters
 ---@param notes rizu.ai_player.Note[]
+---@param mode string
 ---@param diff number?
 ---@return rizu.ai_player.Outcome
-function Model.predictNotes(p, notes, diff)
+function Model.predictNotes(p, notes, mode, diff)
 	local holds = 0
 	for _, note in ipairs(notes) do if note.end_time then holds = holds + 1 end end
-	return Model.predict(p, features(notes, diff), #notes, holds)
+	return Model.predict(p, features(notes, mode, diff), #notes, holds)
 end
 
 return Model

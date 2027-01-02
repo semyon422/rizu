@@ -57,8 +57,8 @@ function Worker:load()
 	end
 end
 
----@param previous rizu.ai_player.Parameters?
----@return string
+---@param previous table<string, rizu.ai_player.Parameters>?
+---@return table<string, string>
 function Worker:trainPlayer(previous)
 	local function progress(stage, current, total)
 		self.library:updateProgress({stage = stage, current = current, total = total, errorCount = 0}, {})

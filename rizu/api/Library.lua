@@ -220,14 +220,16 @@ function Library:getLocationScan(location) return self.game.library:getLocationS
 function Library:getCacheStatus() return toCacheStatus(self.game.library.status) end
 
 function Library:trainPlayer()
-	self.game.library:trainPlayer(false)
+	self.game.library:trainPlayer()
 end
 
 ---@return boolean running
 ---@return integer? verified_passes
 function Library:getPlayerTraining()
 	local library = self.game.library
-	return library.training_player == true, library.player_model and library.player_model.count
+	local count = 0
+	for _, model in pairs(library.player_models) do count = count + model.count end
+	return library.training_player == true, count > 0 and count or nil
 end
 
 return Library

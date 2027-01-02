@@ -98,9 +98,9 @@ function ScoreSaver:saveScore(gameplay_session, replayBase)
 		print("Score save failed:", err)
 		return tostring(err):match("^[^\n]*")
 	end
-	if saved.pass and saved.pause_count == 0 and chartdiff.inputmode == "4key"
+	if saved.pass and saved.pause_count == 0
 		and not saved.custom and not saved.tap_only and not saved.columns_order then
-		library:trainPlayer(true)
+		library:trainPlayer(chartdiff.inputmode)
 	end
 	computeContext.chartplay = saved
 

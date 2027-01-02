@@ -3,6 +3,7 @@ local floor, max, min = math.floor, math.max, math.min
 ---@param times number[]
 ---@param ends number[]
 ---@param columns integer[]
+---@param groups integer[]
 ---@param previous number[]
 ---@param chords integer[]
 ---@param occupied boolean[]
@@ -10,18 +11,18 @@ local floor, max, min = math.floor, math.max, math.min
 ---@return number hand
 ---@return number wrist
 ---@return number[] shares
-local function fatigue(times, ends, columns, previous, chords, occupied, judges)
+local function fatigue(times, ends, columns, groups, previous, chords, occupied, judges)
 	local n = #times
 	local shares = {0, 0}
 	local length = 0 ---@type integer
-	local hand, wrist, changes = {{}, {}}, {{}, {}}, {{}, {}} ---@type number[][], number[][], number[][]
-	local side_indices = {{}, {}} ---@type integer[][]
+	local hand, wrist, changes = {{}, {}, {}}, {{}, {}, {}}, {{}, {}, {}} ---@type number[][], number[][], number[][]
+	local side_indices = {{}, {}, {}} ---@type integer[][]
 	local ticks, jack = {}, {} ---@type integer[], number[]
 	local origin = times[1]
 	for i = 1, n do
 		local t, e = times[i] - origin, ends[i] - origin
 		local s, last = floor(t), floor(e)
-		local h = columns[i] <= 2 and 1 or 2
+		local h = groups[columns[i]] ---@type integer
 		ticks[i] = s
 		table.insert(side_indices[h], i)
 		length = max(length, last)
@@ -68,21 +69,24 @@ local function fatigue(times, ends, columns, previous, chords, occupied, judges)
 
 	local dh, dw, dg = math.exp(-1 / 5), math.exp(-1 / 15), math.exp(-1 / 60)
 	---@type number[], number[], number[]
-	local held, prior_h, prior_w = {0, 0}, {0, 0}, {0, 0}
-	---@type number, number, number, number, number
-	local general, fh, fw, fg, transfer = 0, 0, 0, 0, 0
+	local held, prior_h, prior_w = {0, 0, 0}, {0, 0, 0}, {0, 0, 0}
+	local general = 0 ---@type number
+	local fh = 0 ---@type number
+	local fw = 0 ---@type number
+	local fg = 0 ---@type number
+	local transfer = 0 ---@type number
 	local peaks = {} ---@type number[]
 	local i = 1
 	for s = 0, length do
 		local total = 0 ---@type number
-		for h = 1, 2 do
+		for h = 1, #side_indices do
 			held[h] = held[h] + (changes[h][s] or 0)
 			hand[h][s] = (hand[h][s] or 0) + held[h]
 			wrist[h][s] = wrist[h][s] or 0
 			total = total + hand[h][s] + wrist[h][s]
 		end
 		while i <= n and ticks[i] == s do
-			local h = columns[i] <= 2 and 1 or 2
+			local h = groups[columns[i]] ---@type integer
 			local demand = hand[h][s] * (chords[i] > 1 and 1.25 or 1) ---@type number
 			fh = fh + prior_h[h] * demand
 			fw = fw + prior_w[h] * wrist[h][s]
@@ -91,7 +95,7 @@ local function fatigue(times, ends, columns, previous, chords, occupied, judges)
 			transfer = transfer + peaks[i] * (1 - jack[i])
 			i = i + 1
 		end
-		for h = 1, 2 do
+		for h = 1, #side_indices do
 			prior_h[h] = dh * prior_h[h] + (1 - dh) * hand[h][s]
 			prior_w[h] = dw * prior_w[h] + (1 - dw) * wrist[h][s]
 		end

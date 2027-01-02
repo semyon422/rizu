@@ -1,3 +1,4 @@
+local InputMode = require("chart.core.InputMode")
 local V1 = require("rizu.engine.ScoreEngine.scores.OsuManiaV1Score")
 local V2 = require("rizu.engine.ScoreEngine.scores.OsuManiaV2Score")
 local Wife = require("rizu.engine.ScoreEngine.scores.EtternaAccuracy")
@@ -40,12 +41,13 @@ end
 
 -- Preserve the actual joint head/release decisions where separate histograms lose them.
 ---@param n integer
+---@param mode string
 ---@return rizu.ScoreSystem[]
-local function holdSystems(n)
+local function holdSystems(n, mode)
 	local systems = {Quaver(), Iidx()} ---@type rizu.ScoreSystem[]
 	for rank = 0, 4 do table.insert(systems, LR(rank)) end
 	for _, od in ipairs(ods) do table.insert(systems, V1(od)) end
-	for _, s in ipairs(systems) do s:load({notes_count = n, judges_count = 2 * n, inputmode = "4key"}) end
+	for _, s in ipairs(systems) do s:load({notes_count = n, judges_count = 2 * n, inputmode = mode}) end
 	return systems
 end
 
@@ -57,7 +59,7 @@ end
 function J.measure(notes, hits, judges, normal)
 	local n, m = #notes, judges - #notes
 	local heads, tails, taps = empty(), empty(), empty()
-	local holds = m > 0 and holdSystems(m) or {}
+	local holds = m > 0 and holdSystems(m, hits.inputmode) or {}
 	local wife = Wife(4)
 	local order, seen = {}, {} ---@type integer[], table<integer, rizu.LogicNoteChange>
 	for _, e in ipairs(hits.events) do
@@ -89,8 +91,10 @@ function J.measure(notes, hits, judges, normal)
 	end
 	assert(#order == n)
 	table.sort(order)
-	local lanes = {key1 = {}, key2 = {}, key3 = {}, key4 = {}} ---@type table<string, integer[]>
-	for i, note in ipairs(notes) do table.insert(lanes["key" .. note.column], i) end
+	local inputs = InputMode(hits.inputmode):getInputs()
+	local lanes = {} ---@type table<string, integer[]>
+	for _, input in ipairs(inputs) do lanes[input] = {} end
+	for i, note in ipairs(notes) do table.insert(lanes[inputs[note.column]], i) end
 	for i = n, 1, -1 do
 		local head = seen[order[i]]
 		local index = assert(table.remove(lanes[head.column]))

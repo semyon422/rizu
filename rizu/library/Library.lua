@@ -63,15 +63,17 @@ end
 ---@field onLocationScanned util.Observable A location scan ended. Sends {location_id: integer, stopped: boolean, failed: boolean}.
 ---@field onTaskFailed util.Observable A task threw. Sends {location_id: integer?, error: string}.
 ---@field task rizu.library.LibraryTask? The running task.
----@field player_model rizu.ai_player.Parameters?
+---@field player_models table<string, rizu.ai_player.Parameters>
 ---@field training_player boolean?
----@field private refit_pending boolean?
+---@field private refit_pending table<string, boolean>
 local Library = class()
 
 ---@param fs fs.IFilesystem
 ---@param workingDirectory string
 ---@param timer time.ITimer
 function Library:new(fs, workingDirectory, timer)
+	self.player_models = {}
+	self.refit_pending = {}
 	self.fs = fs
 	self.workingDirectory = workingDirectory
 
@@ -136,7 +138,9 @@ end
 
 ---@param db_path string?
 function Library:load(db_path)
-	self.player_model = PlayerModel.decode(self.fs:read(PlayerModel.path))
+	for mode in pairs(RizuDifficulty.layouts) do
+		self.player_models[mode] = PlayerModel.decode(self.fs:read(PlayerModel.path(mode)))
+	end
 	self.database:load(db_path)
 	self.statusUpdate:update()
 
@@ -405,30 +409,35 @@ function Library:updateHits(settings)
 	end)
 end
 
----Manual training tunes the model. A score saved during a run gets one follow-up fit.
----@param refit boolean
-function Library:trainPlayer(refit)
-	if self.training_player then
-		if refit then self.refit_pending = true end
-		return
+---Manual training tunes every eligible mode. Saved scores refit only their own modes.
+---@param mode string?
+function Library:trainPlayer(mode)
+	if mode then self.refit_pending[mode] = true end
+	if self.training_player then return end
+	local previous ---@type table<string, rizu.ai_player.Parameters>?
+	if mode then
+		previous = {}
+		for key in pairs(self.refit_pending) do previous[key] = self.player_models[key] end
+		self.refit_pending = {}
+		if not next(previous) then return end
 	end
-	if refit and not self.player_model then return end
 	self.training_player = true
 	self.onPlayerTrainingChanged:send({})
 	self:addTask(function()
-		local ok, data = pcall(function()
-			return self.worker:trainPlayer(refit and self.player_model or nil)
+		local ok, results = pcall(function()
+			return self.worker:trainPlayer(previous)
 		end)
 		self.training_player = false
-		local pending = self.refit_pending
-		self.refit_pending = false
-		local model = ok and PlayerModel.decode(data)
-		if model then self.player_model = model end
+		if ok then
+			for key, data in pairs(results) do
+				self.player_models[key] = assert(PlayerModel.decode(data), "Invalid player model")
+			end
+		end
 		self.onPlayerTrainingChanged:send({})
-		if not ok then error(data, 0) end
-		assert(model, "Invalid player model")
+		if not ok then error(results, 0) end
 		self:updateProgress({stage = "idle", current = 0, total = 0, errorCount = 0}, {})
-		if pending then self:trainPlayer(true) end
+		local pending = next(self.refit_pending)
+		if pending then self:trainPlayer(pending) end
 	end)
 end
 
